@@ -13,6 +13,7 @@ import uk.gov.hmcts.sptribs.common.ccd.CcdServiceCode;
 
 import java.io.File;
 import java.nio.charset.Charset;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -35,12 +36,22 @@ public class CftLibConfig implements CFTLibConfigurer {
             "pui-case-manager",
             "jrd-admin");
 
+        List<String> nonRentsOfficeHolderBase = roleList.stream()
+            .filter(role -> !"caseworker-st_cic-caseworker".equals(role))
+            .toList();
+
         Map<String, List<String>> users = Map.of(
             "TEST_CASE_WORKER_USER@mailinator.com", roleList,
             "TEST_SOLICITOR@mailinator.com", roleList,
             // The citizen-facing journeys need a citizen to sign in as. Without
             // one, only caseworker paths are exercisable locally.
-            "TEST_CITIZEN_USER@mailinator.com", List.of("citizen"));
+            "TEST_CITIZEN_USER@mailinator.com", List.of("citizen"),
+            // One per StNonRents actor, so each step of the Non-Rents process can be walked
+            // as the role that owns it. The legal officer and judge are built without
+            // caseworker-st_cic-caseworker, which StNonRents grants as an admin role.
+            "nonrents-admin@mailinator.com", withRole(roleList, "caseworker-st_cic-hearing-centre-admin"),
+            "nonrents-lo@mailinator.com", withRole(nonRentsOfficeHolderBase, "caseworker-st_cic-senior-caseworker"),
+            "nonrents-judge@mailinator.com", withRole(nonRentsOfficeHolderBase, "caseworker-st_cic-judge"));
 
         // CCD data-store's own service user. Not a person: ccd-data-store-api
         // authenticates as this account to call the definition store and to
@@ -107,6 +118,12 @@ public class CftLibConfig implements CFTLibConfigurer {
         for (CcdServiceCode serviceCode : CcdServiceCode.values()) {
             lib.importJsonDefinition(new File(BUILD_DEFINITIONS + serviceCode.getCaseType().getCaseTypeName()));
         }
+    }
+
+    private static List<String> withRole(List<String> roles, String extraRole) {
+        List<String> result = new ArrayList<>(roles);
+        result.add(extraRole);
+        return result;
     }
 
 }

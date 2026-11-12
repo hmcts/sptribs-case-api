@@ -22,7 +22,10 @@ public enum CcdServiceCode {
     // SEND stays in the ST_CIC jurisdiction. A jurisdiction of its own would need its own
     // CCD roles, an XUI_JURISDICTIONS entry and an IDAM profile row per user.
     ST_SEND35("ST_SEND35", "StSend35", "SEND35", CcdCaseType.SEND35,
-        CcdJurisdiction.CRIMINAL_INJURIES_COMPENSATION, "Special Tribunals: Special Educational Needs and Disability");
+        CcdJurisdiction.CRIMINAL_INJURIES_COMPENSATION, "Special Tribunals: Special Educational Needs and Disability"),
+
+    ST_NON_RENTS("ST_NON_RENTS", "StNonRents", "NON_RENTS", CcdCaseType.NON_RENTS,
+        CcdJurisdiction.CRIMINAL_INJURIES_COMPENSATION, "Special Tribunals: Property Chamber Non-Rents");
 
     private final String ccdServiceAcronym;
     @JsonValue
