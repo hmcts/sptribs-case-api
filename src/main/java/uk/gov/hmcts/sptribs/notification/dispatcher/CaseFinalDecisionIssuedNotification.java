@@ -1,32 +1,56 @@
 package uk.gov.hmcts.sptribs.notification.dispatcher;
 
+import jakarta.servlet.http.HttpServletRequest;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang.StringUtils;
 import org.apache.commons.lang3.ObjectUtils;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.multipdf.PDFMergerUtility;
+import org.apache.pdfbox.pdmodel.PDDocument;
+import org.json.HTTP;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
+import uk.gov.hmcts.ccd.sdk.type.Document;
+import uk.gov.hmcts.reform.authorisation.generators.AuthTokenGenerator;
+import uk.gov.hmcts.reform.ccd.document.am.model.Classification;
+import uk.gov.hmcts.reform.ccd.document.am.model.DocumentUploadRequest;
+import uk.gov.hmcts.reform.ccd.document.am.util.InMemoryMultipartFile;
+import uk.gov.hmcts.reform.pdf.service.client.PDFServiceClient;
 import uk.gov.hmcts.sptribs.caseworker.model.CaseIssueFinalDecision;
 import uk.gov.hmcts.sptribs.caseworker.model.NoticeOption;
 import uk.gov.hmcts.sptribs.caseworker.util.DecisionDocumentListUtil;
+import uk.gov.hmcts.sptribs.cdam.model.UploadResponse;
 import uk.gov.hmcts.sptribs.ciccase.model.CaseData;
 import uk.gov.hmcts.sptribs.ciccase.model.CicCase;
 import uk.gov.hmcts.sptribs.ciccase.model.ContactPreferenceType;
 import uk.gov.hmcts.sptribs.ciccase.model.NotificationResponse;
+import uk.gov.hmcts.sptribs.common.ccd.CcdCaseType;
+import uk.gov.hmcts.sptribs.common.ccd.CcdJurisdiction;
 import uk.gov.hmcts.sptribs.document.DocumentUtil;
 import uk.gov.hmcts.sptribs.document.model.CaseworkerCICDocument;
+import uk.gov.hmcts.sptribs.document.service.DocumentsService;
 import uk.gov.hmcts.sptribs.notification.NotificationHelper;
 import uk.gov.hmcts.sptribs.notification.NotificationServiceCIC;
 import uk.gov.hmcts.sptribs.notification.PartiesNotification;
 import uk.gov.hmcts.sptribs.notification.TemplateName;
 import uk.gov.hmcts.sptribs.notification.model.NotificationRequest;
 import uk.gov.hmcts.sptribs.notification.model.Party;
+import uk.gov.hmcts.sptribs.services.cdam.CaseDocumentClientApi;
 
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.net.URL;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
+import static org.springframework.http.HttpHeaders.AUTHORIZATION;
 import static uk.gov.hmcts.sptribs.common.CommonConstants.DASHBOARD_KEY;
 import static uk.gov.hmcts.sptribs.common.CommonConstants.EMPTY_PLACEHOLDER;
 import static uk.gov.hmcts.sptribs.common.CommonConstants.FINAL_DECISION_GUIDANCE;
@@ -36,11 +60,18 @@ import static uk.gov.hmcts.sptribs.notification.TemplateName.FINAL_DECISION_ISSU
 
 @Component
 @Slf4j
+@RequiredArgsConstructor
 public class CaseFinalDecisionIssuedNotification implements PartiesNotification {
 
     private final NotificationServiceCIC notificationService;
 
     private final NotificationHelper notificationHelper;
+
+    private final PDFServiceClient pdfServiceClient;
+    private final CaseDocumentClientApi caseDocumentClientApi;
+    private final DocumentsService documentsService;
+    private final AuthTokenGenerator authTokenGenerator;
+    private final HttpServletRequest request;
 
     @Value("${sptribs-frontend.dashboard-url}")
     private String citizenDashboardUrl;
@@ -48,11 +79,11 @@ public class CaseFinalDecisionIssuedNotification implements PartiesNotification 
     @Value("${feature.citizen-dashboard.enabled}")
     private boolean citizenDashboardEnabled;
 
-    @Autowired
-    public CaseFinalDecisionIssuedNotification(NotificationServiceCIC notificationService, NotificationHelper notificationHelper) {
-        this.notificationService = notificationService;
-        this.notificationHelper = notificationHelper;
-    }
+//    @Autowired
+//    public CaseFinalDecisionIssuedNotification(NotificationServiceCIC notificationService, NotificationHelper notificationHelper) {
+//        this.notificationService = notificationService;
+//        this.notificationHelper = notificationHelper;
+//    }
 
     @Override
     public void sendToSubject(final CaseData caseData, final String caseNumber) {
@@ -140,10 +171,11 @@ public class CaseFinalDecisionIssuedNotification implements PartiesNotification 
         TemplateName templateName,
         String caseReferenceNumber,
         Party receivingParty
+        Map<String, String> uploadedDocuments
     ) {
         final NotificationRequest request = notificationHelper.buildEmailNotificationRequest(toEmail,
             true,
-            getUploadedDocuments(caseData),
+            uploadedDocuments,
             templateVars,
             templateName);
         return notificationService.sendEmail(request, getFinalDecisionDocumentsAttachments(caseData), caseReferenceNumber, receivingParty);
@@ -161,25 +193,129 @@ public class CaseFinalDecisionIssuedNotification implements PartiesNotification 
 
         final Map<String, String> uploadedDocuments = new HashMap<>();
 
-        final String finalDecisionNotice = getFinalDecisionNoticeDocument(caseIssueFinalDecision);
-        uploadedDocuments.put(FINAL_DECISION_NOTICE, finalDecisionNotice);
+        final String finalDecisionNotice = getFinalDecisionNoticeDocumentUrl(caseIssueFinalDecision);
+        log.info("Final decision notice URL: {}", finalDecisionNotice);
 
-        final String finalDecisionGuidance = StringUtils.substringAfterLast(caseIssueFinalDecision
-            .getFinalDecisionGuidance().getUrl(), "/");
+        final String finalDecisionGuidance = caseIssueFinalDecision.getFinalDecisionGuidance().getBinaryUrl();
+        log.info("Final decision guidance URL: {}", finalDecisionGuidance);
+
+        log.info("Final decision draft filename: {}", caseIssueFinalDecision.getFinalDecisionDraft().getFilename());
+
+        String baseName = caseIssueFinalDecision.getFinalDecisionDraft().getFilename()
+            .replace(".pdf", "");
+
+        Document appendedFinalDecisionDocument = upload(appendGuidanceDocumentToFinalDecision(finalDecisionGuidance, finalDecisionNotice),
+            baseName + "-Appended");
+
+        uploadedDocuments.put(FINAL_DECISION_NOTICE, appendedFinalDecisionDocument.getBinaryUrl());
         uploadedDocuments.put(FINAL_DECISION_GUIDANCE, finalDecisionGuidance);
 
         return uploadedDocuments;
     }
 
-    private String getFinalDecisionNoticeDocument(CaseIssueFinalDecision caseIssueFinalDecision) {
+    private byte[] downloadDocument(String binaryUrl) {
+
+//        String documentId = StringUtils.substringAfterLast(
+//            StringUtils.substringBeforeLast(binaryUrl, "/binary"), "/");
+
+        String documentId = binaryUrl
+            .replace("/binary", "")
+            .substring(binaryUrl.replace("/binary", "").lastIndexOf("/") + 1);
+
+        log.info("Downloading document with ID: {}", documentId);
+
+        ResponseEntity<byte[]> response = caseDocumentClientApi.getDocumentBinary(
+            request.getHeader(AUTHORIZATION),
+            authTokenGenerator.generate(),
+            UUID.fromString(documentId)
+        );
+
+        return response.getBody();
+    }
+
+    private byte[] appendGuidanceDocumentToFinalDecision(String guidanceDocumentUrl,
+                                                                         String finalDecisionDocumentUrl) {
+        try {
+            PDDocument finalDecisionDocument = Loader.loadPDF(downloadDocument(finalDecisionDocumentUrl));
+            PDDocument guidanceDocument = Loader.loadPDF(downloadDocument(guidanceDocumentUrl));
+
+            PDFMergerUtility combinedDecisionDocument = new PDFMergerUtility();
+
+            combinedDecisionDocument.appendDocument(finalDecisionDocument, guidanceDocument);
+
+            ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
+
+            finalDecisionDocument.save(outputStream);
+            finalDecisionDocument.close();
+            guidanceDocument.close();
+
+            return outputStream.toByteArray();
+
+        } catch (IOException e) {
+            log.info("ERROR APPENDING DOCUMENT {}", e.getMessage());
+            throw new RuntimeException(e);
+        }
+    }
+
+    private Document upload(byte[] pdf, String fileName) {
+        String serviceToken = authTokenGenerator.generate();
+        String authorizationHeader = request.getHeader(AUTHORIZATION);
+
+        UploadResponse response = caseDocumentClientApi.uploadDocuments(
+            authorizationHeader,
+            serviceToken,
+            buildUploadRequest(pdf, fileName)
+        );
+        return toCcdDocument(response, fileName);
+    }
+
+    private DocumentUploadRequest buildUploadRequest(byte[] pdf, String fileName) {
+        String pdfFileName = fileName.endsWith(".pdf") ? fileName : fileName + ".pdf";
+
+        log.info("Uploading document with filename: {}", pdfFileName);
+
+        return new DocumentUploadRequest(
+            Classification.RESTRICTED.toString(),
+            CcdCaseType.CIC.getCaseTypeName(),
+            CcdJurisdiction.CRIMINAL_INJURIES_COMPENSATION.getJurisdictionId(),
+            List.of(new InMemoryMultipartFile(pdfFileName, pdf))
+        );
+    }
+
+    private Document toCcdDocument(UploadResponse response, String filename) {
+        if (response == null || response.getDocuments() == null || response.getDocuments().isEmpty()) {
+            throw invalidUploadResponse();
+        }
+
+        uk.gov.hmcts.sptribs.cdam.model.Document uploaded = response.getDocuments().getFirst();
+        if (uploaded == null
+            || uploaded.links == null
+            || uploaded.links.self == null
+            || uploaded.links.binary == null
+            || org.apache.commons.lang3.StringUtils.isBlank(uploaded.links.self.href)
+            || org.apache.commons.lang3.StringUtils.isBlank(uploaded.links.binary.href)) {
+            throw invalidUploadResponse();
+        }
+
+        return Document.builder()
+            .filename(filename)
+            .url(uploaded.links.self.href)
+            .binaryUrl(uploaded.links.binary.href)
+            .build();
+    }
+
+    private IllegalStateException invalidUploadResponse() {
+        return new IllegalStateException("CDAM returned an incomplete appended final decision document");
+    }
+
+    private String getFinalDecisionNoticeDocumentUrl(CaseIssueFinalDecision caseIssueFinalDecision) {
         String finalDecisionNotice = EMPTY_PLACEHOLDER;
         if (caseIssueFinalDecision.getFinalDecisionNotice() == NoticeOption.UPLOAD_FROM_COMPUTER
             && ObjectUtils.isNotEmpty(caseIssueFinalDecision.getDocument())) {
-            finalDecisionNotice = StringUtils.substringAfterLast(caseIssueFinalDecision
-                .getDocument().getDocumentLink().getUrl(), "/");
+            finalDecisionNotice = caseIssueFinalDecision.getFinalDecisionDraft().getBinaryUrl();
         } else if (caseIssueFinalDecision.getFinalDecisionNotice() == NoticeOption.CREATE_FROM_TEMPLATE
             && caseIssueFinalDecision.getFinalDecisionDraft() != null) {
-            finalDecisionNotice = StringUtils.substringAfterLast(caseIssueFinalDecision.getFinalDecisionDraft().getUrl(), "/");
+            finalDecisionNotice = caseIssueFinalDecision.getFinalDecisionDraft().getBinaryUrl();
         }
 
         return finalDecisionNotice;
