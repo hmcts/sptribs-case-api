@@ -307,6 +307,8 @@ public class NotificationServiceCIC {
                                           List<CaseworkerCICDocument> selectedDocuments,
                                           String documentUuid,
                                           String documentPlaceholder) {
+
+        log.info("Document UUID {}", documentUuid);
         if (StringUtils.isEmpty(documentUuid)) {
             log.info("Document not available for: {}", documentPlaceholder);
             templateVars.put(documentPlaceholder, "");

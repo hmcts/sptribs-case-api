@@ -45,6 +45,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import static java.util.Collections.singletonList;
 import static org.springframework.http.HttpHeaders.AUTHORIZATION;
 import static uk.gov.hmcts.sptribs.common.CommonConstants.DASHBOARD_KEY;
 import static uk.gov.hmcts.sptribs.common.CommonConstants.EMPTY_PLACEHOLDER;
@@ -199,7 +200,7 @@ public class CaseFinalDecisionIssuedNotification implements PartiesNotification 
             .replace(".pdf", "");
 
         Document appendedFinalDecisionDocument = upload(appendGuidanceDocumentToFinalDecision(finalDecisionGuidance, finalDecisionNotice),
-            baseName + "-Appended");
+            baseName);
 
         uploadedDocuments.put(FINAL_DECISION_NOTICE, appendedFinalDecisionDocument.getBinaryUrl());
         uploadedDocuments.put(FINAL_DECISION_GUIDANCE, finalDecisionGuidance);
@@ -264,12 +265,14 @@ public class CaseFinalDecisionIssuedNotification implements PartiesNotification 
         String pdfFileName = fileName.endsWith(".pdf") ? fileName : fileName + ".pdf";
 
         log.info("Uploading document with filename: {}", pdfFileName);
+        final InMemoryMultipartFile inMemoryMultipartFile = new InMemoryMultipartFile(pdfFileName, pdf);
+
 
         return new DocumentUploadRequest(
             Classification.RESTRICTED.toString(),
-            CcdCaseType.CIC.getCaseTypeName(),
-            CcdJurisdiction.CRIMINAL_INJURIES_COMPENSATION.getJurisdictionId(),
-            List.of(new InMemoryMultipartFile(pdfFileName, pdf))
+            "CriminalInjuriesCompensation",
+            "ST_CIC",
+            singletonList(inMemoryMultipartFile)
         );
     }
 
