@@ -9,6 +9,6 @@ import uk.gov.hmcts.sptribs.document.model.CICDocument;
 public class DocumentStitchingService {
 
     public CICDocument generateStitchedDecisionDocument(CICDocument finalDecisionDocument, CICDocument guidanceDocument) {
-
+        return null;
     }
 }

@@ -166,11 +166,10 @@ public class CaseFinalDecisionIssuedNotification implements PartiesNotification 
         TemplateName templateName,
         String caseReferenceNumber,
         Party receivingParty
-        Map<String, String> uploadedDocuments
     ) {
         final NotificationRequest request = notificationHelper.buildEmailNotificationRequest(toEmail,
             true,
-            uploadedDocuments,
+            getUploadedDocuments(caseData),
             templateVars,
             templateName);
         return notificationService.sendEmail(request, getFinalDecisionDocumentsAttachments(caseData), caseReferenceNumber, receivingParty);
