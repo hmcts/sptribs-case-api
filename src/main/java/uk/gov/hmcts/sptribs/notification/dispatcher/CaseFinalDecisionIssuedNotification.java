@@ -3,15 +3,11 @@ package uk.gov.hmcts.sptribs.notification.dispatcher;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang.StringUtils;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.multipdf.PDFMergerUtility;
 import org.apache.pdfbox.pdmodel.PDDocument;
-import org.json.HTTP;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpMethod;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
 import uk.gov.hmcts.ccd.sdk.type.Document;
@@ -43,7 +39,6 @@ import uk.gov.hmcts.sptribs.services.cdam.CaseDocumentClientApi;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.net.URL;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -214,9 +209,6 @@ public class CaseFinalDecisionIssuedNotification implements PartiesNotification 
     }
 
     private byte[] downloadDocument(String binaryUrl) {
-
-//        String documentId = StringUtils.substringAfterLast(
-//            StringUtils.substringBeforeLast(binaryUrl, "/binary"), "/");
 
         String documentId = binaryUrl
             .replace("/binary", "")
