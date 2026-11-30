@@ -49,6 +49,7 @@ public final class EventConstants {
     public static final String CASEWORKER_CLEAR_HEARING_OPTIONS = "caseworker-clear-hearing-options";
     public static final String CASEWORKER_PANEL_COMPOSITION = "caseworker-panel-composition";
     public static final String CASEWORKER_EDIT_PANEL_COMPOSITION = "caseworker-edit-panel-composition";
+    public static final String CASEWORKER_UPDATE_LANGUAGE_PREFERENCE = "caseworker-update-language-preference";
     public static final String CASEWORKER_UPDATE_CASE_DATA = "update-case-data";
     public static final String CASEWORKER_UPDATE_ANONYMITY = "caseworker-update-anonymity";
     public static final String SUPERUSER_REINDEX_CASES = "superuser-reindex-cases";
