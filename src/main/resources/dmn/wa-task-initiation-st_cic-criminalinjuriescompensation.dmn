@@ -30,7 +30,7 @@ else
             false</text>
         </inputExpression>
       </input>
-      <input id="InputClause_092o9nt" label="Is Postponement">
+      <input id="InputClause_092o9nt" label="Is Postponement" camunda:inputVariable="isPostponement">
         <inputExpression id="LiteralExpression_13q2vrd" typeRef="boolean">
           <text>if (additionalData != null and additionalData.Data != null and additionalData.Data.cicCaseOrderIsPostponement
             != null and additionalData.Data.cicCaseOrderIsPostponement = "Yes") then
