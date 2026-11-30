@@ -20,9 +20,10 @@ class CaseDataRepositoryImplIT extends IntegrationTestBase {
     @Autowired
     private CaseDataITManager caseDataITManager;
 
-    @Test
-    void givenCCDReference_thenShouldReturnTrueWhenCaseExistsAndValidState() {
-        caseDataITManager.addCaseData(123L, "Submitted", "{}");
+    @ParameterizedTest
+    @ValueSource(strings = {"Submitted", "Draft", "DSS-Draft"})
+    void givenCCDReference_thenShouldReturnTrueWhenCaseExistsAndValidState(String state) {
+        caseDataITManager.addCaseData(123L, state, "{}");
 
         boolean result = repository.checkCaseExists("123");
 
@@ -46,6 +47,18 @@ class CaseDataRepositoryImplIT extends IntegrationTestBase {
         boolean result = repository.checkCaseExists("123");
 
         assertThat(result).isFalse();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"Draft", "DSS-Draft"})
+    void givenDraftCase_thenShouldVerifyMembershipWithoutPostcode(String state) {
+        caseDataITManager.addCaseData(123L, state, """
+            {"cicCaseEmail":"citizen@example.test","cicCaseAddress":{"PostCode":"AB1 2CD"}}
+            """);
+
+        assertThat(repository.checkCaseExists("123")).isTrue();
+        assertThat(repository.checkIfUserHasAccessToCase("123", "citizen@example.test")).isTrue();
+        assertThat(repository.checkIfUserHasAccessToCase("123", "another@example.test")).isFalse();
     }
 
     @Test
@@ -75,32 +88,37 @@ class CaseDataRepositoryImplIT extends IntegrationTestBase {
     }
 
     @Test
-    void givenCCDReference_thenShouldFindCaseBySearchPartiesEmail() {
-        caseDataITManager.addCaseData(123L,"Submitted", """
-                {
-                  "SearchCriteria": {
-                    "SearchParties": [
-                      {
-                        "value": {
-                          "EmailAddress": "test@example.com"
-                        }
-                      }
-                    ]
-                  }
-                }
-            """);
-
-        var result = repository.findCase("123", "test@example.com");
-
-        assertThat(result).isPresent();
-    }
-
-    @Test
     void givenCCDReference_thenShouldReturnEmptyWhenEmailDoesNotMatch() {
         caseDataITManager.addCaseData(123L,"Submitted", "{}");
 
         var result = repository.findCase("123", "wrong@example.com");
 
         assertThat(result).isEmpty();
+    }
+
+    @Test
+    void givenCCDReference_thenShouldFindCaseByCicCaseRepresentativeEmailAddress() {
+        caseDataITManager.addCaseData(123L,"Submitted", """
+                {
+                  "cicCaseRepresentativeEmailAddress": "testRep@example.com"
+                }
+            """);
+
+        var result = repository.findCase("123", "testRep@example.com");
+
+        assertThat(result).isPresent();
+    }
+
+    @Test
+    void givenCCDReference_thenShouldFindCaseByCicCaseApplicantEmailAddress() {
+        caseDataITManager.addCaseData(123L,"Submitted", """
+                {
+                  "cicCaseApplicantEmailAddress": "testApplicant@example.com"
+                }
+            """);
+
+        var result = repository.findCase("123", "testApplicant@example.com");
+
+        assertThat(result).isPresent();
     }
 }
