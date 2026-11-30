@@ -1,6 +1,6 @@
-import uk.gov.hmcts.rse.AuthMode
 import uk.gov.hmcts.rse.CftlibExec
 
+// Just testing the build
 buildscript {
   repositories {
     def pipelineEnvironments = ['preview', 'aat', 'prod', 'demo', 'perftest', 'ithc']
