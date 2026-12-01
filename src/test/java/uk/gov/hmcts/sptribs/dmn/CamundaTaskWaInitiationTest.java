@@ -572,7 +572,35 @@ class CamundaTaskWaInitiationTest extends DmnDecisionTableBaseUnitTest {
                 )
             ),
             Arguments.of(
+                "caseworker-reinstate-state",
+                "Submitted",
+                null,
+                List.of(
+                    Map.of(
+                        "taskId", VET_NEW_CASE_DOCUMENTS_TASK,
+                        "name", "Vet new case documents",
+                        "workingDaysAllowed", 5,
+                        "workType", APPLICATION_WORK_TYPE,
+                        "roleCategory", ROLE_CATEGORY_ADMIN
+                    )
+                )
+            ),
+            Arguments.of(
                 "citizen-cic-submit-dss-application",
+                "DSS_Submitted",
+                null,
+                List.of(
+                    Map.of(
+                        "taskId", REGISTER_NEW_CASE_TASK,
+                        "name", "Register new case",
+                        "workingDaysAllowed", 5,
+                        "workType", APPLICATION_WORK_TYPE,
+                        "roleCategory", ROLE_CATEGORY_ADMIN
+                    )
+                )
+            ),
+            Arguments.of(
+                "caseworker-reinstate-state",
                 "DSS_Submitted",
                 null,
                 List.of(
@@ -1419,7 +1447,7 @@ class CamundaTaskWaInitiationTest extends DmnDecisionTableBaseUnitTest {
         DmnDecisionTableImpl logic = (DmnDecisionTableImpl) decision.getDecisionLogic();
         assertThat(logic.getInputs().size(), is(5));
         assertThat(logic.getOutputs().size(), is(7));
-        assertThat(logic.getRules().size(), is(63));
+        assertThat(logic.getRules().size(), is(65));
     }
 
     @ParameterizedTest(name = "event id: {0} post event state: {1} additional data: {2}")
