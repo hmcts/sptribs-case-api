@@ -6,6 +6,8 @@ import uk.gov.hmcts.ccd.sdk.api.CCDConfig;
 import uk.gov.hmcts.ccd.sdk.api.CaseDetails;
 import uk.gov.hmcts.ccd.sdk.api.ConfigBuilder;
 import uk.gov.hmcts.ccd.sdk.api.Event;
+import uk.gov.hmcts.ccd.sdk.api.EventMetadata;
+import uk.gov.hmcts.ccd.sdk.api.callback.AboutToStartOrSubmitResponse;
 import uk.gov.hmcts.ccd.sdk.type.YesOrNo;
 import uk.gov.hmcts.reform.ccd.client.model.SubmittedCallbackResponse;
 import uk.gov.hmcts.sptribs.ciccase.model.CaseData;
@@ -31,6 +33,7 @@ public class CaseworkerUpdateLanguagePreference implements CCDConfig<CaseData, S
                 .name("Welsh: Update lang. preference")
                 .description("Welsh: Update lang. preference")
                 .showSummary()
+                .aboutToSubmitCallback(this::aboutToSubmit)
                 .submittedCallback(this::submitted)
                 .grant(CREATE_READ_UPDATE, SUPER_USER, ST_CIC_CASEWORKER, ST_CIC_SENIOR_CASEWORKER,
                         ST_CIC_HEARING_CENTRE_ADMIN, ST_CIC_HEARING_CENTRE_TEAM_LEADER, ST_CIC_SENIOR_JUDGE,
@@ -40,6 +43,22 @@ public class CaseworkerUpdateLanguagePreference implements CCDConfig<CaseData, S
                 .page("updateLangPreference")
                 .pageLabel("Update language preference")
                 .mandatory(CaseData::getCyLanguagePreference);
+    }
+
+    public AboutToStartOrSubmitResponse<CaseData, State> aboutToSubmit(CaseDetails<CaseData, State> details,
+                                                                       CaseDetails<CaseData, State> beforeDetails) {
+
+        String updatedPreferenceSummary = "";
+        if (details.getData().getCyLanguagePreference() == YesOrNo.YES) {
+            updatedPreferenceSummary = "Welsh and English language preference selected";
+        } else {
+            updatedPreferenceSummary = "English language preference selected";
+        }
+
+        return AboutToStartOrSubmitResponse.<CaseData, State>builder()
+                .data(details.getData())
+                .eventMetadata(EventMetadata.builder().summary(updatedPreferenceSummary).build())
+                .build();
     }
 
     public SubmittedCallbackResponse submitted(CaseDetails<CaseData, State> details,
