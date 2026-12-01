@@ -1,5 +1,6 @@
 package uk.gov.hmcts.sptribs.document.content;
 
+import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.stereotype.Component;
 import uk.gov.hmcts.ccd.sdk.type.YesOrNo;
 import uk.gov.hmcts.sptribs.ciccase.CicCaseFieldsUtil;
@@ -7,6 +8,7 @@ import uk.gov.hmcts.sptribs.ciccase.model.CaseData;
 
 import java.util.Map;
 
+import static uk.gov.hmcts.sptribs.document.content.DocmosisTemplateConstants.CICA_REFERENCE_NUMBER;
 import static uk.gov.hmcts.sptribs.document.content.DocmosisTemplateConstants.DECISION_SIGNATURE;
 import static uk.gov.hmcts.sptribs.document.content.DocmosisTemplateConstants.HEARING_DATE;
 import static uk.gov.hmcts.sptribs.document.content.DocmosisTemplateConstants.HEARING_TIME;
@@ -35,6 +37,13 @@ public class DecisionTemplateContent {
             templateContent.put(SUBJECT_FULL_NAME, caseData.getCicCase().getApplicantFullName());
         } else {
             templateContent.put(SUBJECT_FULL_NAME, caseData.getLatestCompletedHearing().getSummary().getSubjectName());
+        }
+
+        if (ObjectUtils.isNotEmpty(caseData.getEditCicaCaseDetails().getCicaReferenceNumber())) {
+            templateContent.put(CICA_REFERENCE_NUMBER, "CICA reference: "
+                    + caseData.getEditCicaCaseDetails().getCicaReferenceNumber());
+        } else {
+            templateContent.put(CICA_REFERENCE_NUMBER, "");
         }
 
         templateContent.put(REPRESENTATIVE_FULL_NAME, caseData.getCicCase().getRepresentativeFullName());
