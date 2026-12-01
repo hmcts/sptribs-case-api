@@ -303,10 +303,12 @@ class ReinstateCaseTest {
     @MethodSource("stateForReinstateMappings")
     void shouldRestoreExpectedStateFromStoredStateForReinstate(String storedState, State expectedState) {
         final CaseDetails<CaseData, State> updatedCaseDetails = buildCloseCaseDetailsForState(storedState);
+        assertThat(updatedCaseDetails.getData().getCloseCase().getStateForReinstate()).isEqualTo(storedState);
 
         AboutToStartOrSubmitResponse<CaseData, State> response = reinstateCase.aboutToSubmit(updatedCaseDetails,  new CaseDetails<>());
 
         assertThat(response.getState()).isEqualTo(expectedState);
+        assertThat(response.getData().getCloseCase().getStateForReinstate()).isNull();
     }
 
     private static Stream<Arguments> stateForReinstateMappings() {

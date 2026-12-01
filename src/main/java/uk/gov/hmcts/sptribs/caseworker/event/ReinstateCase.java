@@ -28,7 +28,6 @@ import uk.gov.hmcts.sptribs.notification.dispatcher.CaseReinstatedNotification;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 
 import static java.lang.String.format;
 import static org.apache.commons.collections4.CollectionUtils.isEmpty;
@@ -122,14 +121,16 @@ public class ReinstateCase implements CCDConfig<CaseData, State, UserRole> {
         errors.addAll(documentsService.removeDocuments(getRemovedDocuments(existingDocuments, documents)));
 
         // Get state to reinstate to
-        String stateForReinstateString = Optional.ofNullable(caseData.getCloseCase())
-            .map(CloseCase::getStateForReinstate)
-            .orElse(State.CaseManagement.name());
-        State stateForReinstate;
-        try {
-            stateForReinstate = State.valueOf(stateForReinstateString);
-        } catch (IllegalArgumentException e) {
-            stateForReinstate = State.CaseManagement;
+        State stateForReinstate = State.CaseManagement;
+        CloseCase closeCase = caseData.getCloseCase();
+        if (closeCase != null && closeCase.getStateForReinstate() != null) {
+            // Found a state to reinstate to
+            try {
+                stateForReinstate = State.valueOf(closeCase.getStateForReinstate());
+            } catch (IllegalArgumentException e) {
+                /* Invalid state, leave as CaseManagement */
+            }
+            closeCase.setStateForReinstate(null);
         }
 
         return AboutToStartOrSubmitResponse.<CaseData, State>builder()
