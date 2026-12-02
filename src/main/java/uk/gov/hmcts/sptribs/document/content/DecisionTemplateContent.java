@@ -5,6 +5,7 @@ import org.springframework.stereotype.Component;
 import uk.gov.hmcts.ccd.sdk.type.YesOrNo;
 import uk.gov.hmcts.sptribs.ciccase.CicCaseFieldsUtil;
 import uk.gov.hmcts.sptribs.ciccase.model.CaseData;
+import uk.gov.hmcts.sptribs.ciccase.model.HearingFormat;
 
 import java.util.Map;
 
@@ -50,7 +51,14 @@ public class DecisionTemplateContent {
         templateContent.put(DECISION_SIGNATURE, caseData.getDecisionSignature());
         templateContent.put(MAIN_CONTENT, caseData.getDecisionMainContent());
         templateContent.put(HEARING_TIME, caseData.getLatestCompletedHearing().getHearingTime());
-        templateContent.put(HEARING_VENUE_NAME, caseData.getLatestCompletedHearing().getHearingVenueNameAndAddress());
+
+        if (caseData.getLatestCompletedHearing().getHearingFormat().equals(HearingFormat.FACE_TO_FACE)) {
+            templateContent.put(HEARING_VENUE_NAME,
+                    caseData.getLatestCompletedHearing().getHearingVenueNameAndAddress());
+        } else {
+            templateContent.put(HEARING_VENUE_NAME, "Remote");
+        }
+
         templateContent.put(HEARING_DATE, caseData.getLatestCompletedHearing().getDate() != null
             ? caseData.getLatestCompletedHearing().getDate().format(formatter) : "");
         return templateContent;
