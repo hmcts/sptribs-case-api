@@ -6,6 +6,8 @@ test-case-cleanup:
   ccd-username: ${FT_CCD_DB_USERNAME:}
   ccd-password: ${FT_CCD_DB_PASSWORD:}
   elasticsearch-url: ${FT_ELASTICSEARCH_URL:}
+  elasticsearch-username: ${FT_ELASTICSEARCH_USERNAME:}
+  elasticsearch-password: ${FT_ELASTICSEARCH_PASSWORD:}
 
 spring:
   flyway:

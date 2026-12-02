@@ -616,7 +616,7 @@ public abstract class FunctionalTestSuite {
         RuntimeException cleanupFailure = null;
         for (long reference : functionalTestDataManager.getTestReferences()) {
             try {
-                functionalTestDataManager.clearDown(reference);
+                functionalTestDataManager.clearDownDatabase(reference);
             } catch (SQLException | RuntimeException exception) {
                 if (cleanupFailure == null) {
                     cleanupFailure = new IllegalStateException("Functional test case cleanup failed");
@@ -632,8 +632,18 @@ public abstract class FunctionalTestSuite {
 
     @AfterAll
     void closeDBConnection() {
-        //delete link between docs and correspondence first
-        correspondenceDocumentFTDataManager.deleteCorrespondenceDocuments(functionalTestDataManager.getTestReferences());
-        functionalTestDataManager.closeAll();
+        RuntimeException cleanupFailure = null;
+        try {
+            //delete link between docs and correspondence first
+            correspondenceDocumentFTDataManager.deleteCorrespondenceDocuments(functionalTestDataManager.getTestReferences());
+            functionalTestDataManager.clearDownSearchProjections();
+        } catch (RuntimeException exception) {
+            cleanupFailure = new IllegalStateException("Functional test search projection cleanup failed", exception);
+        } finally {
+            functionalTestDataManager.closeAll();
+        }
+        if (cleanupFailure != null) {
+            throw cleanupFailure;
+        }
     }
 }

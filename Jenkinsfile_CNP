@@ -42,6 +42,10 @@ def secrets = [
                 secret('idam-data-store-system-user-username','IDAM_DATA_STORE_SYSTEM_USER_USERNAME'),
                 secret('idam-data-store-system-user-password','IDAM_DATA_STORE_SYSTEM_USER_PASSWORD'),
                 secret('session-keys', 'SESSION_KEYS'),
+                secret('ccd-ELASTIC-SEARCH-URL', 'CCD_ELASTIC_SEARCH_URL'),
+                secret('case-disposer-POSTGRES-HOST', 'CCD_DATA_STORE_DB_HOST'),
+                secret('case-disposer-POSTGRES-USER', 'CCD_DATA_STORE_DB_USERNAME'),
+                secret('case-disposer-POSTGRES-PASS', 'CCD_DATA_STORE_DB_PASSWORD'),
         ],
         'sptribs-${env}'    :[
                 secret('app-insights-instrumentation-key', 'APPINSIGHTS_INSTRUMENTATIONKEY'),
@@ -299,6 +303,7 @@ withPipeline(type, product, component) {
     env.CAMUNDA_BASE_URL = "http://camunda-api-aat.service.core-compute-aat.internal"
     env.FT_POSTGRES_HOST = "sptribs-aat-flexible-db-v15-aat.postgres.database.azure.com"
     env.FT_POSTGRES_PORT = "5432"
+    env.FT_CASE_CLEANUP_ENABLED = "true"
     setCommonEnvVariables()
 
     enablePactAs([AppPipelineDsl.PactRoles.CONSUMER])
@@ -370,6 +375,9 @@ withPipeline(type, product, component) {
     env.IDAM_API_URL_BASE = "https://idam-web-public.demo.platform.hmcts.net"
     env.S2S_URL_BASE = "http://rpe-service-auth-provider-demo.service.core-compute-demo.internal"
     env.CAMUNDA_BASE_URL = "http://camunda-api-demo.service.core-compute-demo.internal"
+    env.FT_POSTGRES_HOST = env.FT_POSTGRES_HOST ?: ""
+    env.FT_POSTGRES_PORT = "5432"
+    env.FT_CASE_CLEANUP_ENABLED = "true"
   }
 
   onPerftest {
@@ -390,6 +398,9 @@ withPipeline(type, product, component) {
     env.S2S_URL_BASE = "http://rpe-service-auth-provider-ithc.service.core-compute-ithc.internal"
     env.FEE_API_URL = "http://fees-register-api-demo.service.core-compute-ithc.internal"
     env.CAMUNDA_BASE_URL = "http://camunda-api-ithc.service.core-compute-ithc.internal"
+    env.FT_POSTGRES_HOST = env.FT_POSTGRES_HOST ?: ""
+    env.FT_POSTGRES_PORT = "5432"
+    env.FT_CASE_CLEANUP_ENABLED = "true"
   }
 
   before('functionalTest:aat') {
@@ -398,6 +409,14 @@ withPipeline(type, product, component) {
   }
 
   before('functionalTest:aat') {
+    configureFtDatabase()
+  }
+
+  before('functionalTest:demo') {
+    configureFtDatabase()
+  }
+
+  before('functionalTest:ithc') {
     configureFtDatabase()
   }
 
@@ -431,14 +450,39 @@ def setCommonEnvVariables() {
 }
 
 def configureFtDatabase() {
-  if (env.ENVIRONMENT == 'preview') {
-    env.FT_POSTGRES_USERNAME = env.SPTRIBS_POSTGRES_USERNAME_PREVIEW
-    env.FT_POSTGRES_PASSWORD = env.SPTRIBS_POSTGRES_PASSWORD_PREVIEW
-    env.FT_CCD_DB_USERNAME = env.CCD_DATA_STORE_DB_USERNAME_PREVIEW
-    env.FT_CCD_DB_PASSWORD = env.CCD_DATA_STORE_DB_PASSWORD_PREVIEW
-  } else {
-    env.FT_POSTGRES_USERNAME = env.POSTGRES_USERNAME_AAT
-    env.FT_POSTGRES_PASSWORD = env.POSTGRES_PASSWORD_AAT
+  switch (env.ENVIRONMENT) {
+    case 'preview':
+      env.FT_POSTGRES_USERNAME = env.SPTRIBS_POSTGRES_USERNAME_PREVIEW
+      env.FT_POSTGRES_PASSWORD = env.SPTRIBS_POSTGRES_PASSWORD_PREVIEW
+      env.FT_CCD_DB_USERNAME = env.CCD_GLOBAL_POSTGRES_USERNAME_PREVIEW
+      env.FT_CCD_DB_PASSWORD = env.CCD_GLOBAL_POSTGRES_PASSWORD_PREVIEW
+      break
+    case 'demo':
+      env.FT_POSTGRES_HOST = env.POSTGRES_HOST_DEMO ?: env.FT_POSTGRES_HOST
+      env.FT_POSTGRES_USERNAME = env.POSTGRES_USERNAME_DEMO ?: env.POSTGRES_USERNAME_AAT
+      env.FT_POSTGRES_PASSWORD = env.POSTGRES_PASSWORD_DEMO ?: env.POSTGRES_PASSWORD_AAT
+      env.FT_CCD_JDBC_URL = env.FT_CCD_JDBC_URL ?: "jdbc:postgresql://${env.CCD_DATA_STORE_DB_HOST_DEMO ?: env.CCD_DATA_STORE_DB_HOST ?: 'ccd-data-store-api-postgres-db-v15-demo.postgres.database.azure.com'}:5432/ccd_data_store?sslmode=require"
+      env.FT_CCD_DB_USERNAME = env.CCD_DATA_STORE_DB_USERNAME_DEMO ?: env.CCD_DATA_STORE_DB_USERNAME
+      env.FT_CCD_DB_PASSWORD = env.CCD_DATA_STORE_DB_PASSWORD_DEMO ?: env.CCD_DATA_STORE_DB_PASSWORD
+      env.FT_ELASTICSEARCH_URL = env.CCD_ELASTIC_SEARCH_URL_DEMO ?: env.CCD_ELASTIC_SEARCH_URL
+      break
+    case 'ithc':
+      env.FT_POSTGRES_HOST = env.POSTGRES_HOST_ITHC ?: env.FT_POSTGRES_HOST
+      env.FT_POSTGRES_USERNAME = env.POSTGRES_USERNAME_ITHC ?: env.POSTGRES_USERNAME_AAT
+      env.FT_POSTGRES_PASSWORD = env.POSTGRES_PASSWORD_ITHC ?: env.POSTGRES_PASSWORD_AAT
+      env.FT_CCD_JDBC_URL = env.FT_CCD_JDBC_URL ?: "jdbc:postgresql://${env.CCD_DATA_STORE_DB_HOST_ITHC ?: env.CCD_DATA_STORE_DB_HOST ?: 'ccd-data-store-api-postgres-db-v15-ithc.postgres.database.azure.com'}:5432/ccd_data_store?sslmode=require"
+      env.FT_CCD_DB_USERNAME = env.CCD_DATA_STORE_DB_USERNAME_ITHC ?: env.CCD_DATA_STORE_DB_USERNAME
+      env.FT_CCD_DB_PASSWORD = env.CCD_DATA_STORE_DB_PASSWORD_ITHC ?: env.CCD_DATA_STORE_DB_PASSWORD
+      env.FT_ELASTICSEARCH_URL = env.CCD_ELASTIC_SEARCH_URL_ITHC ?: env.CCD_ELASTIC_SEARCH_URL
+      break
+    default:
+      env.FT_POSTGRES_USERNAME = env.POSTGRES_USERNAME_AAT
+      env.FT_POSTGRES_PASSWORD = env.POSTGRES_PASSWORD_AAT
+      env.FT_CCD_JDBC_URL = env.FT_CCD_JDBC_URL ?: "jdbc:postgresql://${env.CCD_DATA_STORE_DB_HOST}:5432/ccd_data_store?sslmode=require"
+      env.FT_CCD_DB_USERNAME = env.CCD_DATA_STORE_DB_USERNAME
+      env.FT_CCD_DB_PASSWORD = env.CCD_DATA_STORE_DB_PASSWORD
+      env.FT_ELASTICSEARCH_URL = env.CCD_ELASTIC_SEARCH_URL
+      break
   }
 
   echo "Using FT DB user env for ${env.ENVIRONMENT}"

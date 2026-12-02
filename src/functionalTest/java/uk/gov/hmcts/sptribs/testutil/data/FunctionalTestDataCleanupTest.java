@@ -7,12 +7,14 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 import java.sql.DriverManager;
 import java.sql.SQLException;
+import java.util.List;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -61,8 +63,9 @@ class FunctionalTestDataCleanupTest {
         sql("CREATE TABLE ccd.case_event (case_data_id BIGINT)");
         sql("CREATE TABLE case_documents (id BIGINT, case_reference_number BIGINT)");
         sql("CREATE TABLE case_correspondences (id BIGINT, case_reference_number BIGINT)");
-        sql("CREATE TABLE correspondence_document (correspondence_id BIGINT)");
+        sql("CREATE TABLE correspondence_document (document_id BIGINT, correspondence_id BIGINT)");
         manager.clearDown(REFERENCE);
+        manager.clearPendingSearchCleanupReferences();
         FunctionalTestDataManager.connection.close();
     }
 
@@ -76,8 +79,9 @@ class FunctionalTestDataCleanupTest {
         assertEquals(0, count("ccd.es_queue"));
         assertEquals(0, count("correspondence_document"));
         verify(projections).deleteCcdPointer(REFERENCE);
-        verify(projections).deleteSearchProjections(REFERENCE);
+        verify(projections).deleteSearchProjections(List.of(REFERENCE));
         assertFalse(manager.getTestReferences().contains(REFERENCE));
+        assertTrue(manager.getPendingSearchCleanupReferences().isEmpty());
     }
 
     @Test
@@ -91,17 +95,28 @@ class FunctionalTestDataCleanupTest {
         assertEquals(1, count("correspondence_document"));
         assertTrue(manager.getTestReferences().contains(REFERENCE));
         assertTrue(FunctionalTestDataManager.connection.getAutoCommit());
-        verify(projections).isEnabled();
+        verify(projections, atLeastOnce()).isEnabled();
         verifyNoMoreInteractions(projections);
+    }
+
+    @Test
+    void leavesLocalCaseIntactWhenCentralCcdDeleteFails() throws SQLException {
+        when(projections.isEnabled()).thenReturn(true);
+        doThrow(new SQLException("CCD unavailable")).when(projections).deleteCcdPointer(REFERENCE);
+        assertThrows(SQLException.class, () -> manager.clearDown(REFERENCE));
+        assertEquals(1, count("ccd.case_data"));
+        assertTrue(manager.getTestReferences().contains(REFERENCE));
+        assertTrue(manager.getPendingSearchCleanupReferences().isEmpty());
     }
 
     @Test
     void retainsReferenceForRetryAfterSearchFailure() throws SQLException {
         when(projections.isEnabled()).thenReturn(true);
-        doThrow(new IllegalStateException("ES unavailable")).when(projections).deleteSearchProjections(REFERENCE);
+        doThrow(new IllegalStateException("ES unavailable")).when(projections).deleteSearchProjections(List.of(REFERENCE));
         assertThrows(IllegalStateException.class, () -> manager.clearDown(REFERENCE));
         assertEquals(0, count("ccd.case_data"));
-        assertTrue(manager.getTestReferences().contains(REFERENCE));
+        assertFalse(manager.getTestReferences().contains(REFERENCE));
+        assertTrue(manager.getPendingSearchCleanupReferences().contains(REFERENCE));
     }
 
     private void sql(String sql) throws SQLException {
