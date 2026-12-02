@@ -620,9 +620,10 @@ public abstract class FunctionalTestSuite {
             } catch (SQLException | RuntimeException exception) {
                 if (cleanupFailure == null) {
                     cleanupFailure = new IllegalStateException("Functional test case cleanup failed for case reference: "
-                        + reference +": " + exception.getMessage(), exception);
+                        + reference + ": " + exception.getMessage(), exception);
+                } else {
+                    cleanupFailure.addSuppressed(exception);
                 }
-                cleanupFailure.addSuppressed(exception);
             }
         }
         functionalTestDataManager.deleteCaseDocConstants(DOC_TABLE_REFERENCE_ARRAY);
