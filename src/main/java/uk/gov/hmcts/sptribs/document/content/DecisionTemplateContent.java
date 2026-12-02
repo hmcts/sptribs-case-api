@@ -41,7 +41,7 @@ public class DecisionTemplateContent {
         }
 
         if (ObjectUtils.isNotEmpty(caseData.getEditCicaCaseDetails().getCicaReferenceNumber())) {
-            templateContent.put(CICA_REFERENCE_NUMBER, "CICA reference: "
+            templateContent.put(CICA_REFERENCE_NUMBER, "CICA Ref: "
                     + caseData.getEditCicaCaseDetails().getCicaReferenceNumber());
         } else {
             templateContent.put(CICA_REFERENCE_NUMBER, "");
