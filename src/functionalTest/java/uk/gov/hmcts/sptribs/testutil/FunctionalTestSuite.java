@@ -619,7 +619,8 @@ public abstract class FunctionalTestSuite {
                 functionalTestDataManager.clearDownDatabase(reference);
             } catch (SQLException | RuntimeException exception) {
                 if (cleanupFailure == null) {
-                    cleanupFailure = new IllegalStateException("Functional test case cleanup failed");
+                    cleanupFailure = new IllegalStateException("Functional test case cleanup failed for case reference: "
+                        + reference +": " + exception.getMessage(), exception);
                 }
                 cleanupFailure.addSuppressed(exception);
             }
