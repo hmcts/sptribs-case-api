@@ -428,16 +428,16 @@ public class DecisionTemplateContentTest {
         CaseData caseData = buildCaseData();
         caseData.getCicCase().setAnonymiseYesOrNo(YesOrNo.YES);
         final HearingSummary summary = HearingSummary.builder()
-                .memberList(getMembers())
-                .subjectName("John Smith")
-                .build();
+            .memberList(getMembers())
+            .subjectName("John Smith")
+            .build();
         final Listing listing = Listing.builder()
-                .date(LocalDate.now())
-                .hearingTime("11::00")
-                .hearingStatus(HearingState.Complete)
-                .summary(summary)
-                .hearingFormat(HearingFormat.HYBRID)
-                .build();
+            .date(LocalDate.now())
+            .hearingTime("11::00")
+            .hearingStatus(HearingState.Complete)
+            .summary(summary)
+            .hearingFormat(HearingFormat.HYBRID)
+            .build();
         final ListValue<Listing> listingListValue = new ListValue<>();
         listingListValue.setValue(listing);
         caseData.setHearingList(List.of(listingListValue));
@@ -445,11 +445,11 @@ public class DecisionTemplateContentTest {
         Map<String, Object> result = templateContent.apply(caseData, TEST_CASE_ID);
 
         assertThat(result)
-                .contains(entry("cicCaseSchemeCic", SchemeCic.Year1996.getLabel()))
-                .contains(entry(HEARING_DATE, LocalDate.now().format(formatter)))
-                .contains(entry(SUBJECT_FULL_NAME, "John Smith"))
-                .contains(entry(CICA_REFERENCE_NUMBER, ""))
-                .contains(entry(HEARING_VENUE_NAME, "Remote"));
+            .contains(entry("cicCaseSchemeCic", SchemeCic.Year1996.getLabel()))
+            .contains(entry(HEARING_DATE, LocalDate.now().format(formatter)))
+            .contains(entry(SUBJECT_FULL_NAME, "John Smith"))
+            .contains(entry(CICA_REFERENCE_NUMBER, ""))
+            .contains(entry(HEARING_VENUE_NAME, "Remote"));
     }
 
     private CaseData buildCaseData() {
