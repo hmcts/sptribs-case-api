@@ -13,7 +13,7 @@ import uk.gov.hmcts.sptribs.ciccase.model.CaseData;
 import uk.gov.hmcts.sptribs.ciccase.model.DecisionTemplate;
 import uk.gov.hmcts.sptribs.ciccase.model.State;
 import uk.gov.hmcts.sptribs.document.CaseDataDocumentService;
-import uk.gov.hmcts.sptribs.document.content.FinalDecisionTemplateContent;
+import uk.gov.hmcts.sptribs.document.content.DecisionTemplateContent;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -27,7 +27,7 @@ class IssueFinalDecisionFooterTest {
     private CaseDataDocumentService caseDataDocumentService;
 
     @Mock
-    private FinalDecisionTemplateContent finalDecisionTemplateContent;
+    private DecisionTemplateContent finalDecisionTemplateContent;
 
     @Mock
     private HttpServerRequest httpServerRequest;

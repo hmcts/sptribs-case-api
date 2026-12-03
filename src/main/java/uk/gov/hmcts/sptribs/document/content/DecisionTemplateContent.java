@@ -22,9 +22,7 @@ import static uk.gov.hmcts.sptribs.document.content.DocmosisTemplateHelper.getCo
 @Component
 public class DecisionTemplateContent {
 
-
-    public static Map<String, Object> apply(final CaseData caseData,
-                                            final Long ccdCaseReference) {
+    public Map<String, Object> apply(final CaseData caseData, final Long ccdCaseReference) {
 
         Map<String, Object> templateContent = getCommonFields(caseData, ccdCaseReference);
 
