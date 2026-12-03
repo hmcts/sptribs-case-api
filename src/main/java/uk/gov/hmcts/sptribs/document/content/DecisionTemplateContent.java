@@ -15,7 +15,6 @@ import static uk.gov.hmcts.sptribs.document.content.DocmosisTemplateConstants.HE
 import static uk.gov.hmcts.sptribs.document.content.DocmosisTemplateConstants.HEARING_TIME;
 import static uk.gov.hmcts.sptribs.document.content.DocmosisTemplateConstants.HEARING_VENUE_NAME;
 import static uk.gov.hmcts.sptribs.document.content.DocmosisTemplateConstants.MAIN_CONTENT;
-import static uk.gov.hmcts.sptribs.document.content.DocmosisTemplateConstants.REPRESENTATIVE_FULL_NAME;
 import static uk.gov.hmcts.sptribs.document.content.DocmosisTemplateConstants.SUBJECT_FULL_NAME;
 import static uk.gov.hmcts.sptribs.document.content.DocmosisTemplateConstants.formatter;
 import static uk.gov.hmcts.sptribs.document.content.DocmosisTemplateHelper.getCommonFields;
@@ -24,8 +23,8 @@ import static uk.gov.hmcts.sptribs.document.content.DocmosisTemplateHelper.getCo
 public class DecisionTemplateContent {
 
 
-    public Map<String, Object> apply(final CaseData caseData,
-                                     final Long ccdCaseReference) {
+    public static Map<String, Object> apply(final CaseData caseData,
+                                            final Long ccdCaseReference) {
 
         Map<String, Object> templateContent = getCommonFields(caseData, ccdCaseReference);
 
@@ -47,7 +46,6 @@ public class DecisionTemplateContent {
             templateContent.put(CICA_REFERENCE_NUMBER, "");
         }
 
-        templateContent.put(REPRESENTATIVE_FULL_NAME, caseData.getCicCase().getRepresentativeFullName());
         templateContent.put(DECISION_SIGNATURE, caseData.getDecisionSignature());
         templateContent.put(MAIN_CONTENT, caseData.getDecisionMainContent());
         templateContent.put(HEARING_TIME, caseData.getLatestCompletedHearing().getHearingTime());
