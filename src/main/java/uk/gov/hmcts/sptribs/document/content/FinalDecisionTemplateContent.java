@@ -10,8 +10,14 @@ import uk.gov.hmcts.sptribs.ciccase.model.HearingFormat;
 
 import java.util.Map;
 
-import static uk.gov.hmcts.sptribs.document.content.DocmosisTemplateConstants.*;
 import static uk.gov.hmcts.sptribs.document.content.DocmosisTemplateConstants.CICA_REFERENCE_NUMBER;
+import static uk.gov.hmcts.sptribs.document.content.DocmosisTemplateConstants.DECISION_SIGNATURE;
+import static uk.gov.hmcts.sptribs.document.content.DocmosisTemplateConstants.HEARING_DATE;
+import static uk.gov.hmcts.sptribs.document.content.DocmosisTemplateConstants.HEARING_TIME;
+import static uk.gov.hmcts.sptribs.document.content.DocmosisTemplateConstants.HEARING_VENUE_NAME;
+import static uk.gov.hmcts.sptribs.document.content.DocmosisTemplateConstants.MAIN_CONTENT;
+import static uk.gov.hmcts.sptribs.document.content.DocmosisTemplateConstants.SUBJECT_FULL_NAME;
+import static uk.gov.hmcts.sptribs.document.content.DocmosisTemplateConstants.formatter;
 import static uk.gov.hmcts.sptribs.document.content.DocmosisTemplateHelper.getCommonFields;
 
 @Component
