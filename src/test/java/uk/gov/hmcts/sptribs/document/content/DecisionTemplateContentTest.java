@@ -2,6 +2,8 @@ package uk.gov.hmcts.sptribs.document.content;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.InjectMocks;
 import org.mockito.junit.jupiter.MockitoExtension;
 import uk.gov.hmcts.ccd.sdk.type.ListValue;
@@ -72,7 +74,7 @@ public class DecisionTemplateContentTest {
     }
 
     @Test
-    public void shouldSuccessfullyApplyDecisionContentWithFaceToFaceHearingFormat() {
+    public void shouldSuccessfullyApplyHearingVenueForDecisionContentWithFaceToFaceHearingFormat() {
         final CaseData caseData = buildCaseData();
         caseData.setDecisionSignature("John Doe");
         caseData.setDecisionMainContent("Case Closed");
@@ -106,6 +108,42 @@ public class DecisionTemplateContentTest {
                     "East London Tribunal Hearing Centre-2 Clove Crescent, East India Dock London"
                 )
             )
+            .contains(entry(HEARING_DATE, LocalDate.now().format(formatter)));
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = HearingFormat.class, names = {"FACE_TO_FACE"}, mode = EnumSource.Mode.EXCLUDE)
+    public void shouldSuccessfullyApplyRemoteHearingVenueForDecisionContentWithNonFaceToFaceHearingFormat(
+            HearingFormat nonFaceToFaceHearingFormat
+    ) {
+        final CaseData caseData = buildCaseData();
+        caseData.setDecisionSignature("John Doe");
+        caseData.setDecisionMainContent("Case Closed");
+        final HearingSummary summary = HearingSummary.builder()
+            .memberList(getMembers())
+            .subjectName("John Smith")
+            .build();
+        final Listing listing = Listing.builder()
+            .date(LocalDate.now())
+            .hearingTime("11::00")
+            .hearingStatus(HearingState.Complete)
+            .hearingFormat(nonFaceToFaceHearingFormat)
+            .hearingVenueNameAndAddress("East London Tribunal Hearing Centre-2 Clove Crescent, East India Dock London")
+            .summary(summary)
+            .build();
+        final ListValue<Listing> listingListValue = new ListValue<>();
+        listingListValue.setValue(listing);
+        caseData.setHearingList(List.of(listingListValue));
+
+        final Map<String, Object> result = templateContent.apply(caseData, TEST_CASE_ID);
+
+        assertThat(result)
+            .contains(entry("cicCaseSchemeCic", SchemeCic.Year1996.getLabel()))
+            .contains(entry(DECISION_SIGNATURE, "John Doe"))
+            .contains(entry(MAIN_CONTENT, "Case Closed"))
+            .contains(entry(SUBJECT_FULL_NAME, "John Smith"))
+            .contains(entry(CICA_REFERENCE_NUMBER, ""))
+            .contains(entry(HEARING_VENUE_NAME, "Remote"))
             .contains(entry(HEARING_DATE, LocalDate.now().format(formatter)));
     }
 
