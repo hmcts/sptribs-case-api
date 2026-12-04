@@ -29,8 +29,8 @@ import uk.gov.hmcts.sptribs.ciccase.model.UserRole;
 import uk.gov.hmcts.sptribs.ciccase.model.access.Permissions;
 import uk.gov.hmcts.sptribs.common.repositories.exception.document.DocumentSaveException;
 import uk.gov.hmcts.sptribs.document.CaseDataDocumentService;
+import uk.gov.hmcts.sptribs.document.content.DecisionTemplateContent;
 import uk.gov.hmcts.sptribs.document.content.DocmosisTemplateConstants;
-import uk.gov.hmcts.sptribs.document.content.FinalDecisionTemplateContent;
 import uk.gov.hmcts.sptribs.document.model.CaseDocumentType;
 import uk.gov.hmcts.sptribs.document.model.DocumentType;
 import uk.gov.hmcts.sptribs.document.model.OrderDecisionUploadCICDocument;
@@ -65,7 +65,7 @@ class CaseworkerIssueFinalDecisionTest {
     private CaseDataDocumentService caseDataDocumentService;
 
     @Mock
-    private FinalDecisionTemplateContent finalDecisionTemplateContent;
+    private DecisionTemplateContent finalDecisionTemplateContent;
 
     @Mock
     private CaseFinalDecisionIssuedNotification caseFinalDecisionIssuedNotification;

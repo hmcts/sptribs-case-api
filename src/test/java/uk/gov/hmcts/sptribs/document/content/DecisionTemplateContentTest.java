@@ -2,15 +2,19 @@ package uk.gov.hmcts.sptribs.document.content;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.InjectMocks;
 import org.mockito.junit.jupiter.MockitoExtension;
 import uk.gov.hmcts.ccd.sdk.type.ListValue;
 import uk.gov.hmcts.ccd.sdk.type.YesOrNo;
+import uk.gov.hmcts.sptribs.caseworker.model.EditCicaCaseDetails;
 import uk.gov.hmcts.sptribs.caseworker.model.HearingSummary;
 import uk.gov.hmcts.sptribs.caseworker.model.Listing;
 import uk.gov.hmcts.sptribs.ciccase.model.CaseData;
 import uk.gov.hmcts.sptribs.ciccase.model.CaseSubcategory;
 import uk.gov.hmcts.sptribs.ciccase.model.CicCase;
+import uk.gov.hmcts.sptribs.ciccase.model.HearingFormat;
 import uk.gov.hmcts.sptribs.ciccase.model.HearingState;
 import uk.gov.hmcts.sptribs.ciccase.model.SchemeCic;
 
@@ -22,8 +26,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.entry;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
+import static uk.gov.hmcts.sptribs.document.content.DocmosisTemplateConstants.CICA_REFERENCE_NUMBER;
 import static uk.gov.hmcts.sptribs.document.content.DocmosisTemplateConstants.DECISION_SIGNATURE;
 import static uk.gov.hmcts.sptribs.document.content.DocmosisTemplateConstants.HEARING_DATE;
+import static uk.gov.hmcts.sptribs.document.content.DocmosisTemplateConstants.HEARING_VENUE_NAME;
 import static uk.gov.hmcts.sptribs.document.content.DocmosisTemplateConstants.MAIN_CONTENT;
 import static uk.gov.hmcts.sptribs.document.content.DocmosisTemplateConstants.SUBJECT_FULL_NAME;
 import static uk.gov.hmcts.sptribs.document.content.DocmosisTemplateConstants.formatter;
@@ -49,6 +55,7 @@ public class DecisionTemplateContentTest {
             .date(LocalDate.now())
             .hearingTime("11::00")
             .hearingStatus(HearingState.Complete)
+            .hearingFormat(HearingFormat.HYBRID)
             .summary(summary)
             .build();
         final ListValue<Listing> listingListValue = new ListValue<>();
@@ -61,7 +68,120 @@ public class DecisionTemplateContentTest {
             .contains(entry("cicCaseSchemeCic", SchemeCic.Year1996.getLabel()))
             .contains(entry(DECISION_SIGNATURE, "John Doe"))
             .contains(entry(MAIN_CONTENT, "Case Closed"))
-            .contains(entry(SUBJECT_FULL_NAME, "John Smith"));
+            .contains(entry(SUBJECT_FULL_NAME, "John Smith"))
+            .contains(entry(HEARING_VENUE_NAME, "Remote"))
+            .contains(entry(HEARING_DATE, LocalDate.now().format(formatter)));
+    }
+
+    @Test
+    public void shouldSuccessfullyApplyHearingVenueForDecisionContentWithFaceToFaceHearingFormat() {
+        final CaseData caseData = buildCaseData();
+        caseData.setDecisionSignature("John Doe");
+        caseData.setDecisionMainContent("Case Closed");
+        final HearingSummary summary = HearingSummary.builder()
+            .memberList(getMembers())
+            .subjectName("John Smith")
+            .build();
+        final Listing listing = Listing.builder()
+            .date(LocalDate.now())
+            .hearingTime("11::00")
+            .hearingStatus(HearingState.Complete)
+            .hearingFormat(HearingFormat.FACE_TO_FACE)
+            .hearingVenueNameAndAddress("East London Tribunal Hearing Centre-2 Clove Crescent, East India Dock London")
+            .summary(summary)
+            .build();
+        final ListValue<Listing> listingListValue = new ListValue<>();
+        listingListValue.setValue(listing);
+        caseData.setHearingList(List.of(listingListValue));
+
+        final Map<String, Object> result = templateContent.apply(caseData, TEST_CASE_ID);
+
+        assertThat(result)
+            .contains(entry("cicCaseSchemeCic", SchemeCic.Year1996.getLabel()))
+            .contains(entry(DECISION_SIGNATURE, "John Doe"))
+            .contains(entry(MAIN_CONTENT, "Case Closed"))
+            .contains(entry(SUBJECT_FULL_NAME, "John Smith"))
+            .contains(entry(CICA_REFERENCE_NUMBER, ""))
+            .contains(
+                entry(
+                    HEARING_VENUE_NAME,
+                    "East London Tribunal Hearing Centre-2 Clove Crescent, East India Dock London"
+                )
+            )
+            .contains(entry(HEARING_DATE, LocalDate.now().format(formatter)));
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = HearingFormat.class, names = {"FACE_TO_FACE"}, mode = EnumSource.Mode.EXCLUDE)
+    public void shouldSuccessfullyApplyRemoteHearingVenueForDecisionContentWithNonFaceToFaceHearingFormat(
+            HearingFormat nonFaceToFaceHearingFormat
+    ) {
+        final CaseData caseData = buildCaseData();
+        caseData.setDecisionSignature("John Doe");
+        caseData.setDecisionMainContent("Case Closed");
+        final HearingSummary summary = HearingSummary.builder()
+            .memberList(getMembers())
+            .subjectName("John Smith")
+            .build();
+        final Listing listing = Listing.builder()
+            .date(LocalDate.now())
+            .hearingTime("11::00")
+            .hearingStatus(HearingState.Complete)
+            .hearingFormat(nonFaceToFaceHearingFormat)
+            .hearingVenueNameAndAddress("East London Tribunal Hearing Centre-2 Clove Crescent, East India Dock London")
+            .summary(summary)
+            .build();
+        final ListValue<Listing> listingListValue = new ListValue<>();
+        listingListValue.setValue(listing);
+        caseData.setHearingList(List.of(listingListValue));
+
+        final Map<String, Object> result = templateContent.apply(caseData, TEST_CASE_ID);
+
+        assertThat(result)
+            .contains(entry("cicCaseSchemeCic", SchemeCic.Year1996.getLabel()))
+            .contains(entry(DECISION_SIGNATURE, "John Doe"))
+            .contains(entry(MAIN_CONTENT, "Case Closed"))
+            .contains(entry(SUBJECT_FULL_NAME, "John Smith"))
+            .contains(entry(CICA_REFERENCE_NUMBER, ""))
+            .contains(entry(HEARING_VENUE_NAME, "Remote"))
+            .contains(entry(HEARING_DATE, LocalDate.now().format(formatter)));
+    }
+
+    @Test
+    public void shouldSuccessfullyApplyDecisionContentWithCicaReferenceNumber() {
+        final CaseData caseData = buildCaseData();
+        caseData.setDecisionSignature("John Doe");
+        caseData.setDecisionMainContent("Case Closed");
+        caseData.setEditCicaCaseDetails(
+            EditCicaCaseDetails.builder()
+                .cicaReferenceNumber("X/12/123456-TM1A")
+                .build()
+        );
+        final HearingSummary summary = HearingSummary.builder()
+                .memberList(getMembers())
+                .subjectName("John Smith")
+                .build();
+        final Listing listing = Listing.builder()
+                .date(LocalDate.now())
+                .hearingTime("11::00")
+                .hearingStatus(HearingState.Complete)
+                .hearingFormat(HearingFormat.HYBRID)
+                .summary(summary)
+                .build();
+        final ListValue<Listing> listingListValue = new ListValue<>();
+        listingListValue.setValue(listing);
+        caseData.setHearingList(List.of(listingListValue));
+
+        final Map<String, Object> result = templateContent.apply(caseData, TEST_CASE_ID);
+
+        assertThat(result)
+            .contains(entry("cicCaseSchemeCic", SchemeCic.Year1996.getLabel()))
+            .contains(entry(DECISION_SIGNATURE, "John Doe"))
+            .contains(entry(MAIN_CONTENT, "Case Closed"))
+            .contains(entry(SUBJECT_FULL_NAME, "John Smith"))
+            .contains(entry(CICA_REFERENCE_NUMBER, "CICA Ref: X/12/123456-TM1A"))
+            .contains(entry(HEARING_VENUE_NAME, "Remote"))
+            .contains(entry(HEARING_DATE, LocalDate.now().format(formatter)));
     }
 
     @Test
@@ -73,6 +193,7 @@ public class DecisionTemplateContentTest {
             .summary(summary)
             .date(LocalDate.now())
             .hearingTime("11::00")
+            .hearingFormat(HearingFormat.HYBRID)
             .build();
         final ListValue<Listing> listingListValue = new ListValue<>();
         listingListValue.setValue(listing);
@@ -81,7 +202,10 @@ public class DecisionTemplateContentTest {
 
         assertThat(result)
             .contains(entry("cicCaseSchemeCic", SchemeCic.Year1996.getLabel()))
-            .contains(entry(DECISION_SIGNATURE, null));
+            .contains(entry(DECISION_SIGNATURE, null))
+            .contains(entry(CICA_REFERENCE_NUMBER, ""))
+            .contains(entry(HEARING_VENUE_NAME, "Remote"))
+            .contains(entry(HEARING_DATE, LocalDate.now().format(formatter)));
     }
 
     @Test
@@ -92,6 +216,7 @@ public class DecisionTemplateContentTest {
             .build();
         final Listing listing = Listing.builder()
             .summary(summary)
+            .hearingFormat(HearingFormat.HYBRID)
             .date(null)
             .hearingTime("15:30")
             .build();
@@ -105,7 +230,9 @@ public class DecisionTemplateContentTest {
         assertThat(result)
             .contains(entry("cicCaseSchemeCic", SchemeCic.Year1996.getLabel()))
             .contains(entry(HEARING_DATE, ""))
-            .contains(entry(SUBJECT_FULL_NAME, "John Smith"));
+            .contains(entry(HEARING_VENUE_NAME, "Remote"))
+            .contains(entry(SUBJECT_FULL_NAME, "John Smith"))
+            .contains(entry(CICA_REFERENCE_NUMBER, ""));
     }
 
     @Test
@@ -121,6 +248,7 @@ public class DecisionTemplateContentTest {
             .date(LocalDate.now())
             .hearingTime("11::00")
             .hearingStatus(HearingState.Complete)
+            .hearingFormat(HearingFormat.HYBRID)
             .summary(summary)
             .build();
         final ListValue<Listing> listingListValue = new ListValue<>();
@@ -133,7 +261,10 @@ public class DecisionTemplateContentTest {
             .contains(entry("cicCaseSchemeCic", SchemeCic.Year1996.getLabel()))
             .contains(entry(DECISION_SIGNATURE, "John Doe"))
             .contains(entry(MAIN_CONTENT, "Case Closed"))
-            .contains(entry(SUBJECT_FULL_NAME, "Jane Doe"));
+            .contains(entry(SUBJECT_FULL_NAME, "Jane Doe"))
+            .contains(entry(CICA_REFERENCE_NUMBER, ""))
+            .contains(entry(HEARING_VENUE_NAME, "Remote"))
+            .contains(entry(HEARING_DATE, LocalDate.now().format(formatter)));
     }
 
     @Test
@@ -150,6 +281,7 @@ public class DecisionTemplateContentTest {
             .hearingTime("11::00")
             .hearingStatus(HearingState.Complete)
             .summary(summary)
+            .hearingFormat(HearingFormat.HYBRID)
             .build();
         final ListValue<Listing> listingListValue = new ListValue<>();
         listingListValue.setValue(listing);
@@ -161,7 +293,10 @@ public class DecisionTemplateContentTest {
             .contains(entry("cicCaseSchemeCic", SchemeCic.Year1996.getLabel()))
             .contains(entry(DECISION_SIGNATURE, "John Doe"))
             .contains(entry(MAIN_CONTENT, "Case Closed"))
-            .contains(entry(SUBJECT_FULL_NAME, "Jane Doe"));
+            .contains(entry(SUBJECT_FULL_NAME, "Jane Doe"))
+            .contains(entry(CICA_REFERENCE_NUMBER, ""))
+            .contains(entry(HEARING_VENUE_NAME, "Remote"))
+            .contains(entry(HEARING_DATE, LocalDate.now().format(formatter)));
     }
 
     @Test
@@ -178,6 +313,7 @@ public class DecisionTemplateContentTest {
             .hearingTime("11::00")
             .hearingStatus(HearingState.Complete)
             .summary(summary)
+            .hearingFormat(HearingFormat.HYBRID)
             .build();
         final ListValue<Listing> listingListValue = new ListValue<>();
         listingListValue.setValue(listing);
@@ -189,7 +325,10 @@ public class DecisionTemplateContentTest {
             .contains(entry("cicCaseSchemeCic", SchemeCic.Year1996.getLabel()))
             .contains(entry(DECISION_SIGNATURE, "John Doe"))
             .contains(entry(MAIN_CONTENT, "Case Closed"))
-            .contains(entry(SUBJECT_FULL_NAME, "John Smith"));
+            .contains(entry(SUBJECT_FULL_NAME, "John Smith"))
+            .contains(entry(CICA_REFERENCE_NUMBER, ""))
+            .contains(entry(HEARING_VENUE_NAME, "Remote"))
+            .contains(entry(HEARING_DATE, LocalDate.now().format(formatter)));
     }
 
     @Test
@@ -206,6 +345,7 @@ public class DecisionTemplateContentTest {
             .hearingTime("11::00")
             .hearingStatus(HearingState.Complete)
             .summary(summary)
+            .hearingFormat(HearingFormat.HYBRID)
             .build();
         final ListValue<Listing> listingListValue = new ListValue<>();
         listingListValue.setValue(listing);
@@ -217,7 +357,10 @@ public class DecisionTemplateContentTest {
             .contains(entry("cicCaseSchemeCic", SchemeCic.Year1996.getLabel()))
             .contains(entry(DECISION_SIGNATURE, "John Doe"))
             .contains(entry(MAIN_CONTENT, "Case Closed"))
-            .contains(entry(SUBJECT_FULL_NAME, "John Smith"));
+            .contains(entry(SUBJECT_FULL_NAME, "John Smith"))
+            .contains(entry(CICA_REFERENCE_NUMBER, ""))
+            .contains(entry(HEARING_VENUE_NAME, "Remote"))
+            .contains(entry(HEARING_DATE, LocalDate.now().format(formatter)));
     }
 
     @Test
@@ -234,6 +377,7 @@ public class DecisionTemplateContentTest {
             .hearingTime("11::00")
             .hearingStatus(HearingState.Complete)
             .summary(summary)
+            .hearingFormat(HearingFormat.HYBRID)
             .build();
         final ListValue<Listing> listingListValue = new ListValue<>();
         listingListValue.setValue(listing);
@@ -244,7 +388,9 @@ public class DecisionTemplateContentTest {
         assertThat(result)
             .contains(entry("cicCaseSchemeCic", SchemeCic.Year1996.getLabel()))
             .contains(entry(HEARING_DATE, LocalDate.now().format(formatter)))
-            .contains(entry(SUBJECT_FULL_NAME, "Anonymised Name"));
+            .contains(entry(SUBJECT_FULL_NAME, "Anonymised Name"))
+            .contains(entry(CICA_REFERENCE_NUMBER, ""))
+            .contains(entry(HEARING_VENUE_NAME, "Remote"));
     }
 
     @Test
@@ -261,6 +407,7 @@ public class DecisionTemplateContentTest {
             .hearingTime("11::00")
             .hearingStatus(HearingState.Complete)
             .summary(summary)
+            .hearingFormat(HearingFormat.HYBRID)
             .build();
         final ListValue<Listing> listingListValue = new ListValue<>();
         listingListValue.setValue(listing);
@@ -271,7 +418,38 @@ public class DecisionTemplateContentTest {
         assertThat(result)
             .contains(entry("cicCaseSchemeCic", SchemeCic.Year1996.getLabel()))
             .contains(entry(HEARING_DATE, LocalDate.now().format(formatter)))
-            .contains(entry(SUBJECT_FULL_NAME, "John Smith"));
+            .contains(entry(SUBJECT_FULL_NAME, "John Smith"))
+            .contains(entry(CICA_REFERENCE_NUMBER, ""))
+            .contains(entry(HEARING_VENUE_NAME, "Remote"));
+    }
+
+    @Test
+    void shouldNotUseAnonymisedNameOnDecisionWhenAnonymisedAppellantNameIsNull() {
+        CaseData caseData = buildCaseData();
+        caseData.getCicCase().setAnonymiseYesOrNo(YesOrNo.YES);
+        final HearingSummary summary = HearingSummary.builder()
+            .memberList(getMembers())
+            .subjectName("John Smith")
+            .build();
+        final Listing listing = Listing.builder()
+            .date(LocalDate.now())
+            .hearingTime("11::00")
+            .hearingStatus(HearingState.Complete)
+            .summary(summary)
+            .hearingFormat(HearingFormat.HYBRID)
+            .build();
+        final ListValue<Listing> listingListValue = new ListValue<>();
+        listingListValue.setValue(listing);
+        caseData.setHearingList(List.of(listingListValue));
+
+        Map<String, Object> result = templateContent.apply(caseData, TEST_CASE_ID);
+
+        assertThat(result)
+            .contains(entry("cicCaseSchemeCic", SchemeCic.Year1996.getLabel()))
+            .contains(entry(HEARING_DATE, LocalDate.now().format(formatter)))
+            .contains(entry(SUBJECT_FULL_NAME, "John Smith"))
+            .contains(entry(CICA_REFERENCE_NUMBER, ""))
+            .contains(entry(HEARING_VENUE_NAME, "Remote"));
     }
 
     private CaseData buildCaseData() {
