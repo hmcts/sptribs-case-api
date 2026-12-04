@@ -31,6 +31,7 @@ import static uk.gov.hmcts.sptribs.document.content.DocmosisTemplateConstants.DE
 import static uk.gov.hmcts.sptribs.document.content.DocmosisTemplateConstants.HEARING_DATE;
 import static uk.gov.hmcts.sptribs.document.content.DocmosisTemplateConstants.HEARING_VENUE_NAME;
 import static uk.gov.hmcts.sptribs.document.content.DocmosisTemplateConstants.MAIN_CONTENT;
+import static uk.gov.hmcts.sptribs.document.content.DocmosisTemplateConstants.MEMBER_LIST;
 import static uk.gov.hmcts.sptribs.document.content.DocmosisTemplateConstants.SUBJECT_FULL_NAME;
 import static uk.gov.hmcts.sptribs.document.content.DocmosisTemplateConstants.formatter;
 import static uk.gov.hmcts.sptribs.testutil.TestConstants.TEST_CASE_ID;
@@ -70,7 +71,8 @@ public class DecisionTemplateContentTest {
             .contains(entry(MAIN_CONTENT, "Case Closed"))
             .contains(entry(SUBJECT_FULL_NAME, "John Smith"))
             .contains(entry(HEARING_VENUE_NAME, "Remote"))
-            .contains(entry(HEARING_DATE, LocalDate.now().format(formatter)));
+            .contains(entry(HEARING_DATE, LocalDate.now().format(formatter)))
+            .contains(entry(MEMBER_LIST, "Before: Jane Doe"));
     }
 
     @Test
@@ -108,7 +110,8 @@ public class DecisionTemplateContentTest {
                     "East London Tribunal Hearing Centre-2 Clove Crescent, East India Dock London"
                 )
             )
-            .contains(entry(HEARING_DATE, LocalDate.now().format(formatter)));
+            .contains(entry(HEARING_DATE, LocalDate.now().format(formatter)))
+            .contains(entry(MEMBER_LIST, "Before: Jane Doe"));
     }
 
     @ParameterizedTest
@@ -144,7 +147,8 @@ public class DecisionTemplateContentTest {
             .contains(entry(SUBJECT_FULL_NAME, "John Smith"))
             .contains(entry(CICA_REFERENCE_NUMBER, ""))
             .contains(entry(HEARING_VENUE_NAME, "Remote"))
-            .contains(entry(HEARING_DATE, LocalDate.now().format(formatter)));
+            .contains(entry(HEARING_DATE, LocalDate.now().format(formatter)))
+            .contains(entry(MEMBER_LIST, "Before: Jane Doe"));
     }
 
     @Test
@@ -181,7 +185,8 @@ public class DecisionTemplateContentTest {
             .contains(entry(SUBJECT_FULL_NAME, "John Smith"))
             .contains(entry(CICA_REFERENCE_NUMBER, "CICA Ref: X/12/123456-TM1A"))
             .contains(entry(HEARING_VENUE_NAME, "Remote"))
-            .contains(entry(HEARING_DATE, LocalDate.now().format(formatter)));
+            .contains(entry(HEARING_DATE, LocalDate.now().format(formatter)))
+            .contains(entry(MEMBER_LIST, "Before: Jane Doe"));
     }
 
     @Test
@@ -205,7 +210,8 @@ public class DecisionTemplateContentTest {
             .contains(entry(DECISION_SIGNATURE, null))
             .contains(entry(CICA_REFERENCE_NUMBER, ""))
             .contains(entry(HEARING_VENUE_NAME, "Remote"))
-            .contains(entry(HEARING_DATE, LocalDate.now().format(formatter)));
+            .contains(entry(HEARING_DATE, LocalDate.now().format(formatter)))
+            .contains(entry(MEMBER_LIST, ""));
     }
 
     @Test
@@ -232,7 +238,8 @@ public class DecisionTemplateContentTest {
             .contains(entry(HEARING_DATE, ""))
             .contains(entry(HEARING_VENUE_NAME, "Remote"))
             .contains(entry(SUBJECT_FULL_NAME, "John Smith"))
-            .contains(entry(CICA_REFERENCE_NUMBER, ""));
+            .contains(entry(CICA_REFERENCE_NUMBER, ""))
+            .contains(entry(MEMBER_LIST, ""));
     }
 
     @Test
@@ -264,7 +271,8 @@ public class DecisionTemplateContentTest {
             .contains(entry(SUBJECT_FULL_NAME, "Jane Doe"))
             .contains(entry(CICA_REFERENCE_NUMBER, ""))
             .contains(entry(HEARING_VENUE_NAME, "Remote"))
-            .contains(entry(HEARING_DATE, LocalDate.now().format(formatter)));
+            .contains(entry(HEARING_DATE, LocalDate.now().format(formatter)))
+            .contains(entry(MEMBER_LIST, "Before: Jane Doe"));
     }
 
     @Test
@@ -296,7 +304,8 @@ public class DecisionTemplateContentTest {
             .contains(entry(SUBJECT_FULL_NAME, "Jane Doe"))
             .contains(entry(CICA_REFERENCE_NUMBER, ""))
             .contains(entry(HEARING_VENUE_NAME, "Remote"))
-            .contains(entry(HEARING_DATE, LocalDate.now().format(formatter)));
+            .contains(entry(HEARING_DATE, LocalDate.now().format(formatter)))
+            .contains(entry(MEMBER_LIST, "Before: Jane Doe"));
     }
 
     @Test
@@ -328,7 +337,8 @@ public class DecisionTemplateContentTest {
             .contains(entry(SUBJECT_FULL_NAME, "John Smith"))
             .contains(entry(CICA_REFERENCE_NUMBER, ""))
             .contains(entry(HEARING_VENUE_NAME, "Remote"))
-            .contains(entry(HEARING_DATE, LocalDate.now().format(formatter)));
+            .contains(entry(HEARING_DATE, LocalDate.now().format(formatter)))
+            .contains(entry(MEMBER_LIST, "Before: Jane Doe"));
     }
 
     @Test
@@ -360,7 +370,8 @@ public class DecisionTemplateContentTest {
             .contains(entry(SUBJECT_FULL_NAME, "John Smith"))
             .contains(entry(CICA_REFERENCE_NUMBER, ""))
             .contains(entry(HEARING_VENUE_NAME, "Remote"))
-            .contains(entry(HEARING_DATE, LocalDate.now().format(formatter)));
+            .contains(entry(HEARING_DATE, LocalDate.now().format(formatter)))
+            .contains(entry(MEMBER_LIST, "Before: Jane Doe"));
     }
 
     @Test
@@ -390,7 +401,8 @@ public class DecisionTemplateContentTest {
             .contains(entry(HEARING_DATE, LocalDate.now().format(formatter)))
             .contains(entry(SUBJECT_FULL_NAME, "Anonymised Name"))
             .contains(entry(CICA_REFERENCE_NUMBER, ""))
-            .contains(entry(HEARING_VENUE_NAME, "Remote"));
+            .contains(entry(HEARING_VENUE_NAME, "Remote"))
+            .contains(entry(MEMBER_LIST, "Before: Jane Doe"));
     }
 
     @Test
@@ -420,7 +432,8 @@ public class DecisionTemplateContentTest {
             .contains(entry(HEARING_DATE, LocalDate.now().format(formatter)))
             .contains(entry(SUBJECT_FULL_NAME, "John Smith"))
             .contains(entry(CICA_REFERENCE_NUMBER, ""))
-            .contains(entry(HEARING_VENUE_NAME, "Remote"));
+            .contains(entry(HEARING_VENUE_NAME, "Remote"))
+            .contains(entry(MEMBER_LIST, "Before: Jane Doe"));
     }
 
     @Test
@@ -449,7 +462,8 @@ public class DecisionTemplateContentTest {
             .contains(entry(HEARING_DATE, LocalDate.now().format(formatter)))
             .contains(entry(SUBJECT_FULL_NAME, "John Smith"))
             .contains(entry(CICA_REFERENCE_NUMBER, ""))
-            .contains(entry(HEARING_VENUE_NAME, "Remote"));
+            .contains(entry(HEARING_VENUE_NAME, "Remote"))
+            .contains(entry(MEMBER_LIST, "Before: Jane Doe"));
     }
 
     private CaseData buildCaseData() {

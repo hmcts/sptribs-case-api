@@ -6,6 +6,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import uk.gov.hmcts.ccd.sdk.type.DynamicList;
 import uk.gov.hmcts.ccd.sdk.type.DynamicListElement;
 import uk.gov.hmcts.ccd.sdk.type.ListValue;
+import uk.gov.hmcts.sptribs.caseworker.model.HearingSummary;
 import uk.gov.hmcts.sptribs.ciccase.model.CaseData;
 import uk.gov.hmcts.sptribs.ciccase.model.CicCase;
 import uk.gov.hmcts.sptribs.ciccase.model.PanelMember;
@@ -37,7 +38,11 @@ class DocmosisTemplateHelperTest {
 
     @Test
     void shouldReturnEmptyStringWhenMembersListIsNull() {
-        final String members = getMembers(null);
+        final HearingSummary summary = HearingSummary.builder()
+                .memberList(null)
+                .build();
+
+        String members = getMembers(summary);
 
         assertTrue(members.isEmpty());
     }
@@ -45,32 +50,11 @@ class DocmosisTemplateHelperTest {
     @Test
     void shouldReturnEmptyStringWhenMembersListIsEmpty() {
         //When
-        String members = getMembers(new ArrayList<>());
+        final HearingSummary summary = HearingSummary.builder()
+            .memberList(new ArrayList<>())
+            .build();
 
-        //Then
-        assertTrue(members.isEmpty());
-    }
-
-    @Test
-    void shouldReturnFullMembersWhenMembersListSupplied() {
-        //Given
-        List<ListValue<PanelMember>> memberList = getPanelMembers();
-
-        //When
-        String members = getMembers(memberList);
-
-        //Then
-        assertEquals(PANEL_MEMBER_1 + COMMA_SPACE + PANEL_MEMBER_2, members);
-    }
-
-    @Test
-    void shouldReturnFullMembersWhenMemberNull() {
-        //Given
-        List<ListValue<PanelMember>> memberList = new ArrayList<>();
-        memberList.add(null);
-
-        //When
-        String members = getMembers(memberList);
+        String members = getMembers(summary);
 
         //Then
         assertTrue(members.isEmpty());
@@ -84,11 +68,191 @@ class DocmosisTemplateHelperTest {
         member1.setValue(null);
         memberList.add(member1);
 
+        final HearingSummary summary = HearingSummary.builder()
+                .memberList(memberList)
+                .build();
+
         //When
-        String members = getMembers(memberList);
+
+        String members = getMembers(summary);
 
         //Then
         assertTrue(members.isEmpty());
+    }
+
+    @Test
+    void shouldReturnEmptyStringWhenMembersListOnlyHasElementWithNullPanelMemberNameAttributes() {
+        //Given
+        List<ListValue<PanelMember>> memberList = new ArrayList<>();
+        ListValue<PanelMember> member1 = new ListValue<>();
+
+        PanelMember panelMember1 = PanelMember.builder()
+                .name(getDynamicList(null))
+                .build();
+
+        member1.setValue(panelMember1);
+        memberList.add(member1);
+
+        HearingSummary summary = HearingSummary.builder()
+                .memberList(memberList)
+                .build();
+
+        //When
+        String members = getMembers(summary);
+
+        //Then
+        assertTrue(members.isEmpty());
+
+        //And given
+        panelMember1 = PanelMember.builder()
+                .name(DynamicList
+                    .builder()
+                    .value(null)
+                    .listItems(null)
+                    .build())
+                .build();
+
+        member1.setValue(panelMember1);
+        memberList.clear();
+        memberList.add(member1);
+
+        summary = HearingSummary.builder()
+                .memberList(memberList)
+                .build();
+
+        //When
+        members = getMembers(summary);
+
+        //Then
+        assertTrue(members.isEmpty());
+
+        //And given
+        panelMember1 = PanelMember.builder()
+                .name(null)
+                .build();
+
+        member1.setValue(panelMember1);
+        memberList.clear();
+        memberList.add(member1);
+
+        summary = HearingSummary.builder()
+                .memberList(memberList)
+                .build();
+
+        //When
+        members = getMembers(summary);
+
+        //Then
+        assertTrue(members.isEmpty());
+    }
+
+    @Test
+    void shouldReturnFullMembersWhenMembersListSupplied() {
+        //Given
+        List<ListValue<PanelMember>> memberList = getPanelMembers();
+
+        //When
+        final HearingSummary summary = HearingSummary.builder()
+            .memberList(memberList)
+            .build();
+
+        String members = getMembers(summary);
+
+        //Then
+        assertEquals("Before: " + PANEL_MEMBER_1 + COMMA_SPACE + PANEL_MEMBER_2, members);
+    }
+
+    @Test
+    void shouldReturnFullMembersWhenMemberNull() {
+        //Given
+        List<ListValue<PanelMember>> memberList = new ArrayList<>();
+        memberList.add(null);
+
+        final HearingSummary summary = HearingSummary.builder()
+            .memberList(memberList)
+            .build();
+
+        //When
+        String members = getMembers(summary);
+
+        //Then
+        assertTrue(members.isEmpty());
+    }
+
+    @Test
+    void shouldReturnEmptyStringWhenNoJudgeLabelIsPresent() {
+        //Given
+        List<ListValue<PanelMember>> memberList = new ArrayList<>();
+        memberList.add(null);
+
+        final HearingSummary summary = HearingSummary.builder()
+            .memberList(memberList)
+            .judge(getDynamicList(null))
+            .build();
+
+        //When
+        String members = getMembers(summary);
+
+        //Then
+        assertTrue(members.isEmpty());
+    }
+
+    @Test
+    void shouldReturnEmptyStringWhenNoJudgeValueIsPresent() {
+        //Given
+        List<ListValue<PanelMember>> memberList = new ArrayList<>();
+        memberList.add(null);
+
+        final HearingSummary summary = HearingSummary.builder()
+                .memberList(memberList)
+                .judge(DynamicList
+                        .builder()
+                        .value(null)
+                        .listItems(null)
+                        .build())
+                .build();
+
+        //When
+        String members = getMembers(summary);
+
+        //Then
+        assertTrue(members.isEmpty());
+    }
+
+    @Test
+    void shouldReturnJudgeWhenOnlyJudgeIsPresent() {
+        //Given
+        List<ListValue<PanelMember>> memberList = new ArrayList<>();
+        memberList.add(null);
+
+        final HearingSummary summary = HearingSummary.builder()
+            .memberList(memberList)
+            .judge(getDynamicList("Judge Jones"))
+            .build();
+
+        //When
+        String members = getMembers(summary);
+
+        //Then
+        assertEquals("Before: Judge Jones", members);
+    }
+
+    @Test
+    void shouldReturnJudgeAndMembersWhenJudgeAndMembersArePresent() {
+        //Given
+        List<ListValue<PanelMember>> memberList = getPanelMembers();
+
+        final HearingSummary summary = HearingSummary.builder()
+            .memberList(memberList)
+            .judge(getDynamicList("Judge Jones"))
+            .build();
+
+        //When
+        String members = getMembers(summary);
+
+        //Then
+        assertEquals("Before: Judge Jones" + COMMA_SPACE + PANEL_MEMBER_1
+                + COMMA_SPACE + PANEL_MEMBER_2, members);
     }
 
     @Test
