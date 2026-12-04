@@ -15,9 +15,11 @@ import static uk.gov.hmcts.sptribs.document.content.DocmosisTemplateConstants.HE
 import static uk.gov.hmcts.sptribs.document.content.DocmosisTemplateConstants.HEARING_TIME;
 import static uk.gov.hmcts.sptribs.document.content.DocmosisTemplateConstants.HEARING_VENUE_NAME;
 import static uk.gov.hmcts.sptribs.document.content.DocmosisTemplateConstants.MAIN_CONTENT;
+import static uk.gov.hmcts.sptribs.document.content.DocmosisTemplateConstants.MEMBER_LIST;
 import static uk.gov.hmcts.sptribs.document.content.DocmosisTemplateConstants.SUBJECT_FULL_NAME;
 import static uk.gov.hmcts.sptribs.document.content.DocmosisTemplateConstants.formatter;
 import static uk.gov.hmcts.sptribs.document.content.DocmosisTemplateHelper.getCommonFields;
+import static uk.gov.hmcts.sptribs.document.content.DocmosisTemplateHelper.getMembers;
 
 @Component
 public class DecisionTemplateContent {
@@ -57,6 +59,9 @@ public class DecisionTemplateContent {
 
         templateContent.put(HEARING_DATE, caseData.getLatestCompletedHearing().getDate() != null
             ? caseData.getLatestCompletedHearing().getDate().format(formatter) : "");
+
+        templateContent.put(MEMBER_LIST, getMembers(caseData.getLatestCompletedHearing().getSummary()));
+
         return templateContent;
     }
 
