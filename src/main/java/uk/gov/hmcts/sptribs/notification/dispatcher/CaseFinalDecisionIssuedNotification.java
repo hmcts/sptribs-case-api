@@ -3,6 +3,7 @@ package uk.gov.hmcts.sptribs.notification.dispatcher;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang.StringUtils;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.multipdf.PDFMergerUtility;
@@ -191,7 +192,8 @@ public class CaseFinalDecisionIssuedNotification implements PartiesNotification 
         final String finalDecisionNotice = getFinalDecisionNoticeDocumentUrl(caseIssueFinalDecision);
         log.info("Final decision notice URL: {}", finalDecisionNotice);
 
-        final String finalDecisionGuidance = caseIssueFinalDecision.getFinalDecisionGuidance().getBinaryUrl();
+        final String finalDecisionGuidance = caseIssueFinalDecision.getFinalDecisionGuidance().getUrl();
+        String finalDecisionGuidanceUUID = StringUtils.substringAfterLast(finalDecisionGuidance, "/");
         log.info("Final decision guidance URL: {}", finalDecisionGuidance);
 
         log.info("Final decision draft filename: {}", caseIssueFinalDecision.getFinalDecisionDraft().getFilename());
@@ -202,8 +204,12 @@ public class CaseFinalDecisionIssuedNotification implements PartiesNotification 
         Document appendedFinalDecisionDocument = upload(appendGuidanceDocumentToFinalDecision(finalDecisionGuidance, finalDecisionNotice),
             baseName);
 
-        uploadedDocuments.put(FINAL_DECISION_NOTICE, appendedFinalDecisionDocument.getBinaryUrl());
-        uploadedDocuments.put(FINAL_DECISION_GUIDANCE, finalDecisionGuidance);
+        String appendedFinalDecisionDocumentUUID = StringUtils.substringAfterLast(appendedFinalDecisionDocument.getUrl(), "/");
+
+        log.info("UUID APPENDED: {}", appendedFinalDecisionDocumentUUID);
+
+        uploadedDocuments.put(FINAL_DECISION_NOTICE, appendedFinalDecisionDocumentUUID);
+        uploadedDocuments.put(FINAL_DECISION_GUIDANCE, finalDecisionGuidanceUUID);
 
         return uploadedDocuments;
     }
@@ -309,7 +315,7 @@ public class CaseFinalDecisionIssuedNotification implements PartiesNotification 
             finalDecisionNotice = caseIssueFinalDecision.getFinalDecisionDraft().getBinaryUrl();
         } else if (caseIssueFinalDecision.getFinalDecisionNotice() == NoticeOption.CREATE_FROM_TEMPLATE
             && caseIssueFinalDecision.getFinalDecisionDraft() != null) {
-            finalDecisionNotice = caseIssueFinalDecision.getFinalDecisionDraft().getBinaryUrl();
+            finalDecisionNotice = StringUtils.substringAfterLast(caseIssueFinalDecision.getFinalDecisionDraft().getUrl(), "/");
         }
 
         return finalDecisionNotice;
@@ -333,6 +339,8 @@ public class CaseFinalDecisionIssuedNotification implements PartiesNotification 
             .documentLink(caseIssueFinalDecision.getFinalDecisionGuidance())
             .build();
         filteredList.add(guidanceDocument);
+
+        log.info("UUIDS FROM FDD Attachments {}", uuids.toArray());
         return filteredList;
     }
 

@@ -308,6 +308,9 @@ public class NotificationServiceCIC {
                                           String documentUuid,
                                           String documentPlaceholder) {
 
+        log.info("Selected Documents {}", selectedDocuments.toArray());
+        log.info("Document Placeholder {}", documentPlaceholder);
+
         log.info("Document UUID {}", documentUuid);
         if (StringUtils.isEmpty(documentUuid)) {
             log.info("Document not available for: {}", documentPlaceholder);
