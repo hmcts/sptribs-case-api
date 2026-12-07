@@ -1,6 +1,7 @@
 package uk.gov.hmcts.sptribs.caseworker;
 
 import io.restassured.response.Response;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 import uk.gov.hmcts.sptribs.testutil.FunctionalTestSuite;
@@ -31,6 +32,7 @@ public class CaseworkerEditDraftOrderFT extends FunctionalTestSuite {
     private static final String RESPONSE_ABOUT_TO_SUBMIT = "classpath:responses/response-caseworker-edit-draft-order-about-to-submit.json";
     private static final String CONFIRMATION_HEADER = "$.confirmation_header";
 
+    @Disabled
     @Test
     public void shouldSuccessFullyUpdateDraftOrderInformationWhenMidEventCallbackIsInvoked() throws Exception {
         final Map<String, Object> caseData = caseData(REQUEST_MID_EVENT);

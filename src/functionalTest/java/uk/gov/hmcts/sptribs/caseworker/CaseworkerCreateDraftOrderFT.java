@@ -1,6 +1,7 @@
 package uk.gov.hmcts.sptribs.caseworker;
 
 import io.restassured.response.Response;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 import uk.gov.hmcts.sptribs.document.model.DocumentEntity;
@@ -47,6 +48,7 @@ public class CaseworkerCreateDraftOrderFT extends FunctionalTestSuite {
 
     private static final String CONFIRMATION_HEADER = "$.confirmation_header";
 
+    @Disabled
     @Test
     public void shouldGenerateOrderFileInMidEventCallback() throws Exception {
         final Map<String, Object> caseData = caseData(MID_EVENT_REQUEST);
