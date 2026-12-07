@@ -24,9 +24,9 @@ import static uk.gov.hmcts.sptribs.testutil.TestResourceUtil.expectedResponse;
 public class CaseworkerUpdateLanguagePreferenceFT extends FunctionalTestSuite {
 
     private static final String CY_ABOUT_TO_SUBMIT_RESPONSE =
-            "classpath:responses/response-caseworker-update-language-preference-about-to-submit-cy.json";
+            "classpath:responses/response-caseworker-update-language-preference-cy-about-to-submit.json";
     private static final String EN_ABOUT_TO_SUBMIT_RESPONSE =
-            "classpath:responses/response-caseworker-update-language-preference-about-to-submit-en.json";
+            "classpath:responses/response-caseworker-update-language-preference-en-about-to-submit.json";
 
     private static final String CY_ABOUT_TO_SUBMIT_AND_SUBMITTED_REQUEST =
             "classpath:request/casedata/ccd-callback-casedata-caseworker-update-language-preference-cy-submitted.json";
