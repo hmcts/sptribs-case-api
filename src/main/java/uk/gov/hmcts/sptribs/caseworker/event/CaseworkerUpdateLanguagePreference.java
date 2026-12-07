@@ -30,6 +30,8 @@ import static uk.gov.hmcts.sptribs.ciccase.model.access.Permissions.CREATE_READ_
 @Slf4j
 public class CaseworkerUpdateLanguagePreference implements CCDConfig<CaseData, State, UserRole> {
 
+    private static final String LANGUAGE_PREFERENCE_ERROR = "Error selecting language preference";
+
     @Override
     public void configure(final ConfigBuilder<CaseData, State, UserRole> configBuilder) {
         new PageBuilder(configBuilder
@@ -56,8 +58,10 @@ public class CaseworkerUpdateLanguagePreference implements CCDConfig<CaseData, S
         String updatedPreferenceSummary = "";
         if (details.getData().getCyLanguagePreference() == YesOrNo.YES) {
             updatedPreferenceSummary = "Welsh and English language preference selected";
-        } else {
+        } else if (details.getData().getCyLanguagePreference() == YesOrNo.NO) {
             updatedPreferenceSummary = "English language preference selected";
+        } else {
+            updatedPreferenceSummary = LANGUAGE_PREFERENCE_ERROR;
         }
 
         return AboutToStartOrSubmitResponse.<CaseData, State>builder()
@@ -72,8 +76,12 @@ public class CaseworkerUpdateLanguagePreference implements CCDConfig<CaseData, S
         String updatedPreference = "";
         if (details.getData().getCyLanguagePreference() == YesOrNo.YES) {
             updatedPreference = "Welsh and English";
-        } else {
+        } else if (details.getData().getCyLanguagePreference() == YesOrNo.NO) {
             updatedPreference = "English";
+        } else {
+            return SubmittedCallbackResponse.builder()
+                    .confirmationHeader("# " + LANGUAGE_PREFERENCE_ERROR)
+                    .build();
         }
 
         return SubmittedCallbackResponse.builder()
