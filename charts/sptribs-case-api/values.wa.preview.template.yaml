@@ -57,6 +57,7 @@ wa:
   camunda-bpm:
     java:
       image: hmctsprod.azurecr.io/camunda/bpm:latest
+      disableKeyVaults: false
 
   wa-case-event-handler:
     java:
