@@ -52,6 +52,13 @@ public class CaseIssueFinalDecision {
     private Document finalDecisionGuidance;
 
     @CCD(
+        label = "Stitched Final Decision Document and Guidance",
+        access = {DefaultAccess.class, CaseworkerWithCAAAccess.class},
+        categoryID = "TD"
+    )
+    private Document stitchedFinalDecision;
+
+    @CCD(
         label = "Final Decision Document",
         typeParameterOverride = "OrderDecisionUploadCICDocument",
         access = {DefaultAccess.class}

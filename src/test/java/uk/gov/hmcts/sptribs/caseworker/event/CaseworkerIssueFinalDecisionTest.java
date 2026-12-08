@@ -34,6 +34,7 @@ import uk.gov.hmcts.sptribs.document.content.FinalDecisionTemplateContent;
 import uk.gov.hmcts.sptribs.document.model.CaseDocumentType;
 import uk.gov.hmcts.sptribs.document.model.DocumentType;
 import uk.gov.hmcts.sptribs.document.model.OrderDecisionUploadCICDocument;
+import uk.gov.hmcts.sptribs.document.service.DocumentStitchingService;
 import uk.gov.hmcts.sptribs.document.service.DocumentsService;
 import uk.gov.hmcts.sptribs.notification.dispatcher.CaseFinalDecisionIssuedNotification;
 
@@ -85,6 +86,9 @@ class CaseworkerIssueFinalDecisionTest {
     @Mock
     private HttpServletRequest httpServletRequest;
 
+    @Mock
+    private DocumentStitchingService documentStitchingService;
+
     private final Clock fixedClock = Clock.fixed(
         LocalDate.of(2026, 5, 15)
             .atStartOfDay(ZoneId.systemDefault())
@@ -102,7 +106,8 @@ class CaseworkerIssueFinalDecisionTest {
             caseDataDocumentService,
             caseFinalDecisionIssuedNotification,
             fixedClock,
-            documentsService
+            documentsService,
+            documentStitchingService
         );
     }
 

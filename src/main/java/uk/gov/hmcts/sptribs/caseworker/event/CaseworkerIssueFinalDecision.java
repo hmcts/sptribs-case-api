@@ -32,6 +32,7 @@ import uk.gov.hmcts.sptribs.document.CaseDataDocumentService;
 import uk.gov.hmcts.sptribs.document.model.CICDocument;
 import uk.gov.hmcts.sptribs.document.model.CaseDocumentType;
 import uk.gov.hmcts.sptribs.document.model.DocumentType;
+import uk.gov.hmcts.sptribs.document.service.DocumentStitchingService;
 import uk.gov.hmcts.sptribs.document.service.DocumentsService;
 import uk.gov.hmcts.sptribs.notification.dispatcher.CaseFinalDecisionIssuedNotification;
 
@@ -91,6 +92,8 @@ public class CaseworkerIssueFinalDecision implements CCDConfig<CaseData, State, 
 
     private final DocumentsService documentsService;
 
+    private final DocumentStitchingService documentStitchingService;
+
     @Override
     public void configure(final ConfigBuilder<CaseData, State, UserRole> configBuilder) {
         Event.EventBuilder<CaseData, UserRole, State> eventBuilder =
@@ -130,19 +133,8 @@ public class CaseworkerIssueFinalDecision implements CCDConfig<CaseData, State, 
     public AboutToStartOrSubmitResponse<CaseData, State> aboutToSubmit(CaseDetails<CaseData, State> details,
                                                                        CaseDetails<CaseData, State> beforeDetails) {
         final CaseData caseData = details.getData();
-        final CICDocument finalDecisionDocument = caseData.getCaseIssueFinalDecision().getDocument() != null
-            ? convertToCICDocument(caseData.getCaseIssueFinalDecision().getDocument())
-            : null;
-        final Document finalDecisionDocumentCreatedFromTemplate = caseData.getCaseIssueFinalDecision().getFinalDecisionDraft();
 
         final List<String> errors = new ArrayList<>();
-
-        if (finalDecisionDocument != null && finalDecisionDocument.getDocumentLink() != null) {
-            finalDecisionDocument.getDocumentLink().setCategoryId(DocumentType.TRIBUNAL_DIRECTION.getCategory());
-            saveFinalDecisionDocumentToDB(finalDecisionDocument.getDocumentLink(), details.getId(), errors);
-        } else if (finalDecisionDocumentCreatedFromTemplate != null) {
-            saveFinalDecisionDocumentToDB(finalDecisionDocumentCreatedFromTemplate, details.getId(), errors);
-        }
 
         caseData.getCaseIssueFinalDecision().setFinalDecisionDate(LocalDate.now(this.clock));
 
@@ -155,12 +147,23 @@ public class CaseworkerIssueFinalDecision implements CCDConfig<CaseData, State, 
 
     public SubmittedCallbackResponse submitted(CaseDetails<CaseData, State> details,
                                                CaseDetails<CaseData, State> beforeDetails) {
+
+        final List<String> errors = new ArrayList<>();
+
         final CaseData data = details.getData();
         final CicCase cicCase = data.getCicCase();
         final String caseNumber = data.getHyphenatedCaseRef();
 
         Document finalDecisionGuidance = getFinalDecisionGuidanceDocument(details.getId());
         data.getCaseIssueFinalDecision().setFinalDecisionGuidance(finalDecisionGuidance);
+
+        Document appendedFinalDecisionDocument = documentStitchingService.getStitchedDocument(
+            caseFinalDecisionIssuedNotification.getFinalDecisionNoticeDocumentUrl(data.getCaseIssueFinalDecision()), finalDecisionGuidance.getUrl(),
+            data.getCaseIssueFinalDecision().getFinalDecisionDraft().getFilename());
+
+        data.getCaseIssueFinalDecision().setStitchedFinalDecision(appendedFinalDecisionDocument);
+
+        saveFinalDecisionDocumentToDB(appendedFinalDecisionDocument, details.getId(), errors);
 
         final StringBuilder messageLine2 = new StringBuilder(100);
 
@@ -173,18 +176,18 @@ public class CaseworkerIssueFinalDecision implements CCDConfig<CaseData, State, 
                 caseFinalDecisionIssuedNotification.sendToSubject(details.getData(), caseNumber);
             }
 
-//            messageLine2.append("Respondent, ");
-//            caseFinalDecisionIssuedNotification.sendToRespondent(details.getData(), caseNumber);
-//
-//            if (data.getCicCase().getPartiesCIC().contains(PartiesCIC.REPRESENTATIVE)) {
-//                messageLine2.append("Representative, ");
-//                caseFinalDecisionIssuedNotification.sendToRepresentative(details.getData(), caseNumber);
-//            }
-//
-//            if (data.getCicCase().getPartiesCIC().contains(PartiesCIC.APPLICANT)) {
-//                messageLine2.append("Applicant, ");
-//                caseFinalDecisionIssuedNotification.sendToApplicant(details.getData(), caseNumber);
-//            }
+            messageLine2.append("Respondent, ");
+            caseFinalDecisionIssuedNotification.sendToRespondent(details.getData(), caseNumber);
+
+            if (data.getCicCase().getPartiesCIC().contains(PartiesCIC.REPRESENTATIVE)) {
+                messageLine2.append("Representative, ");
+                caseFinalDecisionIssuedNotification.sendToRepresentative(details.getData(), caseNumber);
+            }
+
+            if (data.getCicCase().getPartiesCIC().contains(PartiesCIC.APPLICANT)) {
+                messageLine2.append("Applicant, ");
+                caseFinalDecisionIssuedNotification.sendToApplicant(details.getData(), caseNumber);
+            }
 
             messageLine2.delete(messageLine2.length() - 2, messageLine2.length());
         } catch (Exception notificationException) {
