@@ -51,7 +51,12 @@ public class CftLibConfig implements CFTLibConfigurer {
             // caseworker-st_cic-caseworker, which StNonRents grants as an admin role.
             "nonrents-admin@mailinator.com", withRole(roleList, "caseworker-st_cic-hearing-centre-admin"),
             "nonrents-lo@mailinator.com", withRole(nonRentsOfficeHolderBase, "caseworker-st_cic-senior-caseworker"),
-            "nonrents-judge@mailinator.com", withRole(nonRentsOfficeHolderBase, "caseworker-st_cic-judge"));
+            "nonrents-judge@mailinator.com", withRole(nonRentsOfficeHolderBase, "caseworker-st_cic-judge"),
+            // The same three StTax actors, named for the Tax demo: the legal officer acts as
+            // the Tax Chamber's registrar.
+            "tax-caseworker@mailinator.com", withRole(roleList, "caseworker-st_cic-hearing-centre-admin"),
+            "tax-legal-officer@mailinator.com", withRole(nonRentsOfficeHolderBase, "caseworker-st_cic-senior-caseworker"),
+            "tax-judge@mailinator.com", withRole(nonRentsOfficeHolderBase, "caseworker-st_cic-judge"));
 
         // CCD data-store's own service user. Not a person: ccd-data-store-api
         // authenticates as this account to call the definition store and to
