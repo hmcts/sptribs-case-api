@@ -25,7 +25,10 @@ public enum CcdServiceCode {
         CcdJurisdiction.CRIMINAL_INJURIES_COMPENSATION, "Special Tribunals: Special Educational Needs and Disability"),
 
     ST_NON_RENTS("ST_NON_RENTS", "StNonRents", "NON_RENTS", CcdCaseType.NON_RENTS,
-        CcdJurisdiction.CRIMINAL_INJURIES_COMPENSATION, "Special Tribunals: Property Chamber Non-Rents");
+        CcdJurisdiction.CRIMINAL_INJURIES_COMPENSATION, "Special Tribunals: Property Chamber Non-Rents"),
+
+    ST_TAX("ST_TAX", "StTax", "TAX", CcdCaseType.TAX,
+        CcdJurisdiction.CRIMINAL_INJURIES_COMPENSATION, "Special Tribunals: First-tier Tribunal (Tax Chamber)");
 
     private final String ccdServiceAcronym;
     @JsonValue

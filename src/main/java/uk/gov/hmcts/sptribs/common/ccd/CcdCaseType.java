@@ -13,7 +13,9 @@ public enum CcdCaseType {
 
     SEND35("StSend35", "StSend35", "Appeal a decision about an education, health and care (EHC) plan"),
 
-    NON_RENTS("StNonRents", "StNonRents", "Property Chamber: Non-Rents application");
+    NON_RENTS("StNonRents", "StNonRents", "Property Chamber: Non-Rents application"),
+
+    TAX("StTax", "StTax", "First-tier Tribunal (Tax Chamber)");
 
     private final String caseTypeAcronym;
     @JsonValue
