@@ -59,6 +59,10 @@
         },
         {
           "code": "${json-unit.any-string}",
+          "label": "CIC3 - Rule 27"
+        },
+        {
+          "code": "${json-unit.any-string}",
           "label": "CIC14 – LO General Directions"
         }
       ]
