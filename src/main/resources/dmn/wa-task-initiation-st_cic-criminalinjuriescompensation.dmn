@@ -919,44 +919,6 @@ else
           <text>"ADMIN"</text>
         </outputEntry>
       </rule>
-      <rule id="DecisionRule_1nsky76">
-        <inputEntry id="UnaryTests_0u38g7b">
-          <text>"caseworker-reinstate-state"</text>
-        </inputEntry>
-        <inputEntry id="UnaryTests_0hou1z9">
-          <text>"Submitted"</text>
-        </inputEntry>
-        <inputEntry id="UnaryTests_15bnbvh">
-          <text></text>
-        </inputEntry>
-        <inputEntry id="UnaryTests_0w82mrc">
-          <text></text>
-        </inputEntry>
-        <inputEntry id="UnaryTests_1o9spwz">
-          <text></text>
-        </inputEntry>
-        <outputEntry id="LiteralExpression_1x1914d">
-          <text>"vetNewCaseDocuments"</text>
-        </outputEntry>
-        <outputEntry id="LiteralExpression_0mi4mic">
-          <text>"Vet new case documents"</text>
-        </outputEntry>
-        <outputEntry id="LiteralExpression_13u9ptl">
-          <text></text>
-        </outputEntry>
-        <outputEntry id="LiteralExpression_08f7glb">
-          <text>5</text>
-        </outputEntry>
-        <outputEntry id="LiteralExpression_1idgdjf">
-          <text></text>
-        </outputEntry>
-        <outputEntry id="LiteralExpression_16i052c">
-          <text>"applications"</text>
-        </outputEntry>
-        <outputEntry id="LiteralExpression_0y91yqn">
-          <text>"ADMIN"</text>
-        </outputEntry>
-      </rule>
       <rule id="DecisionRule_0n2x7xg">
         <inputEntry id="UnaryTests_02ukxpf">
           <text>"refer-to-legal-officer"</text>
@@ -2367,44 +2329,6 @@ else
           <text>"applications"</text>
         </outputEntry>
         <outputEntry id="LiteralExpression_1thzcic">
-          <text>"ADMIN"</text>
-        </outputEntry>
-      </rule>
-      <rule id="DecisionRule_1kywi8t">
-        <inputEntry id="UnaryTests_1ghlct5">
-          <text>"caseworker-reinstate-state"</text>
-        </inputEntry>
-        <inputEntry id="UnaryTests_0l0t785">
-          <text>"DSS_Submitted"</text>
-        </inputEntry>
-        <inputEntry id="UnaryTests_0blpiwi">
-          <text></text>
-        </inputEntry>
-        <inputEntry id="UnaryTests_0uw6st3">
-          <text></text>
-        </inputEntry>
-        <inputEntry id="UnaryTests_0a0a7xa">
-          <text></text>
-        </inputEntry>
-        <outputEntry id="LiteralExpression_11kv2bj">
-          <text>"registerNewCase"</text>
-        </outputEntry>
-        <outputEntry id="LiteralExpression_132a5th">
-          <text>"Register new case"</text>
-        </outputEntry>
-        <outputEntry id="LiteralExpression_1pbtrhx">
-          <text></text>
-        </outputEntry>
-        <outputEntry id="LiteralExpression_0pd4etg">
-          <text>5</text>
-        </outputEntry>
-        <outputEntry id="LiteralExpression_1m5x4ok">
-          <text></text>
-        </outputEntry>
-        <outputEntry id="LiteralExpression_0r2fau7">
-          <text>"applications"</text>
-        </outputEntry>
-        <outputEntry id="LiteralExpression_1pcwurn">
           <text>"ADMIN"</text>
         </outputEntry>
       </rule>

@@ -86,7 +86,6 @@ public class ReinstateCase implements CCDConfig<CaseData, State, UserRole> {
                 ST_CIC_CASEWORKER, ST_CIC_SENIOR_CASEWORKER, ST_CIC_HEARING_CENTRE_ADMIN,
                 ST_CIC_HEARING_CENTRE_TEAM_LEADER, ST_CIC_SENIOR_JUDGE)
             .grantHistoryOnly(ST_CIC_JUDGE)
-            .publishToCamunda()
         );
     }
 

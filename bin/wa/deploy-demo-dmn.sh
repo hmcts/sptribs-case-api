@@ -4,7 +4,7 @@
 #Wraps the pipeline deploy script with demo specific values
 
 SCRIPT_DIR=$(dirname "$(realpath "$0")")
-REPO_ROOT=$(realpath "$SCRIPT_DIR/..")
+REPO_ROOT=$(realpath "$SCRIPT_DIR/../..")
 ENV="demo"
 TENANT_ID="st_cic"
 PRODUCT="st_cic"
