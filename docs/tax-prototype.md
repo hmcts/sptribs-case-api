@@ -194,3 +194,17 @@ The case type is registered as `CcdCaseType.TAX` and `CcdServiceCode.ST_TAX`, in
 jurisdiction as Non-Rents, and listed in `values.preview.template.yaml`. The cftlib demo users
 are the Non-Rents ones: `nonrents-admin@` is the case admin, `nonrents-lo@` the registrar and
 `nonrents-judge@` the judge.
+
+## Verified in XUI
+
+Five Playwright tests drive XUI on a local `bootWithCCD -PlocalAuth`. Each step runs as the user who owns it. After every event, the test reads the case back from CCD to check the state the callback chose.
+
+| Test | Route |
+|---|---|
+| Basic | a £2,500 late payment penalty, returned for a missing decision letter, resubmitted, accepted, Basic pre-filled, listed (bundle due 14 days before), heard, decided, closed |
+| Standard | a late indirect-tax assessment with a representative. Accept is refused while the appeal is late without reasons. Then stayed behind a lead case and lifted back. The statement of case is refused while it says the case is miscategorised, and a change to the same track is refused. Moved to Complex, statement of case recorded, high-end directions from the registrar, adjourned, relisted, heard, dismissed, permission to appeal refused |
+| Default Paper | a £100 late filing penalty, statement of case due in 42 days, decided on the papers ("Request hearing" offered), set aside, back to listing |
+| Closure application | no decision page, Basic, a note added, settled |
+| Case list | all the cases above appear under the StTax filter |
+
+The run found one bug, now fixed. `stay-case` stored the post-state as the previous state. When CCD calls `aboutToSubmit`, `details` already holds the event's post-state; the state being left is on `beforeDetails`. The unit test missed this because it passed the old state on `details`. It now passes the states the way CCD does.

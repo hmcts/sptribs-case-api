@@ -52,7 +52,8 @@ public class StTaxStayCase implements CCDConfig<StTaxCaseData, StTaxState, UserR
         final CaseDetails<StTaxCaseData, StTaxState> beforeDetails) {
 
         final StTaxCaseData data = details.getData();
-        data.getStay().setPreviousState(details.getState().getName());
+        // CCD has already moved details to the post-state; the state being left is on beforeDetails.
+        data.getStay().setPreviousState(beforeDetails.getState().getName());
         return moveTo(data, Stayed);
     }
 }

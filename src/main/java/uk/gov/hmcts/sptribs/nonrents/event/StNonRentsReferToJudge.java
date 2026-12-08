@@ -53,7 +53,8 @@ public class StNonRentsReferToJudge implements CCDConfig<StNonRentsCaseData, StN
         final CaseDetails<StNonRentsCaseData, StNonRentsState> beforeDetails) {
 
         final StNonRentsCaseData data = details.getData();
-        data.getReferral().setReferredFromState(details.getState().getName());
+        // CCD has already moved details to the post-state; the state being left is on beforeDetails.
+        data.getReferral().setReferredFromState(beforeDetails.getState().getName());
         return moveTo(data, AwaitingDirections);
     }
 }

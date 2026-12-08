@@ -23,7 +23,8 @@ class StTaxStayAndLiftTest {
     void shouldStoreTheStateAndReturnToItWhenTheStayIsLifted(final StTaxState state) {
         final StTaxCaseData data = StTaxCaseData.builder().build();
 
-        final var stayed = stay.aboutToSubmit(caseIn(state, data), caseIn(state, data));
+        // As CCD calls it: details already in the post-state, beforeDetails in the state being left.
+        final var stayed = stay.aboutToSubmit(caseIn(Stayed, data), caseIn(state, data));
 
         assertMovesTo(stayed, Stayed);
         assertThat(stayed.getData().getStay().getPreviousState()).isEqualTo(state.getName());
