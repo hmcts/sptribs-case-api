@@ -32,7 +32,6 @@ public class CaseworkerEditDraftOrderFT extends FunctionalTestSuite {
     private static final String RESPONSE_ABOUT_TO_SUBMIT = "classpath:responses/response-caseworker-edit-draft-order-about-to-submit.json";
     private static final String CONFIRMATION_HEADER = "$.confirmation_header";
 
-    @Disabled
     @Test
     public void shouldSuccessFullyUpdateDraftOrderInformationWhenMidEventCallbackIsInvoked() throws Exception {
         final Map<String, Object> caseData = caseData(REQUEST_MID_EVENT);

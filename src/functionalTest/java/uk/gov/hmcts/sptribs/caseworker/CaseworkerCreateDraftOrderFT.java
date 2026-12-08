@@ -48,7 +48,6 @@ public class CaseworkerCreateDraftOrderFT extends FunctionalTestSuite {
 
     private static final String CONFIRMATION_HEADER = "$.confirmation_header";
 
-    @Disabled
     @Test
     public void shouldGenerateOrderFileInMidEventCallback() throws Exception {
         final Map<String, Object> caseData = caseData(MID_EVENT_REQUEST);
