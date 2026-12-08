@@ -165,7 +165,7 @@ public class EventUtilTest {
     @Test
     void shouldSuccessfullyGetMainContentStrikeOutNotice() {
         //Given
-        final DecisionTemplate decisionTemplate = DecisionTemplate.STRIKE_OUT_APPEAL;
+        final DecisionTemplate decisionTemplate = DecisionTemplate.STRIKE_OUT_DECISION_NOTICE;
 
         //When
         String result = EventUtil.getMainContent(decisionTemplate);
@@ -220,6 +220,20 @@ public class EventUtilTest {
 
         //Then
         assertThat(result).isEqualTo(PRO_FORMA_MAIN_CONTENT);
+    }
+
+
+    @Test
+    void shouldSuccessfullyGetOrderMainContentRule27() {
+        //Given
+        final OrderTemplate orderTemplate = OrderTemplate.CIC3_RULE_27;
+
+        //When
+        String result = EventUtil.getOrderMainContent(orderTemplate);
+
+        //Then
+        assertThat(result).isEqualTo(RULE27_MAIN_CONTENT);
+
     }
 
     @Test
