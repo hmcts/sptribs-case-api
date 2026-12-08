@@ -56,15 +56,7 @@ wa:
 
   camunda-bpm:
     java:
-      disableKeyVaults: false
-      aadIdentityName: sptribs
-      keyVaults:
-        camunda:
-          secrets:
-            - name: s2s-secret-camunda-bpm
-              alias: S2S_SECRET_CAMUNDA_BPM
-            # add only secrets that exist in the chosen vault
-            # e.g. bpm-POSTGRES-PASS, camunda-admin-password, app-insights-connection-string
+      image: hmctsprod.azurecr.io/camunda/bpm:latest
 
   wa-case-event-handler:
     java:
