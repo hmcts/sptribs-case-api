@@ -419,7 +419,7 @@ public abstract class FunctionalTestSuite {
             .event(uk.gov.hmcts.reform.ccd.client.model.Event.builder().id(appsDetails.getEventIds().getCreateEvent()).build())
             .eventToken(createEventResponseToken)
             .build();
-        return coreCaseDataApi.submitForCitizen(
+        CaseDetails createdCase = coreCaseDataApi.submitForCitizen(
             citizenToken,
             serviceAuthenticationGenerator.generate(),
             userId,
@@ -428,6 +428,8 @@ public abstract class FunctionalTestSuite {
             true,
             caseDataContent
         );
+        functionalTestDataManager.addReference(createdCase.getId());
+        return createdCase;
     }
 
     protected void checkAndUpdateDraftOrderDocument(Map<String, Object> caseData, long caseReference) throws SQLException, IOException {
@@ -611,16 +613,39 @@ public abstract class FunctionalTestSuite {
 
     @AfterEach
     void tearDownDataManager() throws SQLException {
+        RuntimeException cleanupFailure = null;
         for (long reference : functionalTestDataManager.getTestReferences()) {
-            functionalTestDataManager.clearDown(reference);
+            try {
+                functionalTestDataManager.clearDownDatabase(reference);
+            } catch (SQLException | RuntimeException exception) {
+                if (cleanupFailure == null) {
+                    cleanupFailure = new IllegalStateException("Functional test case cleanup failed for case reference: "
+                        + reference + ": " + exception.getMessage(), exception);
+                } else {
+                    cleanupFailure.addSuppressed(exception);
+                }
+            }
         }
         functionalTestDataManager.deleteCaseDocConstants(DOC_TABLE_REFERENCE_ARRAY);
+        if (cleanupFailure != null) {
+            throw cleanupFailure;
+        }
     }
 
     @AfterAll
     void closeDBConnection() {
-        //delete link between docs and correspondence first
-        correspondenceDocumentFTDataManager.deleteCorrespondenceDocuments(functionalTestDataManager.getTestReferences());
-        functionalTestDataManager.closeAll();
+        RuntimeException cleanupFailure = null;
+        try {
+            //delete link between docs and correspondence first
+            correspondenceDocumentFTDataManager.deleteCorrespondenceDocuments(functionalTestDataManager.getTestReferences());
+            functionalTestDataManager.clearDownSearchProjections();
+        } catch (RuntimeException exception) {
+            cleanupFailure = new IllegalStateException("Functional test search projection cleanup failed", exception);
+        } finally {
+            functionalTestDataManager.closeAll();
+        }
+        if (cleanupFailure != null) {
+            throw cleanupFailure;
+        }
     }
 }
