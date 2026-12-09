@@ -143,6 +143,12 @@ public class CaseData {
         label = "Flags for Applicant")
     private Flags applicantFlags;
 
+    @CCD(
+        label = "Is the language preference Welsh and English?",
+        access = {DefaultAccess.class, CaseworkerWithCAAAccess.class}
+    )
+    private YesOrNo cyLanguagePreference;
+
     @JsonUnwrapped(prefix = "all")
     @Builder.Default
     @CCD(
