@@ -52,11 +52,6 @@ public class CaseFinalDecisionIssuedNotification implements PartiesNotification 
     @Value("${feature.citizen-dashboard.enabled}")
     private boolean citizenDashboardEnabled;
 
-//    @Autowired
-//    public CaseFinalDecisionIssuedNotification(NotificationServiceCIC notificationService, NotificationHelper notificationHelper) {
-//        this.notificationService = notificationService;
-//        this.notificationHelper = notificationHelper;
-//    }
 
     @Override
     public void sendToSubject(final CaseData caseData, final String caseNumber) {
@@ -167,11 +162,7 @@ public class CaseFinalDecisionIssuedNotification implements PartiesNotification 
 
         Document appendedFinalDecisionDocument = caseIssueFinalDecision.getStitchedFinalDecision();
 
-        log.info("Stitched Document URL: {}", appendedFinalDecisionDocument.getUrl());
-
         String appendedFinalDecisionDocumentUUID = StringUtils.substringAfterLast(appendedFinalDecisionDocument.getUrl(), "/");
-
-        log.info("UPLOADED DOCS LINK: {}", appendedFinalDecisionDocumentUUID);
 
         uploadedDocuments.put(FINAL_DECISION_NOTICE, appendedFinalDecisionDocumentUUID);
 
@@ -182,7 +173,7 @@ public class CaseFinalDecisionIssuedNotification implements PartiesNotification 
         String finalDecisionNotice = EMPTY_PLACEHOLDER;
         if (caseIssueFinalDecision.getFinalDecisionNotice() == NoticeOption.UPLOAD_FROM_COMPUTER
             && ObjectUtils.isNotEmpty(caseIssueFinalDecision.getDocument())) {
-            finalDecisionNotice = caseIssueFinalDecision.getFinalDecisionDraft().getBinaryUrl();
+            finalDecisionNotice = caseIssueFinalDecision.getDocument().getDocumentLink().getBinaryUrl();
         } else if (caseIssueFinalDecision.getFinalDecisionNotice() == NoticeOption.CREATE_FROM_TEMPLATE
             && caseIssueFinalDecision.getFinalDecisionDraft() != null) {
             finalDecisionNotice = StringUtils.substringAfterLast(caseIssueFinalDecision.getFinalDecisionDraft().getUrl(), "/");
@@ -191,24 +182,18 @@ public class CaseFinalDecisionIssuedNotification implements PartiesNotification 
         return finalDecisionNotice;
     }
 
-//    private List<CaseworkerCICDocument> getFinalDecisionDocumentsAttachments(CaseData caseData) {
-//        CaseIssueFinalDecision caseIssueFinalDecision = caseData.getCaseIssueFinalDecision();
-//        List<CaseworkerCICDocument> finalDecisionDocuments = DecisionDocumentListUtil.getFinalDecisionDocs(caseData);
-//        List<String> uuids = new ArrayList<>();
-//        if (NoticeOption.UPLOAD_FROM_COMPUTER.equals(caseIssueFinalDecision.getFinalDecisionNotice())
-//            && caseIssueFinalDecision.getDocument() != null) {
-//            uuids.add(DocumentUtil.getDocumentUuidFromOrderDecisionUploadDocument(caseIssueFinalDecision.getDocument()));
-//        } else if (NoticeOption.CREATE_FROM_TEMPLATE.equals(caseIssueFinalDecision.getFinalDecisionNotice())
-//            && caseIssueFinalDecision.getFinalDecisionDraft() != null) {
-//            uuids.add(DocumentUtil.getUuid(caseIssueFinalDecision.getFinalDecisionDraft()));
-//        }
-//        List<CaseworkerCICDocument> filteredList = new ArrayList<>(finalDecisionDocuments.stream()
-//            .filter(doc -> uuids.stream().anyMatch(uuid -> DocumentUtil.getDocumentUuidFromCaseworkerCICDocument(doc).contains(uuid)))
-//            .toList());
-//
-//        log.info("UUIDS FROM FDD Attachments {}", uuids.toArray());
-//        return filteredList;
-//    }
+    public String getFinalDecisionNoticeDocumentFilename(CaseIssueFinalDecision caseIssueFinalDecision) {
+        String finalDecisionNoticeFileName = EMPTY_PLACEHOLDER;
+        if (caseIssueFinalDecision.getFinalDecisionNotice() == NoticeOption.UPLOAD_FROM_COMPUTER
+            && ObjectUtils.isNotEmpty(caseIssueFinalDecision.getDocument())) {
+            finalDecisionNoticeFileName = caseIssueFinalDecision.getDocument().getDocumentLink().getFilename();
+        } else if (caseIssueFinalDecision.getFinalDecisionNotice() == NoticeOption.CREATE_FROM_TEMPLATE
+            && caseIssueFinalDecision.getFinalDecisionDraft() != null) {
+            finalDecisionNoticeFileName = caseIssueFinalDecision.getFinalDecisionDraft().getFilename();
+        }
+
+        return finalDecisionNoticeFileName;
+    }
 
     private List<CaseworkerCICDocument> getFinalDecisionDocumentsAttachments(CaseData caseData) {
         CaseIssueFinalDecision caseIssueFinalDecision = caseData.getCaseIssueFinalDecision();
@@ -217,8 +202,6 @@ public class CaseFinalDecisionIssuedNotification implements PartiesNotification 
 
         uuids.add(DocumentUtil.getUuid(caseIssueFinalDecision.getStitchedFinalDecision()));
 
-
-        log.info("FFDS: {}", finalDecisionDocuments);
         List<CaseworkerCICDocument> filteredList = new ArrayList<>(finalDecisionDocuments.stream()
             .filter(doc -> uuids.stream().anyMatch(uuid -> DocumentUtil.getDocumentUuidFromCaseworkerCICDocument(doc).contains(uuid)))
             .toList());
