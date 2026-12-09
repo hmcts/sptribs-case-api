@@ -2676,13 +2676,54 @@ else
           <text>1</text>
         </outputEntry>
         <outputEntry id="LiteralExpression_155nedw">
-          <text>"HearingPostponementGranted"</text>
+          <text>"Hearing"</text>
         </outputEntry>
         <outputEntry id="LiteralExpression_133zv2g">
-          <text>"decision_making_work"</text>
+          <text>"hearing_work"</text>
         </outputEntry>
         <outputEntry id="LiteralExpression_1wz8xug">
           <text>"ADMIN"</text>
+        </outputEntry>
+      </rule>
+      <rule id="DecisionRule_15ii9bm">
+        <inputEntry id="UnaryTests_1awdhrx">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_1vhbxug">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_0ajj3j5">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_1236zum">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_0w246yy">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_1uqsfol">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_0tda3yy">
+          <text></text>
+        </outputEntry>
+        <outputEntry id="LiteralExpression_01nal0q">
+          <text></text>
+        </outputEntry>
+        <outputEntry id="LiteralExpression_1vypcfb">
+          <text></text>
+        </outputEntry>
+        <outputEntry id="LiteralExpression_0kitou1">
+          <text></text>
+        </outputEntry>
+        <outputEntry id="LiteralExpression_03t7znd">
+          <text></text>
+        </outputEntry>
+        <outputEntry id="LiteralExpression_0hxgfvg">
+          <text></text>
+        </outputEntry>
+        <outputEntry id="LiteralExpression_1ehycws">
+          <text></text>
         </outputEntry>
       </rule>
     </decisionTable>
