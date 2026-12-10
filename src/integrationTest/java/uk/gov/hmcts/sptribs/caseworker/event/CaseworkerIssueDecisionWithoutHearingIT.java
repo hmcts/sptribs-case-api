@@ -67,8 +67,8 @@ import static uk.gov.hmcts.sptribs.document.content.DocmosisTemplateConstants.fo
 import static uk.gov.hmcts.sptribs.testutil.TestConstants.ABOUT_TO_START_URL;
 import static uk.gov.hmcts.sptribs.testutil.TestConstants.ABOUT_TO_SUBMIT_URL;
 import static uk.gov.hmcts.sptribs.testutil.TestConstants.AUTHORIZATION;
+import static uk.gov.hmcts.sptribs.testutil.TestConstants.ISSUE_DECISION_SELECT_RECIPIENTS_MID_EVENT_URL;
 import static uk.gov.hmcts.sptribs.testutil.TestConstants.ISSUE_DECISION_WITHOUT_HEARING_FOOTER_MID_EVENT_URL;
-import static uk.gov.hmcts.sptribs.testutil.TestConstants.ISSUE_DECISION_WITHOUT_HEARING_SELECT_RECIPIENTS_MID_EVENT_URL;
 import static uk.gov.hmcts.sptribs.testutil.TestConstants.ISSUE_FINAL_DECISION_UPLOAD_MID_EVENT_URL;
 import static uk.gov.hmcts.sptribs.testutil.TestConstants.SUBMITTED_URL;
 import static uk.gov.hmcts.sptribs.testutil.TestConstants.TEST_AUTHORIZATION_TOKEN;
@@ -190,7 +190,7 @@ public class CaseworkerIssueDecisionWithoutHearingIT extends IntegrationTestBase
             .respondentName("Respondent Name")
             .build());
 
-        final String response = postCallback(ISSUE_DECISION_WITHOUT_HEARING_SELECT_RECIPIENTS_MID_EVENT_URL, caseData);
+        final String response = postCallback(ISSUE_DECISION_SELECT_RECIPIENTS_MID_EVENT_URL, caseData);
 
         assertThatJson(response)
             .inPath("$.errors")

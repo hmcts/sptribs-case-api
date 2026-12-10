@@ -37,10 +37,7 @@ public final class TestConstants {
     public static final String ISSUE_FINAL_DECISION_UPLOAD_MID_EVENT_URL = "/callbacks/mid-event?page=issueFinalDecisionUpload";
 
     public static final String ISSUE_DECISION_WITHOUT_HEARING_FOOTER_MID_EVENT_URL =
-        "/callbacks/mid-event?page=issueDecisionWithoutHearingAddDocumentFooter";
-
-    public static final String ISSUE_DECISION_WITHOUT_HEARING_SELECT_RECIPIENTS_MID_EVENT_URL =
-        "/callbacks/mid-event?page=issueDecisionWithoutHearingSelectRecipients";
+        "/callbacks/mid-event?page=issueDecisionWHFooter";
 
     public static final String RECORD_NOTIFY_PARTIES_MID_EVENT_URL = "/callbacks/mid-event?page=recordListingNotifyPage";
     public static final String HEARING_OPTIONS_REGION_DATA_MID_EVENT_URL = "/callbacks/mid-event?page=hearingOptionsRegionData";

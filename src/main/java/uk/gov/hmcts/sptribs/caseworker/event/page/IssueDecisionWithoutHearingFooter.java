@@ -32,9 +32,9 @@ public class IssueDecisionWithoutHearingFooter implements CcdPageConfiguration {
 
     @Override
     public void addTo(PageBuilder pageBuilder) {
-        pageBuilder.page("issueDecisionWithoutHearingAddDocumentFooter", this::midEvent)
+        pageBuilder.page("issueDecisionWHFooter", this::midEvent)
             .pageLabel("Document footer")
-            .label("LabelIssueDecisionWithoutHearingAddDocumentFooter",
+            .label("LabelIssueDecisionWHFooter",
                 """
                     Decision Notice Signature
 

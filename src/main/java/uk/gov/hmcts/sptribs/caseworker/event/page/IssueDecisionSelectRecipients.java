@@ -13,7 +13,7 @@ import java.util.List;
 
 public class IssueDecisionSelectRecipients implements CcdPageConfiguration {
 
-    private static final String ALWAYS_HIDE = "caseIssueDecisionDecisionNotice = \"ALWAYS_HIDE\"";
+    private static final String ALWAYS_HIDE = "LabelIssueDecisionSelectRecipients = \"ALWAYS_HIDE\"";
     private static final String RECIPIENT_LABEL = "Decision information recipient";
 
     @Override
@@ -21,6 +21,7 @@ public class IssueDecisionSelectRecipients implements CcdPageConfiguration {
         pageBuilder
             .page("issueDecisionSelectRecipients", this::midEvent)
             .pageLabel("Select recipients")
+            .label("LabelIssueDecisionSelectRecipients", "")
             .complex(CaseData::getCicCase)
             .readonly(CicCase::getFullName, ALWAYS_HIDE)
             .optional(CicCase::getNotifyPartySubject, "cicCaseFullName!=\"\" ",
