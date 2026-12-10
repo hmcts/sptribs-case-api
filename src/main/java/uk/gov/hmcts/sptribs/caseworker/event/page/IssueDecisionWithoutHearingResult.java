@@ -9,7 +9,7 @@ public class IssueDecisionWithoutHearingResult implements CcdPageConfiguration {
 
     @Override
     public void addTo(PageBuilder pageBuilder) {
-        pageBuilder.page("issueDecisionWithoutHearingResult")
+        pageBuilder.page("issueDecisionWHResult")
             .pageLabel("Decision outcome")
             .complex(CaseData::getCaseIssueFinalDecision)
             .mandatory(CaseIssueFinalDecision::getDecisionOutcome)

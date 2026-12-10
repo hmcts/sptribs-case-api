@@ -12,8 +12,9 @@ import uk.gov.hmcts.ccd.sdk.api.Event;
 import uk.gov.hmcts.ccd.sdk.api.callback.AboutToStartOrSubmitResponse;
 import uk.gov.hmcts.ccd.sdk.type.Document;
 import uk.gov.hmcts.reform.ccd.client.model.SubmittedCallbackResponse;
+import uk.gov.hmcts.sptribs.caseworker.event.page.IssueDecisionSelectRecipients;
+import uk.gov.hmcts.sptribs.caseworker.event.page.IssueDecisionWithoutHearingFooter;
 import uk.gov.hmcts.sptribs.caseworker.event.page.IssueDecisionWithoutHearingResult;
-import uk.gov.hmcts.sptribs.caseworker.event.page.IssueDecisionWithoutHearingSelectRecipients;
 import uk.gov.hmcts.sptribs.caseworker.event.page.IssueFinalDecisionMainContent;
 import uk.gov.hmcts.sptribs.caseworker.event.page.IssueFinalDecisionNotice;
 import uk.gov.hmcts.sptribs.caseworker.event.page.IssueFinalDecisionPreviewTemplate;
@@ -78,11 +79,11 @@ public class CaseworkerIssueDecisionWithoutHearing implements CCDConfig<CaseData
     private static final CcdPageConfiguration issueFinalDecisionMainContent = new IssueFinalDecisionMainContent();
     private static final CcdPageConfiguration issueFinalDecisionPreviewTemplate = new IssueFinalDecisionPreviewTemplate();
     private static final CcdPageConfiguration issueFinalDecisionUpload = new IssueFinalDecisionUpload();
-    private static final CcdPageConfiguration issueDecisionWithoutHearingSelectRecipients =
-        new IssueDecisionWithoutHearingSelectRecipients();
+    private static final CcdPageConfiguration issueDecisionSelectRecipients =
+        new IssueDecisionSelectRecipients();
     private static final CcdPageConfiguration issueDecisionWithoutHearingResult = new IssueDecisionWithoutHearingResult();
 
-    private final CcdPageConfiguration issueDecisionWithoutHearingFooter;
+    private final IssueDecisionWithoutHearingFooter issueDecisionWithoutHearingFooter;
     private final HttpServletRequest request;
     private final CaseDataDocumentService caseDataDocumentService;
     private final CaseFinalDecisionIssuedNotification caseFinalDecisionIssuedNotification;
@@ -95,7 +96,7 @@ public class CaseworkerIssueDecisionWithoutHearing implements CCDConfig<CaseData
             configBuilder
                 .event(CASEWORKER_ISSUE_DECISION_WITHOUT_HEARING)
                 .forStates(Submitted, CaseManagement, ReadyToList, AwaitingHearing)
-                .name("Decision: Issue decision without a hearing")
+                .name("Decision: Issue decision (nh)")
                 .description("Decision: Issue decision without a hearing")
                 .showSummary()
                 .aboutToStartCallback(this::aboutToStart)
@@ -114,7 +115,7 @@ public class CaseworkerIssueDecisionWithoutHearing implements CCDConfig<CaseData
         issueDecisionWithoutHearingFooter.addTo(pageBuilder);
         issueFinalDecisionPreviewTemplate.addTo(pageBuilder);
         issueFinalDecisionUpload.addTo(pageBuilder);
-        issueDecisionWithoutHearingSelectRecipients.addTo(pageBuilder);
+        issueDecisionSelectRecipients.addTo(pageBuilder);
         issueDecisionWithoutHearingResult.addTo(pageBuilder);
     }
 

@@ -26,15 +26,14 @@ import static uk.gov.hmcts.sptribs.testutil.CaseDataUtil.caseData;
 import static uk.gov.hmcts.sptribs.testutil.TestConstants.ABOUT_TO_START_URL;
 import static uk.gov.hmcts.sptribs.testutil.TestConstants.ABOUT_TO_SUBMIT_URL;
 import static uk.gov.hmcts.sptribs.testutil.TestConstants.ERRORS;
+import static uk.gov.hmcts.sptribs.testutil.TestConstants.ISSUE_DECISION_SELECT_RECIPIENTS_MID_EVENT_URL;
 import static uk.gov.hmcts.sptribs.testutil.TestConstants.SUBMITTED_URL;
 import static uk.gov.hmcts.sptribs.testutil.TestResourceUtil.expectedResponse;
 
 @SpringBootTest
 public class CaseworkerIssueDecisionWithoutHearingFT extends FunctionalTestSuite {
-    private static final String FOOTER_MID_EVENT_URL = "callbacks/mid-event?page=issueDecisionWithoutHearingAddDocumentFooter";
+    private static final String FOOTER_MID_EVENT_URL = "callbacks/mid-event?page=issueDecisionWHFooter";
     private static final String UPLOAD_MID_EVENT_URL = "callbacks/mid-event?page=issueFinalDecisionUpload";
-    private static final String SELECT_RECIPIENTS_MID_EVENT_URL =
-        "callbacks/mid-event?page=issueDecisionWithoutHearingSelectRecipients";
 
     private static final String REQUEST_ABOUT_TO_START = "classpath:request/casedata/ccd-callback-casedata-general.json";
     private static final String CALLBACK_REQUEST =
@@ -97,7 +96,7 @@ public class CaseworkerIssueDecisionWithoutHearingFT extends FunctionalTestSuite
         final Map<String, Object> caseData = new HashMap<>();
         caseData.put("cicCaseFullName", "Testing subject");
         final Response response =
-            triggerCallback(caseData, CASEWORKER_ISSUE_DECISION_WITHOUT_HEARING, SELECT_RECIPIENTS_MID_EVENT_URL, false);
+            triggerCallback(caseData, CASEWORKER_ISSUE_DECISION_WITHOUT_HEARING, ISSUE_DECISION_SELECT_RECIPIENTS_MID_EVENT_URL, false);
 
         assertThat(response.getStatusCode()).isEqualTo(OK.value());
         assertThatJson(response.asString())
