@@ -36,6 +36,7 @@ public final class EventConstants {
     public static final String CASEWORKER_DOCUMENT_MANAGEMENT_AMEND = "caseworker-amend-document";
     public static final String CASEWORKER_ISSUE_DECISION = "caseworker-issue-decision";
     public static final String CASEWORKER_ISSUE_FINAL_DECISION = "caseworker-issue-final-decision";
+    public static final String CASEWORKER_ISSUE_DECISION_WITHOUT_HEARING = "caseworker-issue-decision-without-hearing";
     public static final String CASEWORKER_LINK_CASE = "createCaseLink";
     public static final String CASEWORKER_MAINTAIN_LINK_CASE = "maintainCaseLink";
     public static final String CASEWORKER_AMEND_DUE_DATE = "caseworker-amend-due-date";
