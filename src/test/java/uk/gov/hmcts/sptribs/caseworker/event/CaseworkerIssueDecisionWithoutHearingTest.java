@@ -38,7 +38,6 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.Set;
 
-import static java.lang.String.format;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -235,7 +234,7 @@ class CaseworkerIssueDecisionWithoutHearingTest {
         verify(caseFinalDecisionIssuedNotification, never()).sendToRepresentative((CaseData) any(), any());
         verify(caseFinalDecisionIssuedNotification, never()).sendToApplicant(any(), any());
         assertThat(response.getConfirmationHeader())
-            .isEqualTo(format("# Decision notice issued %n## A notification has been sent to: Subject, Respondent"));
+            .isEqualTo("# Decision notice issued \n## A notification has been sent to: Subject, Respondent");
     }
 
     @Test
@@ -249,7 +248,7 @@ class CaseworkerIssueDecisionWithoutHearingTest {
         final SubmittedCallbackResponse response = event.submitted(details, details);
 
         assertThat(response.getConfirmationHeader())
-            .isEqualTo(format("# Issue decision notification failed %n## Please resend the notification"));
+            .isEqualTo("# Issue decision notification failed \n## Please resend the notification");
     }
 
     private CaseDetails<CaseData, State> detailsWith(CaseIssueFinalDecision finalDecision) {
