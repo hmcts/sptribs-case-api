@@ -2,7 +2,7 @@
 
 Notes on how the "Decision: Issue decision without a hearing" event was implemented, and where it departs from [Handoff.md](Handoff.md).
 
-**Status:** code and unit tests written. Nothing has been compiled or run yet: no build, no tests, no checkstyle.
+**Status:** code, unit tests and integration tests written. Nothing has been compiled or run yet: no build, no tests, no checkstyle. Functional tests are not written yet.
 
 ---
 
@@ -104,18 +104,51 @@ The handoff did not say what the page captures or where it appears in the docume
   - `persistDecisionDocument(documentsService, document, caseId, type, errors)`: saves the document and adds a save failure to `errors` instead of throwing
 - `CaseworkerIssueDecision` and `CaseworkerIssueFinalDecision` now use the helper instead of their private save methods. Their behaviour should be unchanged, and their existing tests should pass as they are.
 
-### Tests
+### Unit tests (`src/test`)
 - New:
   - `CaseworkerIssueDecisionWithoutHearingTest`
   - `DecisionNoticeDocumentHelperTest`
   - `DecisionWithoutHearingTemplateContentTest`
   - `IssueDecisionWithoutHearingFooterTest`
 - `TestEventConstants`: new event ID added
+- `TestConstants`: mid-event URLs for the footer and recipients pages (used by the IT)
+
+### Integration tests (`src/integrationTest`)
+
+New `caseworker/event/CaseworkerIssueDecisionWithoutHearingIT`, set up like `CaseworkerIssueFinalDecisionIT`: the real Spring context through MockMvc, with IDAM, `CaseDataDocumentService`, `NotificationServiceCIC` and `DocumentsRepository` mocked.
+
+| Test | Checks |
+|---|---|
+| `shouldClearDecisionSignatureInAboutToStart` | The new event ID is routed and the signature is reset |
+| `shouldRenderDocumentWithNoHearingContentInFooterMidEvent` | With no hearing list, the draft is set and the template data passed to the renderer has the hearing date = today, "Held at" = "In chambers", and an empty hearing time |
+| `shouldValidateUploadedDocumentInUploadMidEvent` | The reused `issueFinalDecisionUpload` page works when called under this event |
+| `shouldRequireAtLeastOneRecipientInSelectRecipientsMidEvent` | No recipients ticked gives the "select at least one" error |
+| `shouldCloseCaseAndKeepFinalDecisionRecordInAboutToSubmitForTemplateRoute` | State is `CaseClosed`, `caseIssueFinalDecisionDecisionOutcome` = "Allowed", the date is today, and the notice option and draft are kept. Main content and signature are cleared and `notifyParty*` is kept. The document row is inserted as `TRIBUNAL_DIRECTION` |
+| `shouldSetCategoryAndKeepOutcomeInAboutToSubmitForUploadRoute` | Outcome "Refused", and the uploaded document's category is `TD` |
+| `shouldNotifyOnlySelectedPartiesOnSubmitted` | Representative and applicant are on the case but not ticked: only the subject and respondent are emailed, the annex is rendered, and the banner names only those two |
+| `shouldReturnErrorBannerIfNotificationsFailOnSubmitted` | With no annex rendered, the notification fails and the failure banner is returned |
+
+Notes:
+- **No JSON fixture files.** The tests assert on individual fields rather than comparing whole responses. A cleared field counts as cleared whether the response omits it or sends null.
+- **Banner assertions** hard-code `\n`, the same as the other tests.
+- **Possible failure causes when first run:**
+  - The footer test stubs `idamService.retrieveUser`, copied from the final-decision IT. If that stub turns out to be unnecessary, Mockito's strict stubbing may complain about it.
+  - Date assertions use `LocalDate.now()`, so a run that crosses midnight can fail.
+
+### Functional tests
+
+Not written yet. Suggested coverage, modelled on `CaseworkerIssueFinalDecisionFT`:
+1. **Footer mid-event:** renders a real PDF with the no-hearing content through Docmosis.
+2. **About to submit (template and upload routes):** `CaseClosed`, today's date, the outcome kept, and one `DocumentEntity` with case document type FINAL_DECISION (6) and type `TRIBUNAL_DIRECTION` (requirements B and F).
+3. **Submitted:** the banner lists only the selected parties, and `CorrespondenceEntity` rows exist only for them, with `eventType` starting `FINAL_DECISION_ISSUED_EMAIL` (requirements D and E).
+4. **Submitted, unhappy path:** the final-decision FT's trigger (a null subcategory) doesn't apply here, because this event doesn't read the subcategory. One option is a selected subject with no email or address.
+5. **Optional:** check the decision appears through the citizen dashboard documents endpoint.
 
 ---
 
 ## Not done
-- Compile, unit tests and checkstyle have not been run.
-- Work Allocation / DMN changes for the new event ID (out of scope, per the handoff).
+- Compile, unit tests, integration tests and checkstyle have not been run.
+- Functional tests (see above).
+- Work Allocation / DMN changes for the new event ID (out of scope, per the handoff). Tests that loop over every event ID, such as `CamundaTaskWaConfigurationTest`, `CamundaTaskCompletionTest` or a CCD definition check, may fail on the new ID for this reason.
 - `docs/events-reference.md` does not list the new event yet.
 - Panel members page (see section 4).
