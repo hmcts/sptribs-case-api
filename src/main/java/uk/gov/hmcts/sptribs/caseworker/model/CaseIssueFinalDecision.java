@@ -9,6 +9,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import uk.gov.hmcts.ccd.sdk.api.CCD;
 import uk.gov.hmcts.ccd.sdk.type.Document;
+import uk.gov.hmcts.sptribs.ciccase.model.DecisionResultWithoutHearing;
 import uk.gov.hmcts.sptribs.ciccase.model.DecisionTemplate;
 import uk.gov.hmcts.sptribs.ciccase.model.access.CaseworkerWithCAAAccess;
 import uk.gov.hmcts.sptribs.ciccase.model.access.DefaultAccess;
@@ -17,6 +18,7 @@ import uk.gov.hmcts.sptribs.document.model.OrderDecisionUploadCICDocument;
 import java.time.LocalDate;
 
 import static uk.gov.hmcts.ccd.sdk.type.FieldType.FixedList;
+import static uk.gov.hmcts.ccd.sdk.type.FieldType.FixedRadioList;
 
 @Data
 @AllArgsConstructor
@@ -64,4 +66,12 @@ public class CaseIssueFinalDecision {
     )
     @JsonFormat(pattern = "yyyy-MM-dd")
     private LocalDate finalDecisionDate;
+
+    @CCD(
+        label = "Was the decision allowed or refused?",
+        access = {DefaultAccess.class, CaseworkerWithCAAAccess.class},
+        typeOverride = FixedRadioList,
+        typeParameterOverride = "DecisionResultWithoutHearing"
+    )
+    private DecisionResultWithoutHearing decisionOutcome;
 }

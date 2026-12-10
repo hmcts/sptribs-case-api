@@ -9,7 +9,6 @@ import uk.gov.hmcts.ccd.sdk.api.CaseDetails;
 import uk.gov.hmcts.ccd.sdk.api.ConfigBuilder;
 import uk.gov.hmcts.ccd.sdk.api.Event;
 import uk.gov.hmcts.ccd.sdk.api.callback.AboutToStartOrSubmitResponse;
-import uk.gov.hmcts.ccd.sdk.type.Document;
 import uk.gov.hmcts.reform.ccd.client.model.SubmittedCallbackResponse;
 import uk.gov.hmcts.sptribs.caseworker.event.page.IssueDecisionMainContent;
 import uk.gov.hmcts.sptribs.caseworker.event.page.IssueDecisionNotice;
@@ -26,10 +25,7 @@ import uk.gov.hmcts.sptribs.ciccase.model.State;
 import uk.gov.hmcts.sptribs.ciccase.model.UserRole;
 import uk.gov.hmcts.sptribs.common.ccd.CcdPageConfiguration;
 import uk.gov.hmcts.sptribs.common.ccd.PageBuilder;
-import uk.gov.hmcts.sptribs.common.repositories.exception.document.DocumentSaveException;
-import uk.gov.hmcts.sptribs.document.model.CICDocument;
 import uk.gov.hmcts.sptribs.document.model.CaseDocumentType;
-import uk.gov.hmcts.sptribs.document.model.DocumentType;
 import uk.gov.hmcts.sptribs.document.service.DocumentsService;
 import uk.gov.hmcts.sptribs.notification.dispatcher.DecisionIssuedNotification;
 
@@ -40,7 +36,8 @@ import java.util.List;
 
 import static java.lang.String.format;
 import static uk.gov.hmcts.sptribs.caseworker.util.EventConstants.CASEWORKER_ISSUE_DECISION;
-import static uk.gov.hmcts.sptribs.caseworker.util.MessageUtil.handleDocumentException;
+import static uk.gov.hmcts.sptribs.caseworker.util.DecisionNoticeDocumentHelper.persistDecisionDocument;
+import static uk.gov.hmcts.sptribs.caseworker.util.DecisionNoticeDocumentHelper.resolveDocumentForPersistence;
 import static uk.gov.hmcts.sptribs.ciccase.model.State.AwaitingOutcome;
 import static uk.gov.hmcts.sptribs.ciccase.model.State.CaseClosed;
 import static uk.gov.hmcts.sptribs.ciccase.model.State.CaseManagement;
@@ -53,7 +50,6 @@ import static uk.gov.hmcts.sptribs.ciccase.model.UserRole.ST_CIC_SENIOR_JUDGE;
 import static uk.gov.hmcts.sptribs.ciccase.model.UserRole.ST_CIC_WA_CONFIG_USER;
 import static uk.gov.hmcts.sptribs.ciccase.model.UserRole.SUPER_USER;
 import static uk.gov.hmcts.sptribs.ciccase.model.access.Permissions.CREATE_READ_UPDATE;
-import static uk.gov.hmcts.sptribs.document.DocumentUtil.convertToCICDocument;
 
 @Component
 @RequiredArgsConstructor
@@ -114,19 +110,12 @@ public class CaseworkerIssueDecision implements CCDConfig<CaseData, State, UserR
                                                                        CaseDetails<CaseData, State> beforeDetails) {
         final CaseData caseData = details.getData();
         final CaseIssueDecision decision = caseData.getCaseIssueDecision();
-        final CICDocument decisionDocument = decision.getDecisionDocument() != null
-            ? convertToCICDocument(decision.getDecisionDocument())
-            : null;
-        final Document decisionDocumentCreatedFromTemplate = decision.getIssueDecisionDraft();
 
         final List<String> errors = new ArrayList<>();
 
-        if (decisionDocument != null && decisionDocument.getDocumentLink() != null) {
-            decisionDocument.getDocumentLink().setCategoryId(DocumentType.TRIBUNAL_DIRECTION.getCategory());
-            saveDecisionDocumentToDB(decisionDocument.getDocumentLink(), details.getId(), errors);
-        } else if (decisionDocumentCreatedFromTemplate != null) {
-            saveDecisionDocumentToDB(decisionDocumentCreatedFromTemplate, details.getId(), errors);
-        }
+        resolveDocumentForPersistence(decision.getDecisionDocument(), decision.getIssueDecisionDraft())
+            .ifPresent(document ->
+                persistDecisionDocument(documentsService, document, details.getId(), CaseDocumentType.DECISION, errors));
 
         decision.setDecisionDate(LocalDate.now(this.clock));
 
@@ -174,19 +163,6 @@ public class CaseworkerIssueDecision implements CCDConfig<CaseData, State, UserR
         }
         if (!CollectionUtils.isEmpty(data.getCicCase().getNotifyPartyApplicant())) {
             decisionIssuedNotification.sendToApplicant(data, caseNumber);
-        }
-    }
-
-    private void saveDecisionDocumentToDB(Document decisionDocument, Long caseId, List<String> errors) {
-        try {
-            documentsService.buildAndSaveNewDocumentEntity(
-                decisionDocument,
-                caseId,
-                DocumentType.TRIBUNAL_DIRECTION,
-                CaseDocumentType.DECISION
-            );
-        } catch (DocumentSaveException e) {
-            errors.add(handleDocumentException(decisionDocument, e.getMessage()));
         }
     }
 }
