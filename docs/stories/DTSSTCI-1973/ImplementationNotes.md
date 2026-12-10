@@ -2,7 +2,7 @@
 
 Notes on how the "Decision: Issue decision without a hearing" event was implemented, and where it departs from [Handoff.md](Handoff.md).
 
-**Status:** code, unit tests and integration tests written. Nothing has been compiled or run yet: no build, no tests, no checkstyle. Functional tests are not written yet.
+**Status:** code, unit tests, integration tests and functional tests written. Unit and integration tests pass. Functional tests have not been run yet.
 
 ---
 
@@ -131,24 +131,39 @@ New `caseworker/event/CaseworkerIssueDecisionWithoutHearingIT`, set up like `Cas
 Notes:
 - **No JSON fixture files.** The tests assert on individual fields rather than comparing whole responses. A cleared field counts as cleared whether the response omits it or sends null.
 - **Banner assertions** hard-code `\n`, the same as the other tests.
-- **Possible failure causes when first run:**
-  - The footer test stubs `idamService.retrieveUser`, copied from the final-decision IT. If that stub turns out to be unnecessary, Mockito's strict stubbing may complain about it.
-  - Date assertions use `LocalDate.now()`, so a run that crosses midnight can fail.
+- Date assertions use `LocalDate.now()`, so a run that crosses midnight can fail.
 
-### Functional tests
+### Functional tests (`src/functionalTest`)
 
-Not written yet. Suggested coverage, modelled on `CaseworkerIssueFinalDecisionFT`:
-1. **Footer mid-event:** renders a real PDF with the no-hearing content through Docmosis.
-2. **About to submit (template and upload routes):** `CaseClosed`, today's date, the outcome kept, and one `DocumentEntity` with case document type FINAL_DECISION (6) and type `TRIBUNAL_DIRECTION` (requirements B and F).
-3. **Submitted:** the banner lists only the selected parties, and `CorrespondenceEntity` rows exist only for them, with `eventType` starting `FINAL_DECISION_ISSUED_EMAIL` (requirements D and E).
-4. **Submitted, unhappy path:** the final-decision FT's trigger (a null subcategory) doesn't apply here, because this event doesn't read the subcategory. One option is a selected subject with no email or address.
-5. **Optional:** check the decision appears through the citizen dashboard documents endpoint.
+New `caseworker/CaseworkerIssueDecisionWithoutHearingFT`, set up like `CaseworkerIssueFinalDecisionFT`. It runs against a deployed environment with the real database, Docmosis and Notify. The about-to-submit and submitted callbacks create a real case in CCD first (the `FunctionalTestSuite.triggerCallback` behaviour).
+
+| Test | Checks | Requirement |
+|---|---|---|
+| `shouldClearDecisionSignatureWhenAboutToStartCallbackIsInvoked` | The signature is reset | – |
+| `shouldRenderDecisionDocumentWithoutAHearingWhenFooterMidEventCallbackIsInvoked` | Docmosis renders the CIC1 template with the no-hearing content, from a request with **no hearing list**. The draft is returned with category `TD` | A |
+| `shouldGiveNoErrorsWithValidDocumentWhenUploadMidEventCallbackIsInvoked` | The reused upload page accepts a valid PDF under this event | – |
+| `shouldRequireARecipientWhenSelectRecipientsMidEventCallbackIsInvokedWithNoneSelected` | No recipients ticked gives the "select at least one" error | D |
+| `shouldCloseCaseAndSaveFinalDecisionDocumentWhenAboutToSubmitIsInvokedForDocumentCreatedFromTemplate` | `CaseClosed`, today's date, outcome "Allowed", drafting fields cleared, `notifyParty*` kept, and one `DocumentEntity` saved as `TRIBUNAL_DIRECTION` / case document type 6 (FINAL_DECISION) | B, C, F |
+| `shouldCloseCaseAndSaveFinalDecisionDocumentWhenAboutToSubmitIsInvokedForUploadedDocument` | Same, for the upload route: outcome "Refused" and category `TD` | B, C, F |
+| `shouldNotifySelectedPartiesWhenSubmittedEventCallbackIsInvoked` | The banner names Subject and Respondent. Exactly two `CorrespondenceEntity` rows exist (SUBJECT, RESPONDENT), sent by email with `eventType` starting `FINAL_DECISION_ISSUED_EMAIL`, each with a document | D, E |
+| `shouldShowFailureBannerWhenNotificationFailsOnSubmitted` | The subject prefers post but has no address, so the letter fails and the failure banner is returned | – |
+
+New fixtures:
+- `request/casedata/ccd-callback-casedata-caseworker-issue-decision-without-hearing-callback-request.json` (template route)
+- `request/casedata/ccd-callback-casedata-caseworker-issue-decision-without-hearing-upload-document-callback-request.json` (upload route)
+- `request/casedata/ccd-callback-casedata-caseworker-issue-decision-without-hearing-submitted.json`
+- `request/casedata/ccd-callback-casedata-caseworker-issue-decision-without-hearing-unhappy-no-address-submitted.json`
+- `responses/response-caseworker-issue-decision-without-hearing-mid-event.json`
+
+Notes:
+- **Unhappy path:** the final-decision FT triggers its failure with a null subcategory. That doesn't work here, because this event doesn't read the subcategory, so the failure comes from a postal subject with no address. `NotificationServiceCIC.sendLetter` turns the missing address into a `NotificationException`, which the event catches. If `NotificationHelper.addAddressTemplateVars` throws first on the null address, the result is the same, because the event catches any exception.
+- **Respondent email:** the submitted fixture sets no respondent email and relies on the `CicCase` default (the CICA appeals address), as the final-decision FT does.
+- **Not covered:** the citizen dashboard documents endpoint (requirement F end to end). The FTs only check that the document is saved with the FINAL_DECISION type, which is what the dashboard query reads.
 
 ---
 
 ## Not done
-- Compile, unit tests, integration tests and checkstyle have not been run.
-- Functional tests (see above).
+- Functional tests have not been run, and checkstyle has not been run.
 - Work Allocation / DMN changes for the new event ID (out of scope, per the handoff). Tests that loop over every event ID, such as `CamundaTaskWaConfigurationTest`, `CamundaTaskCompletionTest` or a CCD definition check, may fail on the new ID for this reason.
 - `docs/events-reference.md` does not list the new event yet.
 - Panel members page (see section 4).

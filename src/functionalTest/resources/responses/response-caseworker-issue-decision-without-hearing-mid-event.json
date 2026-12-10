@@ -1,0 +1,13 @@
+{
+  "data": {
+    "decisionSignature": "Lorem ipsum signature",
+    "caseIssueFinalDecisionFinalDecisionNotice": "Create from a template",
+    "caseIssueFinalDecisionDecisionTemplate": "CIC1 - Eligibility",
+    "caseIssueFinalDecisionFinalDecisionDraft": {
+      "document_url": "${json-unit.any-string}",
+      "document_filename": "${json-unit.any-string}",
+      "document_binary_url": "${json-unit.any-string}",
+      "category_id": "TD"
+    }
+  }
+}
