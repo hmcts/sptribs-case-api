@@ -10,17 +10,23 @@ import uk.gov.hmcts.sptribs.common.ccd.PageBuilder;
 import uk.gov.hmcts.sptribs.document.model.OrderDecisionUploadCICDocument;
 
 import java.util.List;
+import java.util.Map;
 
-import static uk.gov.hmcts.sptribs.caseworker.util.PageShowConditionsUtil.issueFinalDecisionShowConditions;
 import static uk.gov.hmcts.sptribs.document.DocumentUtil.validateOrderDecisionUploadCICDocumentFormat;
 
 public class IssueFinalDecisionUpload implements CcdPageConfiguration {
+
+    private final Map<String, String> showConditions;
+
+    public IssueFinalDecisionUpload(Map<String, String> showConditions) {
+        this.showConditions = showConditions;
+    }
 
     @Override
     public void addTo(PageBuilder pageBuilder) {
         pageBuilder.page("issueFinalDecisionUpload", this::midEvent)
             .pageLabel("Upload decision notice")
-            .pageShowConditions(issueFinalDecisionShowConditions())
+            .pageShowConditions(showConditions)
             .label("LabelDoc", """
             Upload a copy of the decision notice that you want to add to this case.
               *  <h3>The decision notice should be:</h3>

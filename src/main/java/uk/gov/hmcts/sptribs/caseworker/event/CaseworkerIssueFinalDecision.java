@@ -45,6 +45,7 @@ import static java.lang.String.format;
 import static uk.gov.hmcts.sptribs.caseworker.util.DecisionNoticeDocumentHelper.persistDecisionDocument;
 import static uk.gov.hmcts.sptribs.caseworker.util.DecisionNoticeDocumentHelper.resolveDocumentForPersistence;
 import static uk.gov.hmcts.sptribs.caseworker.util.EventConstants.CASEWORKER_ISSUE_FINAL_DECISION;
+import static uk.gov.hmcts.sptribs.caseworker.util.PageShowConditionsUtil.issueFinalDecisionShowConditions;
 import static uk.gov.hmcts.sptribs.ciccase.model.State.AwaitingOutcome;
 import static uk.gov.hmcts.sptribs.ciccase.model.State.CaseClosed;
 import static uk.gov.hmcts.sptribs.ciccase.model.UserRole.ST_CIC_CASEWORKER;
@@ -66,15 +67,18 @@ public class CaseworkerIssueFinalDecision implements CCDConfig<CaseData, State, 
 
     private static final DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
+    private static final Map<String, String> showConditions = issueFinalDecisionShowConditions();
+
     private static final CcdPageConfiguration issueFinalDecisionNotice = new IssueFinalDecisionNotice();
 
-    private static final IssueFinalDecisionSelectTemplate issueFinalDecisionSelectTemplate = new IssueFinalDecisionSelectTemplate();
+    private static final IssueFinalDecisionSelectTemplate issueFinalDecisionSelectTemplate =
+        new IssueFinalDecisionSelectTemplate(showConditions);
 
-    private static final CcdPageConfiguration issueFinalDecisionPreviewTemplate = new IssueFinalDecisionPreviewTemplate();
+    private static final CcdPageConfiguration issueFinalDecisionPreviewTemplate = new IssueFinalDecisionPreviewTemplate(showConditions);
 
-    private static final CcdPageConfiguration issueFinalDecisionMainContent = new IssueFinalDecisionMainContent();
+    private static final CcdPageConfiguration issueFinalDecisionMainContent = new IssueFinalDecisionMainContent(showConditions);
 
-    private static final CcdPageConfiguration issueFinalDecisionUpload = new IssueFinalDecisionUpload();
+    private static final CcdPageConfiguration issueFinalDecisionUpload = new IssueFinalDecisionUpload(showConditions);
 
     private final CcdPageConfiguration issueFinalDecisionFooter;
 
@@ -136,6 +140,9 @@ public class CaseworkerIssueFinalDecision implements CCDConfig<CaseData, State, 
                 persistDecisionDocument(documentsService, document, details.getId(), CaseDocumentType.FINAL_DECISION, errors));
 
         finalDecision.setFinalDecisionDate(LocalDate.now(this.clock));
+
+        // In the off-chance that we had a final decision without a hearing in the past, clear out any fields associated to only that.
+        finalDecision.setDecisionOutcome(null);
 
         return AboutToStartOrSubmitResponse.<CaseData, State>builder()
             .data(caseData)
