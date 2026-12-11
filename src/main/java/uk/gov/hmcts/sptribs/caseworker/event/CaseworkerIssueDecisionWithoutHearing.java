@@ -72,7 +72,7 @@ import static uk.gov.hmcts.sptribs.document.DocumentConstants.FINAL_DECISION_ANN
 @Slf4j
 public class CaseworkerIssueDecisionWithoutHearing implements CCDConfig<CaseData, State, UserRole> {
 
-    private static final DateTimeFormatter FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+    private static final DateTimeFormatter FILENAME_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
     private static final CcdPageConfiguration issueFinalDecisionNotice = new IssueFinalDecisionNotice();
     private static final CcdPageConfiguration issueFinalDecisionSelectTemplate = new IssueFinalDecisionSelectTemplate();
@@ -190,7 +190,7 @@ public class CaseworkerIssueDecisionWithoutHearing implements CCDConfig<CaseData
     }
 
     private Document getFinalDecisionGuidanceDocument(Long caseId) {
-        final String filename = FINAL_DECISION_ANNEX_FILE + LocalDateTime.now().format(FORMATTER);
+        final String filename = FINAL_DECISION_ANNEX_FILE + LocalDateTime.now().format(FILENAME_FORMATTER);
 
         return caseDataDocumentService.renderDocument(
             new HashMap<>(),

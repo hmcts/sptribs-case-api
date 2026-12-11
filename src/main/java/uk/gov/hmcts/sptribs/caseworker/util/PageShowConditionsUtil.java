@@ -47,7 +47,7 @@ public final class PageShowConditionsUtil {
         // The other template/upload pages of this event are the issue-final-decision pages, which use
         // issueFinalDecisionShowConditions(). Only pages specific to this event are listed here.
         Map<String, String> map = new HashMap<>();
-        map.put("issueDecisionWithoutHearingAddDocumentFooter", ISSUE_FINAL_DECISION_TEMPLATE_CONDITION);
+        map.put("issueDecisionWHFooter", ISSUE_FINAL_DECISION_TEMPLATE_CONDITION);
         return map;
     }
 

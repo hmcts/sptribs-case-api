@@ -67,7 +67,7 @@ class IssueDecisionWithoutHearingFooterTest {
     @Test
     void shouldShowFooterOnlyOnTemplateRoute() {
         assertThat(issueDecisionWithoutHearingShowConditions())
-            .containsEntry("issueDecisionWithoutHearingAddDocumentFooter",
+            .containsEntry("issueDecisionWHFooter",
                 "caseIssueFinalDecisionFinalDecisionNotice = \"Create from a template\"");
     }
 }

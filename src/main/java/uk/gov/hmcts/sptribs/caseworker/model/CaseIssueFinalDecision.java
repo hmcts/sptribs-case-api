@@ -67,6 +67,11 @@ public class CaseIssueFinalDecision {
     @JsonFormat(pattern = "yyyy-MM-dd")
     private LocalDate finalDecisionDate;
 
+    /**
+     * This field only records results for final decisions made without a hearing.
+     * For final decisions made with a hearing, see {@link HearingSummary#outcome}.
+     * For reasons a case was closed via the close case event instead of a final decision, see {@link CloseCase#closeCaseReason}.
+     */
     @CCD(
         label = "Was the decision allowed or refused?",
         access = {DefaultAccess.class, CaseworkerWithCAAAccess.class},
