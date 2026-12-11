@@ -43,6 +43,17 @@ public final class PageShowConditionsUtil {
         return map;
     }
 
+    public static Map<String, String> issueDecisionWithoutHearingShowConditions() {
+        Map<String, String> map = new HashMap<>();
+        map.put("issueFinalDecisionSelectTemplate", ISSUE_FINAL_DECISION_TEMPLATE_CONDITION);
+        map.put("issueFinalDecisionMainContent", ISSUE_FINAL_DECISION_TEMPLATE_CONDITION);
+        map.put("issueDecisionWHFooter", ISSUE_FINAL_DECISION_TEMPLATE_CONDITION);
+        map.put("issueFinalDecisionPreviewTemplate", ISSUE_FINAL_DECISION_TEMPLATE_CONDITION);
+        map.put("issueFinalDecisionUpload", ISSUE_FINAL_DECISION_UPLOAD_CONDITION);
+
+        return map;
+    }
+
     public static Map<String, String> editSummaryShowConditions() {
         Map<String, String> map = new HashMap<>();
         map.put("hearingTypeAndFormat", EDIT_SUMMARY);

@@ -16,6 +16,7 @@ import uk.gov.hmcts.sptribs.caseworker.event.page.IssueFinalDecisionNotice;
 import uk.gov.hmcts.sptribs.caseworker.event.page.IssueFinalDecisionPreviewTemplate;
 import uk.gov.hmcts.sptribs.caseworker.event.page.IssueFinalDecisionSelectTemplate;
 import uk.gov.hmcts.sptribs.caseworker.event.page.IssueFinalDecisionUpload;
+import uk.gov.hmcts.sptribs.caseworker.model.CaseIssueFinalDecision;
 import uk.gov.hmcts.sptribs.caseworker.util.MessageUtil;
 import uk.gov.hmcts.sptribs.ciccase.model.CaseData;
 import uk.gov.hmcts.sptribs.ciccase.model.CaseSubcategory;
@@ -26,11 +27,8 @@ import uk.gov.hmcts.sptribs.ciccase.model.State;
 import uk.gov.hmcts.sptribs.ciccase.model.UserRole;
 import uk.gov.hmcts.sptribs.common.ccd.CcdPageConfiguration;
 import uk.gov.hmcts.sptribs.common.ccd.PageBuilder;
-import uk.gov.hmcts.sptribs.common.repositories.exception.document.DocumentSaveException;
 import uk.gov.hmcts.sptribs.document.CaseDataDocumentService;
-import uk.gov.hmcts.sptribs.document.model.CICDocument;
 import uk.gov.hmcts.sptribs.document.model.CaseDocumentType;
-import uk.gov.hmcts.sptribs.document.model.DocumentType;
 import uk.gov.hmcts.sptribs.document.service.DocumentsService;
 import uk.gov.hmcts.sptribs.notification.dispatcher.CaseFinalDecisionIssuedNotification;
 
@@ -44,8 +42,10 @@ import java.util.List;
 import java.util.Map;
 
 import static java.lang.String.format;
+import static uk.gov.hmcts.sptribs.caseworker.util.DecisionNoticeDocumentHelper.persistDecisionDocument;
+import static uk.gov.hmcts.sptribs.caseworker.util.DecisionNoticeDocumentHelper.resolveDocumentForPersistence;
 import static uk.gov.hmcts.sptribs.caseworker.util.EventConstants.CASEWORKER_ISSUE_FINAL_DECISION;
-import static uk.gov.hmcts.sptribs.caseworker.util.MessageUtil.handleDocumentException;
+import static uk.gov.hmcts.sptribs.caseworker.util.PageShowConditionsUtil.issueFinalDecisionShowConditions;
 import static uk.gov.hmcts.sptribs.ciccase.model.State.AwaitingOutcome;
 import static uk.gov.hmcts.sptribs.ciccase.model.State.CaseClosed;
 import static uk.gov.hmcts.sptribs.ciccase.model.UserRole.ST_CIC_CASEWORKER;
@@ -59,7 +59,6 @@ import static uk.gov.hmcts.sptribs.ciccase.model.UserRole.SUPER_USER;
 import static uk.gov.hmcts.sptribs.ciccase.model.access.Permissions.CREATE_READ_UPDATE;
 import static uk.gov.hmcts.sptribs.document.DocumentConstants.FINAL_DECISION_ANNEX_FILE;
 import static uk.gov.hmcts.sptribs.document.DocumentConstants.FINAL_DECISION_ANNEX_TEMPLATE_ID;
-import static uk.gov.hmcts.sptribs.document.DocumentUtil.convertToCICDocument;
 
 @Component
 @RequiredArgsConstructor
@@ -68,15 +67,18 @@ public class CaseworkerIssueFinalDecision implements CCDConfig<CaseData, State, 
 
     private static final DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
+    private static final Map<String, String> showConditions = issueFinalDecisionShowConditions();
+
     private static final CcdPageConfiguration issueFinalDecisionNotice = new IssueFinalDecisionNotice();
 
-    private static final IssueFinalDecisionSelectTemplate issueFinalDecisionSelectTemplate = new IssueFinalDecisionSelectTemplate();
+    private static final IssueFinalDecisionSelectTemplate issueFinalDecisionSelectTemplate =
+        new IssueFinalDecisionSelectTemplate(showConditions);
 
-    private static final CcdPageConfiguration issueFinalDecisionPreviewTemplate = new IssueFinalDecisionPreviewTemplate();
+    private static final CcdPageConfiguration issueFinalDecisionPreviewTemplate = new IssueFinalDecisionPreviewTemplate(showConditions);
 
-    private static final CcdPageConfiguration issueFinalDecisionMainContent = new IssueFinalDecisionMainContent();
+    private static final CcdPageConfiguration issueFinalDecisionMainContent = new IssueFinalDecisionMainContent(showConditions);
 
-    private static final CcdPageConfiguration issueFinalDecisionUpload = new IssueFinalDecisionUpload();
+    private static final CcdPageConfiguration issueFinalDecisionUpload = new IssueFinalDecisionUpload(showConditions);
 
     private final CcdPageConfiguration issueFinalDecisionFooter;
 
@@ -129,21 +131,18 @@ public class CaseworkerIssueFinalDecision implements CCDConfig<CaseData, State, 
     public AboutToStartOrSubmitResponse<CaseData, State> aboutToSubmit(CaseDetails<CaseData, State> details,
                                                                        CaseDetails<CaseData, State> beforeDetails) {
         final CaseData caseData = details.getData();
-        final CICDocument finalDecisionDocument = caseData.getCaseIssueFinalDecision().getDocument() != null
-            ? convertToCICDocument(caseData.getCaseIssueFinalDecision().getDocument())
-            : null;
-        final Document finalDecisionDocumentCreatedFromTemplate = caseData.getCaseIssueFinalDecision().getFinalDecisionDraft();
+        final CaseIssueFinalDecision finalDecision = caseData.getCaseIssueFinalDecision();
 
         final List<String> errors = new ArrayList<>();
 
-        if (finalDecisionDocument != null && finalDecisionDocument.getDocumentLink() != null) {
-            finalDecisionDocument.getDocumentLink().setCategoryId(DocumentType.TRIBUNAL_DIRECTION.getCategory());
-            saveFinalDecisionDocumentToDB(finalDecisionDocument.getDocumentLink(), details.getId(), errors);
-        } else if (finalDecisionDocumentCreatedFromTemplate != null) {
-            saveFinalDecisionDocumentToDB(finalDecisionDocumentCreatedFromTemplate, details.getId(), errors);
-        }
+        resolveDocumentForPersistence(finalDecision.getDocument(), finalDecision.getFinalDecisionDraft())
+            .ifPresent(document ->
+                persistDecisionDocument(documentsService, document, details.getId(), CaseDocumentType.FINAL_DECISION, errors));
 
-        caseData.getCaseIssueFinalDecision().setFinalDecisionDate(LocalDate.now(this.clock));
+        finalDecision.setFinalDecisionDate(LocalDate.now(this.clock));
+
+        // In the off-chance that we had a final decision without a hearing in the past, clear out any fields associated to only that.
+        finalDecision.setDecisionOutcome(null);
 
         return AboutToStartOrSubmitResponse.<CaseData, State>builder()
             .data(caseData)
@@ -209,18 +208,5 @@ public class CaseworkerIssueFinalDecision implements CCDConfig<CaseData, State, 
             filename,
             request
         );
-    }
-
-    private void saveFinalDecisionDocumentToDB(Document finalDecisionDocument, Long caseId, List<String> errors) {
-        try {
-            documentsService.buildAndSaveNewDocumentEntity(
-                finalDecisionDocument,
-                caseId,
-                DocumentType.TRIBUNAL_DIRECTION,
-                CaseDocumentType.FINAL_DECISION
-            );
-        } catch (DocumentSaveException e) {
-            errors.add(handleDocumentException(finalDecisionDocument, e.getMessage()));
-        }
     }
 }
