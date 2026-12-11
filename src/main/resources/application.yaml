@@ -266,6 +266,9 @@ feature:
   restore-orders-task:
     enabled: ${RESTORE_ORDERS_TASK_ENABLED:false}
     caseReference: ${RESTORE_ORDERS_TASK_TEST_CASE_REF:}
+  migrate-rule-27-orders-task:
+    enabled: ${MIGRATE_RULE_27_ORDERS_TASK_ENABLED:false}
+    caseReference: ${MIGRATE_RULE_27_ORDERS_TASK_TEST_CASE_REF:}
   create-system-update-test-case:
     enabled: ${CREATE_TEST_CASES:false}
     count: ${TEST_CASE_COUNT:10}
