@@ -133,8 +133,33 @@ public class CaseworkerIssueFinalDecision implements CCDConfig<CaseData, State, 
     public AboutToStartOrSubmitResponse<CaseData, State> aboutToSubmit(CaseDetails<CaseData, State> details,
                                                                        CaseDetails<CaseData, State> beforeDetails) {
         final CaseData caseData = details.getData();
+        final CICDocument finalDecisionDocument = caseData.getCaseIssueFinalDecision().getDocument() != null
+            ? convertToCICDocument(caseData.getCaseIssueFinalDecision().getDocument())
+            : null;
+        final Document finalDecisionDocumentCreatedFromTemplate = caseData.getCaseIssueFinalDecision().getFinalDecisionDraft();
 
         final List<String> errors = new ArrayList<>();
+
+        if (finalDecisionDocument != null && finalDecisionDocument.getDocumentLink() != null) {
+            finalDecisionDocument.getDocumentLink().setCategoryId(DocumentType.TRIBUNAL_DIRECTION.getCategory());
+            saveFinalDecisionDocumentToDB(finalDecisionDocument.getDocumentLink(), details.getId(), errors);
+        } else if (finalDecisionDocumentCreatedFromTemplate != null) {
+            saveFinalDecisionDocumentToDB(finalDecisionDocumentCreatedFromTemplate, details.getId(), errors);
+        }
+
+        caseData.getCaseIssueFinalDecision().setFinalDecisionDate(LocalDate.now(this.clock));
+
+        Document finalDecisionGuidance = getFinalDecisionGuidanceDocument(details.getId());
+        CaseIssueFinalDecision caseIssueFinalDecision = caseData.getCaseIssueFinalDecision();
+        caseIssueFinalDecision.setFinalDecisionGuidance(finalDecisionGuidance);
+
+        Document appendedFinalDecisionDocument = documentStitchingService.getStitchedDocument(
+            caseFinalDecisionIssuedNotification.getFinalDecisionNoticeDocumentUrl(caseIssueFinalDecision), finalDecisionGuidance.getUrl(),
+            caseFinalDecisionIssuedNotification.getFinalDecisionNoticeDocumentFilename(caseIssueFinalDecision));
+
+        caseIssueFinalDecision.setStitchedFinalDecision(appendedFinalDecisionDocument);
+
+        saveFinalDecisionDocumentToDB(appendedFinalDecisionDocument, details.getId(), errors);
 
         return AboutToStartOrSubmitResponse.<CaseData, State>builder()
             .data(caseData)
@@ -151,19 +176,19 @@ public class CaseworkerIssueFinalDecision implements CCDConfig<CaseData, State, 
         final CicCase cicCase = data.getCicCase();
         final String caseNumber = data.getHyphenatedCaseRef();
 
-        final List<String> errors = new ArrayList<>();
+//        final List<String> errors = new ArrayList<>();
 
-        Document finalDecisionGuidance = getFinalDecisionGuidanceDocument(details.getId());
-        CaseIssueFinalDecision caseIssueFinalDecision = data.getCaseIssueFinalDecision();
-        caseIssueFinalDecision.setFinalDecisionGuidance(finalDecisionGuidance);
-
-        Document appendedFinalDecisionDocument = documentStitchingService.getStitchedDocument(
-            caseFinalDecisionIssuedNotification.getFinalDecisionNoticeDocumentUrl(caseIssueFinalDecision), finalDecisionGuidance.getUrl(),
-            caseFinalDecisionIssuedNotification.getFinalDecisionNoticeDocumentFilename(caseIssueFinalDecision));
-
-        caseIssueFinalDecision.setStitchedFinalDecision(appendedFinalDecisionDocument);
-
-        saveFinalDecisionDocumentToDB(appendedFinalDecisionDocument, details.getId(), errors);
+//        Document finalDecisionGuidance = getFinalDecisionGuidanceDocument(details.getId());
+//        CaseIssueFinalDecision caseIssueFinalDecision = data.getCaseIssueFinalDecision();
+//        caseIssueFinalDecision.setFinalDecisionGuidance(finalDecisionGuidance);
+//
+//        Document appendedFinalDecisionDocument = documentStitchingService.getStitchedDocument(
+//            caseFinalDecisionIssuedNotification.getFinalDecisionNoticeDocumentUrl(caseIssueFinalDecision), finalDecisionGuidance.getUrl(),
+//            caseFinalDecisionIssuedNotification.getFinalDecisionNoticeDocumentFilename(caseIssueFinalDecision));
+//
+//        caseIssueFinalDecision.setStitchedFinalDecision(appendedFinalDecisionDocument);
+//
+//        saveFinalDecisionDocumentToDB(appendedFinalDecisionDocument, details.getId(), errors);
 
 
         final StringBuilder messageLine2 = new StringBuilder(100);
