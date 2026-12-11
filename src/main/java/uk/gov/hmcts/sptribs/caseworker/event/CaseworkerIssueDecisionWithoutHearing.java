@@ -41,11 +41,13 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import static java.lang.String.format;
 import static uk.gov.hmcts.sptribs.caseworker.util.DecisionNoticeDocumentHelper.persistDecisionDocument;
 import static uk.gov.hmcts.sptribs.caseworker.util.DecisionNoticeDocumentHelper.resolveDocumentForPersistence;
 import static uk.gov.hmcts.sptribs.caseworker.util.EventConstants.CASEWORKER_ISSUE_DECISION_WITHOUT_HEARING;
+import static uk.gov.hmcts.sptribs.caseworker.util.PageShowConditionsUtil.issueDecisionWithoutHearingShowConditions;
 import static uk.gov.hmcts.sptribs.ciccase.model.State.AwaitingHearing;
 import static uk.gov.hmcts.sptribs.ciccase.model.State.CaseClosed;
 import static uk.gov.hmcts.sptribs.ciccase.model.State.CaseManagement;
@@ -74,11 +76,12 @@ public class CaseworkerIssueDecisionWithoutHearing implements CCDConfig<CaseData
 
     private static final DateTimeFormatter FILENAME_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
+    private static final Map<String, String> showConditions = issueDecisionWithoutHearingShowConditions();
     private static final CcdPageConfiguration issueFinalDecisionNotice = new IssueFinalDecisionNotice();
-    private static final CcdPageConfiguration issueFinalDecisionSelectTemplate = new IssueFinalDecisionSelectTemplate();
-    private static final CcdPageConfiguration issueFinalDecisionMainContent = new IssueFinalDecisionMainContent();
-    private static final CcdPageConfiguration issueFinalDecisionPreviewTemplate = new IssueFinalDecisionPreviewTemplate();
-    private static final CcdPageConfiguration issueFinalDecisionUpload = new IssueFinalDecisionUpload();
+    private static final CcdPageConfiguration issueFinalDecisionSelectTemplate = new IssueFinalDecisionSelectTemplate(showConditions);
+    private static final CcdPageConfiguration issueFinalDecisionMainContent = new IssueFinalDecisionMainContent(showConditions);
+    private static final CcdPageConfiguration issueFinalDecisionPreviewTemplate = new IssueFinalDecisionPreviewTemplate(showConditions);
+    private static final CcdPageConfiguration issueFinalDecisionUpload = new IssueFinalDecisionUpload(showConditions);
     private static final CcdPageConfiguration issueDecisionSelectRecipients =
         new IssueDecisionSelectRecipients();
     private static final CcdPageConfiguration issueDecisionWithoutHearingResult = new IssueDecisionWithoutHearingResult();
@@ -96,7 +99,7 @@ public class CaseworkerIssueDecisionWithoutHearing implements CCDConfig<CaseData
             configBuilder
                 .event(CASEWORKER_ISSUE_DECISION_WITHOUT_HEARING)
                 .forStates(Submitted, CaseManagement, ReadyToList, AwaitingHearing)
-                .name("Decision: Issue decision (nh)")
+                .name("Decision: Issue w/o hearing")
                 .description("Decision: Issue decision without a hearing")
                 .showSummary()
                 .aboutToStartCallback(this::aboutToStart)
