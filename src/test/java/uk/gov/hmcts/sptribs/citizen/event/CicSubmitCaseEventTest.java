@@ -14,6 +14,7 @@ import uk.gov.hmcts.ccd.sdk.api.CaseDetails;
 import uk.gov.hmcts.ccd.sdk.api.Event;
 import uk.gov.hmcts.ccd.sdk.api.callback.AboutToStartOrSubmitResponse;
 import uk.gov.hmcts.ccd.sdk.type.Document;
+import uk.gov.hmcts.ccd.sdk.type.FlagDetail;
 import uk.gov.hmcts.ccd.sdk.type.ListValue;
 import uk.gov.hmcts.ccd.sdk.type.YesOrNo;
 import uk.gov.hmcts.reform.ccd.client.model.SubmittedCallbackResponse;
@@ -21,6 +22,7 @@ import uk.gov.hmcts.sptribs.ciccase.model.CaseData;
 import uk.gov.hmcts.sptribs.ciccase.model.CicCase;
 import uk.gov.hmcts.sptribs.ciccase.model.ContactPreferenceType;
 import uk.gov.hmcts.sptribs.ciccase.model.DssCaseData;
+import uk.gov.hmcts.sptribs.ciccase.model.LanguagePreference;
 import uk.gov.hmcts.sptribs.ciccase.model.State;
 import uk.gov.hmcts.sptribs.ciccase.model.UserRole;
 import uk.gov.hmcts.sptribs.ciccase.model.access.Permissions;
@@ -50,6 +52,8 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.http.HttpHeaders.AUTHORIZATION;
+import static uk.gov.hmcts.sptribs.caseworker.util.CaseFlagsUtil.WELSH_FLAG_CODE;
+import static uk.gov.hmcts.sptribs.ciccase.model.LanguagePreference.WELSH;
 import static uk.gov.hmcts.sptribs.ciccase.model.UserRole.ST_CIC_WA_CONFIG_USER;
 import static uk.gov.hmcts.sptribs.testutil.ConfigTestUtil.createCaseDataConfigBuilder;
 import static uk.gov.hmcts.sptribs.testutil.ConfigTestUtil.getEventsFrom;
@@ -116,18 +120,18 @@ class CicSubmitCaseEventTest {
                 .getSubmitEvent());
 
         assertThat(getEventsFrom(configBuilder).values())
-                .extracting(Event::isPublishToCamunda)
-                .contains(true);
+            .extracting(Event::isPublishToCamunda)
+            .contains(true);
 
         assertThat(getEventsFrom(configBuilder).values())
-                .extracting(Event::getGrants)
-                .extracting(map -> map.containsKey(ST_CIC_WA_CONFIG_USER))
-                .contains(true);
+            .extracting(Event::getGrants)
+            .extracting(map -> map.containsKey(ST_CIC_WA_CONFIG_USER))
+            .contains(true);
 
         assertThat(getEventsFrom(configBuilder).values())
-                .extracting(Event::getGrants)
-                .extracting(map -> map.get(ST_CIC_WA_CONFIG_USER))
-                .contains(Permissions.CREATE_READ_UPDATE);
+            .extracting(Event::getGrants)
+            .extracting(map -> map.get(ST_CIC_WA_CONFIG_USER))
+            .contains(Permissions.CREATE_READ_UPDATE);
     }
 
 
@@ -281,6 +285,70 @@ class CicSubmitCaseEventTest {
         assertThat(response.getData().getRepresentativeFlags().getPartyName()).isEqualTo(TEST_SOLICITOR_NAME);
         assertThat(response.getData().getRepresentativeFlags().getRoleOnCase()).isEqualTo("Representative");
         assertThat(response.getData().getCaseNameHmctsInternal()).isEqualTo(TEST_FIRST_NAME);
+    }
+
+    @Test
+    void shouldMapWelshLanguagePreferenceAndApplyWelshFlagOnAboutToSubmit() {
+        final DssCaseData dssCaseData = DssCaseData.builder()
+            .caseTypeOfApplication(CASE_DATA_CIC_ID)
+            .subjectFullName(TEST_FIRST_NAME)
+            .languagePreference(WELSH)
+            .build();
+
+        final CaseData caseData = caseData();
+        caseData.setCicCase(CicCase.builder().build());
+        caseData.setDssCaseData(dssCaseData);
+        caseData.setHyphenatedCaseRef(TEST_CASE_ID_HYPHENATED);
+
+        final CaseDetails<CaseData, State> updatedCaseDetails = new CaseDetails<>();
+        updatedCaseDetails.setId(TEST_CASE_ID);
+        updatedCaseDetails.setCreatedDate(LOCAL_DATE_TIME);
+        updatedCaseDetails.setData(caseData);
+
+        final CaseDetails<CaseData, State> beforeDetails = new CaseDetails<>();
+
+        final AboutToStartOrSubmitResponse<CaseData, State> response =
+            cicSubmitCaseEvent.aboutToSubmit(updatedCaseDetails, beforeDetails);
+
+        assertThat(response.getData().getCyLanguagePreference()).isEqualTo(YesOrNo.YES);
+
+        List<ListValue<FlagDetail>> welshFlags = response.getData().getCaseFlags().getDetails().stream()
+            .filter(flag -> flag != null && flag.getValue() != null)
+            .filter(flag -> WELSH_FLAG_CODE.equals(flag.getValue().getFlagCode()))
+            .toList();
+
+        assertThat(welshFlags).hasSize(1);
+        assertThat(welshFlags.getFirst().getValue().getStatus()).isEqualTo("Active");
+    }
+
+    @Test
+    void shouldMapNonWelshLanguagePreferenceToNoWithoutWelshFlagOnAboutToSubmit() {
+        final DssCaseData dssCaseData = DssCaseData.builder()
+            .caseTypeOfApplication(CASE_DATA_CIC_ID)
+            .subjectFullName(TEST_FIRST_NAME)
+            .languagePreference(LanguagePreference.ENGLISH)
+            .build();
+
+        final CaseData caseData = caseData();
+        caseData.setCicCase(CicCase.builder().build());
+        caseData.setDssCaseData(dssCaseData);
+        caseData.setHyphenatedCaseRef(TEST_CASE_ID_HYPHENATED);
+
+        final CaseDetails<CaseData, State> updatedCaseDetails = new CaseDetails<>();
+        updatedCaseDetails.setId(TEST_CASE_ID);
+        updatedCaseDetails.setCreatedDate(LOCAL_DATE_TIME);
+        updatedCaseDetails.setData(caseData);
+
+        final CaseDetails<CaseData, State> beforeDetails = new CaseDetails<>();
+
+        final AboutToStartOrSubmitResponse<CaseData, State> response =
+            cicSubmitCaseEvent.aboutToSubmit(updatedCaseDetails, beforeDetails);
+
+        assertThat(response.getData().getCyLanguagePreference()).isEqualTo(YesOrNo.NO);
+        assertThat(response.getData().getCaseFlags().getDetails().stream()
+            .filter(flag -> flag != null && flag.getValue() != null)
+            .noneMatch(flag -> WELSH_FLAG_CODE.equals(flag.getValue().getFlagCode())))
+            .isTrue();
     }
 
     @Test

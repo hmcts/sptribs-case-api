@@ -1,0 +1,59 @@
+{
+  "dssCaseDataLanguagePreference": "welsh",
+
+  "dssCaseDataCaseTypeOfApplication": "CIC",
+  "dssCaseDataSubjectFullName": "test_first_name",
+  "dssCaseDataSubjectDateOfBirth": null,
+  "dssCaseDataSubjectEmailAddress": null,
+  "dssCaseDataSubjectContactNumber": null,
+  "dssCaseDataSubjectAgreeContact": null,
+  "dssCaseDataRepresentation": "Yes",
+  "dssCaseDataRepresentationQualified": "Yes",
+  "dssCaseDataRepresentativeFullName": "The Solicitor",
+  "dssCaseDataRepresentativeOrganisationName": null,
+  "dssCaseDataRepresentativeContactNumber": null,
+  "dssCaseDataRepresentativeEmailAddress": "solicitor@test.com",
+  "dssCaseDataDocumentRelevance": null,
+  "dssCaseDataAdditionalInformation": "This is additional information about the case.",
+  "dssCaseDataPcqId": null,
+  "dssCaseDataTribunalFormDocuments": [
+    {
+      "id": null,
+      "value": {
+        "documentLink": {
+          "document_url": "http://dm-store.service.core-compute.internal/documents/328c674f-59c3-418a-b76b-78f2cc52d21c",
+          "document_filename": "mockFileUpdatedTribunalFormDoc.pdf",
+          "document_binary_url": "http://dm-store.service.core-compute.internal/documents/328c674f-59c3-418a-b76b-78f2cc52d21c/binary",
+          "category_id": null
+        }
+      }
+    }
+  ],
+  "dssCaseDataSupportingDocuments": [
+    {
+      "id": null,
+      "value": {
+        "documentLink": {
+          "document_url": "http://dm-store.service.core-compute.internal/documents/328c674f-59c3-418a-b76b-78f2cc52d21b",
+          "document_filename": "mockFileUpdatedSupportingDoc.pdf",
+          "document_binary_url": "http://dm-store.service.core-compute.internal/documents/328c674f-59c3-418a-b76b-78f2cc52d21b/binary",
+          "category_id": null
+        }
+      }
+    }
+  ],
+  "dssCaseDataOtherInfoDocuments": [
+    {
+      "id": "1",
+      "value": {
+        "documentLink": {
+          "category_id": "DSS",
+          "document_url": "http://dm-store.service.core-compute.internal/documents/328c674f-59c3-418a-b76b-78f2cc52d21a",
+          "document_filename": "mockFileUpdated.pdf",
+          "document_binary_url": "http://dm-store.service.core-compute.internal/documents/328c674f-59c3-418a-b76b-78f2cc52d21a/binary"
+        },
+        "comment": "a relevant doc"
+      }
+    }
+  ]
+}

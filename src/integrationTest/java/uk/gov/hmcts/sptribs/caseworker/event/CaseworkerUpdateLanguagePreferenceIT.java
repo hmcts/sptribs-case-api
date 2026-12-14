@@ -11,6 +11,9 @@ import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 import org.springframework.test.web.servlet.MockMvc;
+import uk.gov.hmcts.ccd.sdk.type.FlagDetail;
+import uk.gov.hmcts.ccd.sdk.type.Flags;
+import uk.gov.hmcts.ccd.sdk.type.ListValue;
 import uk.gov.hmcts.ccd.sdk.type.YesOrNo;
 import uk.gov.hmcts.reform.idam.client.models.UserInfo;
 import uk.gov.hmcts.sptribs.IntegrationTestBase;
@@ -19,6 +22,8 @@ import uk.gov.hmcts.sptribs.common.config.WebMvcConfig;
 import uk.gov.hmcts.sptribs.idam.CICUser;
 import uk.gov.hmcts.sptribs.idam.IdamService;
 import uk.gov.hmcts.sptribs.testutil.IdamWireMock;
+
+import java.util.List;
 
 import static net.javacrumbs.jsonunit.assertj.JsonAssertions.assertThatJson;
 import static net.javacrumbs.jsonunit.assertj.JsonAssertions.json;
@@ -64,8 +69,22 @@ public class CaseworkerUpdateLanguagePreferenceIT extends IntegrationTestBase {
         IdamWireMock.stopAndReset();
     }
 
-    private static final String CY_ABOUT_TO_SUBMIT_AND_SUBMITTED_RESPONSE = "{data: {cyLanguagePreference: \"Yes\"}}";
-    private static final String EN_ABOUT_TO_SUBMIT_AND_SUBMITTED_RESPONSE = "{data: {cyLanguagePreference: \"No\"}}";
+    private static final String CY_ABOUT_TO_SUBMIT_AND_SUBMITTED_RESPONSE = """
+        {
+            data: {
+                cyLanguagePreference: "Yes",
+                caseFlags: {details: [{value: {flagCode: "CF0014", status: "Active"}}]}
+            }
+        }
+        """;
+    private static final String EN_ABOUT_TO_SUBMIT_AND_SUBMITTED_RESPONSE = """
+        {
+            data: {
+                cyLanguagePreference: "No",
+                caseFlags: {details: [{value: {flagCode: "CF0014", status: "Inactive"}}]}
+            }
+        }
+        """;
 
     private static final String CONFIRMATION_HEADER = "$.confirmation_header";
 
@@ -120,6 +139,12 @@ public class CaseworkerUpdateLanguagePreferenceIT extends IntegrationTestBase {
 
         final CaseData caseData = caseData();
         caseData.setCyLanguagePreference(YesOrNo.NO);
+        caseData.setCaseFlags(
+            Flags.builder().details(
+                List.of(ListValue.<FlagDetail>builder().id("foo").value(FlagDetail.builder().flagCode("CF0014").status("Active").build()
+                ).build())
+            ).build()
+        );
 
         String response = mockMvc.perform(post(ABOUT_TO_SUBMIT_URL)
             .contentType(APPLICATION_JSON)

@@ -47,6 +47,7 @@ public class CaseTypeTabTest {
         final Tab.TabBuilder<CaseData, UserRole> caseReferralTabBuilder = Tab.TabBuilder.builder(CaseData.class, utils);
         final Tab.TabBuilder<CaseData, UserRole> caseFlagTabBuilder = Tab.TabBuilder.builder(CaseData.class, utils);
         final Tab.TabBuilder<CaseData, UserRole> caseLinkTabBuilder = Tab.TabBuilder.builder(CaseData.class, utils);
+        final Tab.TabBuilder<CaseData, UserRole> welshTabBuilder = Tab.TabBuilder.builder(CaseData.class, utils);
 
         when(configBuilder.tab("summary", "Summary")).thenReturn(summaryTabBuilder);
         when(configBuilder.tab("state", "State")).thenReturn(stateTabBuilder);
@@ -64,6 +65,7 @@ public class CaseTypeTabTest {
         when(configBuilder.tab("caseReferrals", "Case Referrals")).thenReturn(caseReferralTabBuilder);
         when(configBuilder.tab("caseFlags", "Case Flags")).thenReturn(caseFlagTabBuilder);
         when(configBuilder.tab("caseLinks", "Linked cases")).thenReturn(caseLinkTabBuilder);
+        when(configBuilder.tab("welsh", "Welsh")).thenReturn(welshTabBuilder);
 
         //When
         caseTypeTab.configure(configBuilder);
@@ -80,6 +82,7 @@ public class CaseTypeTabTest {
         final Tab<CaseData, UserRole> caseReferralTab = caseReferralTabBuilder.build();
         final Tab<CaseData, UserRole> caseFlagsTab = caseFlagTabBuilder.build();
         final Tab<CaseData, UserRole> caseLinkTab = caseLinkTabBuilder.build();
+        final Tab<CaseData, UserRole> welshTab = welshTabBuilder.build();
 
         //Then
         assertThat(summaryTab.getFields()).extracting(TabField::getId).contains("cicCaseFullName");
@@ -94,6 +97,7 @@ public class CaseTypeTabTest {
         assertThat(bundlingTab.getFields()).extracting(TabField::getId).isNotNull();
         assertThat(caseReferralTab.getFields()).extracting(TabField::getId).contains("Referral to Judge");
         assertThat(caseReferralTab.getFields()).extracting(TabField::getId).contains("Referral to Legal Officer");
+        assertThat(welshTab.getFields()).extracting(TabField::getId).contains("cyLanguagePreference");
     }
 
     @Test
@@ -115,6 +119,7 @@ public class CaseTypeTabTest {
         final Tab.TabBuilder<CaseData, UserRole> caseReferralTabBuilder = Tab.TabBuilder.builder(CaseData.class, utils);
         final Tab.TabBuilder<CaseData, UserRole> caseFlagTabBuilder = Tab.TabBuilder.builder(CaseData.class, utils);
         final Tab.TabBuilder<CaseData, UserRole> caseLinkTabBuilder = Tab.TabBuilder.builder(CaseData.class, utils);
+        final Tab.TabBuilder<CaseData, UserRole> welshTabBuilder = Tab.TabBuilder.builder(CaseData.class, utils);
 
         when(configBuilder.tab("summary", "Summary")).thenReturn(summaryTabBuilder);
         when(configBuilder.tab("state", "State")).thenReturn(stateTabBuilder);
@@ -132,6 +137,7 @@ public class CaseTypeTabTest {
         when(configBuilder.tab("caseReferrals", "Case Referrals")).thenReturn(caseReferralTabBuilder);
         when(configBuilder.tab("caseFlags", "Case Flags")).thenReturn(caseFlagTabBuilder);
         when(configBuilder.tab("caseLinks", "Linked cases")).thenReturn(caseLinkTabBuilder);
+        when(configBuilder.tab("welsh", "Welsh")).thenReturn(welshTabBuilder);
 
         //When
         caseTypeTab.configure(configBuilder);

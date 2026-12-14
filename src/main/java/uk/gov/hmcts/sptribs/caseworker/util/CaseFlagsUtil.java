@@ -227,7 +227,7 @@ public final class CaseFlagsUtil {
         @Builder.Default
         private final boolean availableExternally = false;
 
-        private FlagDetail createNewFlag() {
+        public FlagDetail createNewFlag() {
             return FlagDetail
                 .builder()
                 .name(name)
@@ -385,7 +385,7 @@ public final class CaseFlagsUtil {
             return latestByCreatedDateOrLast(relevantFlags);
         }
 
-        private boolean isRelevantFlagType(ListValue<FlagDetail> flag) {
+        public boolean isRelevantFlagType(ListValue<FlagDetail> flag) {
             return flag != null && flag.getValue() != null && flagCode.equals(flag
                                                                                   .getValue()
                                                                                   .getFlagCode());

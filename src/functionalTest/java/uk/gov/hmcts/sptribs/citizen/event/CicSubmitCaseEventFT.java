@@ -35,8 +35,13 @@ public class CicSubmitCaseEventFT extends FunctionalTestSuite {
         "classpath:request/casedata/ccd-callback-casedata-submit-case-missing-case-number.json";
     private static final String REQUEST_MISSING_PARTIES =
         "classpath:request/casedata/ccd-callback-casedata-submit-case-missing-parties.json";
+    private static final String REQUEST_WELSH_ABOUT_TO_SUBMIT =
+        "classpath:request/casedata/ccd-callback-casedata-submit-case-about-to-submit-welsh.json";
 
     private static final String RESPONSE = "classpath:responses/response-caseworker-submit-case-about-to-submit.json";
+    private static final String RESPONSE_WELSH_ABOUT_TO_SUBMIT =
+        "classpath:responses/response-caseworker-submit-case-about-to-submit-welsh.json";
+
 
     private static final String CITIZEN_SUBMIT_CASE_EVENT_ID = "citizen-cic-submit-dss-application";
     private static final String CONFIRMATION_HEADER = "$.confirmation_header";
@@ -142,6 +147,26 @@ public class CicSubmitCaseEventFT extends FunctionalTestSuite {
         assertThat(firstCorrespondenceEntity.getDocumentUrl()).isNotNull();
         assertThat(firstCorrespondenceEntity.getDocumentFilename()).isNotNull();
         assertThat(firstCorrespondenceEntity.getDocumentBinaryUrl()).isNotNull();
+    }
+
+    @Test
+    public void shouldSetCyLanguagePreferenceAndWelshFlagWhenWelshDssLanguageOnAboutToSubmit() throws Exception {
+        final Map<String, String> documentIds = Map.of(
+            "328c674f-59c3-418a-b76b-78f2cc52d21a", UUID.randomUUID().toString(),
+            "328c674f-59c3-418a-b76b-78f2cc52d21b", UUID.randomUUID().toString(),
+            "328c674f-59c3-418a-b76b-78f2cc52d21c", UUID.randomUUID().toString()
+        );
+
+        final Map<String, Object> caseData = caseDataFromString(
+            replaceDocumentIds(resourceAsString(REQUEST_WELSH_ABOUT_TO_SUBMIT), documentIds));
+
+        final Response response = triggerCallback(caseData, CITIZEN_SUBMIT_CASE_EVENT_ID, ABOUT_TO_SUBMIT_URL, false);
+
+        assertThat(response.getStatusCode()).isEqualTo(OK.value());
+        assertThatJson(response.asString())
+            .when(IGNORING_EXTRA_FIELDS)
+            .when(IGNORING_ARRAY_ORDER)
+            .isEqualTo(json(replaceDocumentIds(expectedResponse(RESPONSE_WELSH_ABOUT_TO_SUBMIT), documentIds)));
     }
 
     @Disabled("Skipped to unblock WA - New case needs to be created before updating supplementary data")
