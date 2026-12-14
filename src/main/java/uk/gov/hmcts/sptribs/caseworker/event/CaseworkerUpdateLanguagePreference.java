@@ -7,12 +7,17 @@ import uk.gov.hmcts.ccd.sdk.api.CaseDetails;
 import uk.gov.hmcts.ccd.sdk.api.ConfigBuilder;
 import uk.gov.hmcts.ccd.sdk.api.EventMetadata;
 import uk.gov.hmcts.ccd.sdk.api.callback.AboutToStartOrSubmitResponse;
+import uk.gov.hmcts.ccd.sdk.type.FlagDetail;
+import uk.gov.hmcts.ccd.sdk.type.ListValue;
 import uk.gov.hmcts.ccd.sdk.type.YesOrNo;
 import uk.gov.hmcts.reform.ccd.client.model.SubmittedCallbackResponse;
+import uk.gov.hmcts.sptribs.caseworker.util.CaseFlagsUtil;
 import uk.gov.hmcts.sptribs.ciccase.model.CaseData;
 import uk.gov.hmcts.sptribs.ciccase.model.State;
 import uk.gov.hmcts.sptribs.ciccase.model.UserRole;
 import uk.gov.hmcts.sptribs.common.ccd.PageBuilder;
+
+import java.time.LocalDateTime;
 
 import static uk.gov.hmcts.sptribs.caseworker.util.EventConstants.CASEWORKER_UPDATE_LANGUAGE_PREFERENCE;
 import static uk.gov.hmcts.sptribs.ciccase.model.UserRole.ST_CIC_CASEWORKER;
@@ -54,14 +59,26 @@ public class CaseworkerUpdateLanguagePreference implements CCDConfig<CaseData, S
 
     public AboutToStartOrSubmitResponse<CaseData, State> aboutToSubmit(CaseDetails<CaseData, State> details,
                                                                        CaseDetails<CaseData, State> beforeDetails) {
+        CaseData caseData = details.getData();
 
         String updatedPreferenceSummary = "";
-        if (details.getData().getCyLanguagePreference() == YesOrNo.YES) {
+        if (caseData.getCyLanguagePreference() == YesOrNo.YES) {
             updatedPreferenceSummary = "Welsh and English language preference selected";
-        } else if (details.getData().getCyLanguagePreference() == YesOrNo.NO) {
+        } else if (caseData.getCyLanguagePreference() == YesOrNo.NO) {
             updatedPreferenceSummary = "English language preference selected";
         } else {
             updatedPreferenceSummary = LANGUAGE_PREFERENCE_ERROR;
+        }
+
+        final ListValue<FlagDetail> existingWelshFlag =
+            CaseFlagsUtil.WELSH_FLAG_MANAGER.mergeFlagsPreserveOriginalId(caseData, beforeDetails.getData());
+        if (caseData.getCyLanguagePreference() == YesOrNo.YES) {
+            CaseFlagsUtil.WELSH_FLAG_MANAGER.applyCaseFlag(caseData, existingWelshFlag);
+        } else if (caseData.getCyLanguagePreference() == YesOrNo.NO) {
+            if (existingWelshFlag != null && existingWelshFlag.getValue() != null) {
+                existingWelshFlag.getValue().setStatus("Inactive");
+                existingWelshFlag.getValue().setDateTimeModified(LocalDateTime.now());
+            }
         }
 
         return AboutToStartOrSubmitResponse.<CaseData, State>builder()
@@ -72,11 +89,11 @@ public class CaseworkerUpdateLanguagePreference implements CCDConfig<CaseData, S
 
     public SubmittedCallbackResponse submitted(CaseDetails<CaseData, State> details,
                                                CaseDetails<CaseData, State> beforeDetails) {
-
+        CaseData caseData = details.getData();
         String updatedPreference = "";
-        if (details.getData().getCyLanguagePreference() == YesOrNo.YES) {
+        if (caseData.getCyLanguagePreference() == YesOrNo.YES) {
             updatedPreference = "Welsh and English";
-        } else if (details.getData().getCyLanguagePreference() == YesOrNo.NO) {
+        } else if (caseData.getCyLanguagePreference() == YesOrNo.NO) {
             updatedPreference = "English";
         } else {
             return SubmittedCallbackResponse.builder()

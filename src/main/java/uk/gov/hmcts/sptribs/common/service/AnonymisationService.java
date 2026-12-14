@@ -61,7 +61,8 @@ public class AnonymisationService {
             caseData.setCicCase(cicCase);
         }
 
-        ListValue<FlagDetail> effectiveAnonymityFlag = CaseFlagsUtil.mergeAnonymityFlagsPreserveOriginalId(caseData, beforeData);
+        ListValue<FlagDetail> effectiveAnonymityFlag =
+            CaseFlagsUtil.ANONYMITY_FLAG_MANAGER.mergeFlagsPreserveOriginalId(caseData, beforeData);
         boolean hasActiveAnonymityFlag = CaseFlagsUtil.isActiveFlag(effectiveAnonymityFlag);
         cicCase.setAnonymiseYesOrNo(hasActiveAnonymityFlag ? YesOrNo.YES : YesOrNo.NO);
         applyAnonymitySelection(cicCase, errors, true);

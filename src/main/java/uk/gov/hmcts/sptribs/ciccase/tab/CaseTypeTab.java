@@ -91,6 +91,7 @@ public class CaseTypeTab implements CCDConfig<CaseData, State, UserRole> {
         buildCaseFlagTab(configBuilder);
         buildCaseReferralTab(configBuilder);
         buildCaseLinkTab(configBuilder);
+        buildWelshTab(configBuilder);
     }
 
     private void buildCaseFlagTab(ConfigBuilder<CaseData, State, UserRole> configBuilder) {
@@ -356,5 +357,11 @@ public class CaseTypeTab implements CCDConfig<CaseData, State, UserRole> {
             .field("referToLegalOfficerReasonForReferral")
             .field("referToLegalOfficerAdditionalInformation")
             .field("referToLegalOfficerReferralDate");
+    }
+
+    private void buildWelshTab(ConfigBuilder<CaseData, State, UserRole> configBuilder) {
+        configBuilder.tab("welsh", "Welsh")
+            .forRoles(CASEWORKER)
+            .field("cyLanguagePreference", "cyLanguagePreference=\"Yes\"");
     }
 }
