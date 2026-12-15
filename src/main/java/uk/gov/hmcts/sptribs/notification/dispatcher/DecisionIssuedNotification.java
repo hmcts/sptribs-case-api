@@ -62,6 +62,13 @@ public class DecisionIssuedNotification implements PartiesNotification {
 
     @Override
     public void sendToSubject(final CaseData caseData, final String caseNumber) {
+        sendToSubject(caseData, caseNumber, null);
+    }
+
+    @Override
+    public String sendToSubject(final CaseData caseData,
+                                final String caseNumber,
+                                final Map<String, String> contextDocuments) {
         final Map<String, Object> templateVars = notificationHelper.getSubjectCommonVars(caseNumber, caseData);
 
         final NotificationResponse notificationResponse;
@@ -78,10 +85,19 @@ public class DecisionIssuedNotification implements PartiesNotification {
         }
 
         cicCase.setSubjectNotifyList(notificationResponse);
+
+        return PartiesNotification.correspondenceIdOf(notificationResponse);
     }
 
     @Override
     public void sendToRepresentative(final CaseData caseData, final String caseNumber) {
+        sendToRepresentative(caseData, caseNumber, null);
+    }
+
+    @Override
+    public String sendToRepresentative(final CaseData caseData,
+                                       final String caseNumber,
+                                       final Map<String, String> contextDocuments) {
         final CicCase cicCase = caseData.getCicCase();
         final NotificationResponse notificationResponse;
         final Map<String, Object> templateVars = notificationHelper.getRepresentativeCommonVars(caseNumber, caseData);
@@ -96,20 +112,38 @@ public class DecisionIssuedNotification implements PartiesNotification {
         }
 
         cicCase.setRepNotificationResponse(notificationResponse);
+
+        return PartiesNotification.correspondenceIdOf(notificationResponse);
     }
 
     @Override
     public void sendToRespondent(final CaseData caseData, final String caseNumber) {
+        sendToRespondent(caseData, caseNumber, null);
+    }
+
+    @Override
+    public String sendToRespondent(final CaseData caseData,
+                                   final String caseNumber,
+                                   final Map<String, String> contextDocuments) {
         final CicCase cicCase = caseData.getCicCase();
         final Map<String, Object> templateVars = notificationHelper.getRespondentCommonVars(caseNumber, caseData);
 
         final NotificationResponse notificationResponse = sendEmailNotificationWithAttachment(cicCase.getRespondentEmail(),
             caseData, templateVars, DECISION_ISSUED_EMAIL, caseNumber, Party.RESPONDENT);
         cicCase.setAppNotificationResponse(notificationResponse);
+
+        return PartiesNotification.correspondenceIdOf(notificationResponse);
     }
 
     @Override
     public void sendToApplicant(final CaseData caseData, final String caseNumber) {
+        sendToApplicant(caseData, caseNumber, null);
+    }
+
+    @Override
+    public String sendToApplicant(final CaseData caseData,
+                                  final String caseNumber,
+                                  final Map<String, String> contextDocuments) {
         final CicCase cicCase = caseData.getCicCase();
         final Map<String, Object> templateVars = notificationHelper.getApplicantCommonVars(caseNumber, caseData);
 
@@ -126,6 +160,8 @@ public class DecisionIssuedNotification implements PartiesNotification {
         }
 
         cicCase.setSubjectNotifyList(notificationResponse);
+
+        return PartiesNotification.correspondenceIdOf(notificationResponse);
     }
 
     private NotificationResponse sendEmailNotificationWithAttachment(final String destinationAddress,
@@ -152,7 +188,8 @@ public class DecisionIssuedNotification implements PartiesNotification {
         return notificationService.sendLetter(letterRequest, caseReferenceNumber);
     }
 
-    private Map<String, String> getUploadedDocuments(CaseData caseData) {
+    @Override
+    public Map<String, String> getUploadedDocuments(final CaseData caseData) {
         final CaseIssueDecision caseIssueDecision = caseData.getCaseIssueDecision();
         final Map<String, String> uploadedDocuments = new HashMap<>();
 

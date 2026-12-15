@@ -16,6 +16,7 @@ import java.util.Map;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doThrow;
@@ -211,6 +212,47 @@ class NotificationDispatcherTest {
         assertThat(context.getErrors()).isEmpty();
     }
 
+
+    @Test
+    void shouldNotCollectOrLinkCorrespondenceWhenNotificationReturnsNoCorrespondenceId() {
+        Map<String, String> documents = Map.of("doc1", "url1");
+        NotificationContext context = buildContext(Set.of(SUBJECT), documents);
+
+        notificationDispatcher.sendToCorrespondenceParties(context);
+
+        verify(notification).sendToSubject(caseData, CASE_REFERENCE, documents);
+        assertThat(context.getCorrespondenceIDs()).isEmpty();
+        assertThat(context.getSent()).containsExactly(SUBJECT.getLabel());
+        verifyNoInteractions(contactPartiesService);
+    }
+
+    @Test
+    void shouldOnlyLinkCorrespondenceIdsReturnedByNotifications() {
+        Map<String, String> documents = Map.of("doc1", "url1");
+        NotificationContext context = buildContext(Set.of(SUBJECT, RESPONDENT), documents);
+
+        when(notification.sendToRespondent(caseData, CASE_REFERENCE, documents)).thenReturn("TEST_ID");
+
+        notificationDispatcher.sendToCorrespondenceParties(context);
+
+        assertThat(context.getCorrespondenceIDs()).containsExactly("TEST_ID");
+        verify(contactPartiesService).linkCorrespondenceIdsToDocuments(caseData, documents, context.getCorrespondenceIDs());
+    }
+
+    @Test
+    void shouldStillReportPartiesAsSentWhenLinkingCorrespondenceToDocumentsFails() {
+        Map<String, String> documents = Map.of("doc1", "url1");
+        NotificationContext context = buildContext(Set.of(SUBJECT), documents);
+
+        when(notification.sendToSubject(caseData, CASE_REFERENCE, documents)).thenReturn("TEST_ID");
+        doThrow(new RuntimeException("link failed"))
+            .when(contactPartiesService).linkCorrespondenceIdsToDocuments(any(), any(), any());
+
+        assertThatCode(() -> notificationDispatcher.sendToCorrespondenceParties(context)).doesNotThrowAnyException();
+
+        assertThat(context.getSent()).containsExactly(SUBJECT.getLabel());
+        assertThat(context.getErrors()).isEmpty();
+    }
 
     private NotificationContext buildContext(Set<NotificationParties> parties, Map<String, String> documents) {
         return NotificationContext.builder()

@@ -17,6 +17,7 @@ import uk.gov.hmcts.sptribs.caseworker.model.NoticeOption;
 import uk.gov.hmcts.sptribs.ciccase.model.CaseData;
 import uk.gov.hmcts.sptribs.ciccase.model.CicCase;
 import uk.gov.hmcts.sptribs.ciccase.model.ContactPreferenceType;
+import uk.gov.hmcts.sptribs.ciccase.model.NotificationResponse;
 import uk.gov.hmcts.sptribs.document.model.CaseworkerCICDocument;
 import uk.gov.hmcts.sptribs.document.model.OrderDecisionUploadCICDocument;
 import uk.gov.hmcts.sptribs.notification.NotificationHelper;
@@ -33,12 +34,14 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static uk.gov.hmcts.sptribs.common.CommonConstants.DASHBOARD_KEY;
+import static uk.gov.hmcts.sptribs.common.CommonConstants.DECISION_NOTICE;
 import static uk.gov.hmcts.sptribs.testutil.TestConstants.TEST_CASE_ID;
 
 @ExtendWith(MockitoExtension.class)
@@ -468,5 +471,45 @@ public class DecisionIssuedNotificationTest {
             .build();
 
         return CaseData.builder().cicCase(cicCase).build();
+    }
+
+    @Test
+    void shouldReturnCorrespondenceIdOfEmailSentToSubject() {
+        //Given
+        final CaseData data = getMockCaseData();
+        data.getCicCase().setContactPreferenceType(ContactPreferenceType.EMAIL);
+        data.getCicCase().setEmail("testSubject@outlook.com");
+
+        when(notificationHelper.buildEmailNotificationRequest(any(), anyBoolean(), anyMap(), anyMap(), any(TemplateName.class)))
+            .thenReturn(NotificationRequest.builder().build());
+        when(notificationHelper.getSubjectCommonVars(any(), any(CaseData.class))).thenReturn(new HashMap<>());
+        when(notificationService.sendEmail(any(NotificationRequest.class), anyList(), eq(TEST_CASE_ID.toString()), eq(Party.SUBJECT)))
+            .thenReturn(NotificationResponse.builder().id("correspondence-id").build());
+
+        //When
+        final String correspondenceId = decisionIssuedNotification.sendToSubject(data, TEST_CASE_ID.toString(), Map.of());
+
+        //Then
+        assertThat(correspondenceId).isEqualTo("correspondence-id");
+    }
+
+    @Test
+    void shouldExposeUploadedDecisionNoticeForLinkingToCorrespondence() {
+        //Given
+        final CaseData data = getMockCaseData();
+        final UUID uuid = UUID.randomUUID();
+        final OrderDecisionUploadCICDocument document = OrderDecisionUploadCICDocument.builder()
+            .documentLink(Document.builder().binaryUrl("http://url/" + uuid).url("http://url/" + uuid).build())
+            .documentEmailContent("content")
+            .build();
+        data.setCaseIssueDecision(CaseIssueDecision.builder()
+            .decisionDocument(document)
+            .decisionNotice(NoticeOption.UPLOAD_FROM_COMPUTER).build());
+
+        //When
+        final Map<String, String> documents = decisionIssuedNotification.getUploadedDocuments(data);
+
+        //Then
+        assertThat(documents).containsEntry(DECISION_NOTICE + 1, uuid.toString());
     }
 }

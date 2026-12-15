@@ -35,9 +35,21 @@ public class NotificationDispatcher {
                 notificationContext.getErrors().add(party.getLabel());
             }
         });
-        if (!notificationContext.getCorrespondenceIDs().isEmpty()) {
+        linkCorrespondenceToDocuments(notificationContext);
+    }
+
+    private void linkCorrespondenceToDocuments(NotificationContext notificationContext) {
+        if (notificationContext.getCorrespondenceIDs().isEmpty()) {
+            return;
+        }
+
+        try {
             contactPartiesService.linkCorrespondenceIdsToDocuments(notificationContext.getCaseData(),
                 notificationContext.getUploadedDocuments(), notificationContext.getCorrespondenceIDs());
+        } catch (Exception e) {
+            // The notifications have already been sent, so a linking failure must not be reported as a send failure.
+            log.error("Notifications were sent by {} but correspondence could not be linked to documents.",
+                notificationContext.getNotification().getClass().getName(), e);
         }
     }
 
@@ -50,9 +62,19 @@ public class NotificationDispatcher {
             NotificationParties.TRIBUNAL, this::sendToTribunal
         ));
 
+    /**
+     * Notifications only return a correspondence id when they actually recorded correspondence carrying documents, so
+     * a null id means there is nothing to link for that party.
+     */
+    private void addCorrespondenceId(NotificationContext context, String correspondenceId) {
+        if (correspondenceId != null) {
+            context.getCorrespondenceIDs().add(correspondenceId);
+        }
+    }
+
     private void sendToSubject(NotificationContext context) {
         if (context.getUploadedDocuments() != null) {
-            context.getCorrespondenceIDs().add(context.getNotification().sendToSubject(
+            addCorrespondenceId(context, context.getNotification().sendToSubject(
                 context.getCaseData(),
                 context.getCaseReference(),
                 context.getUploadedDocuments()
@@ -67,7 +89,7 @@ public class NotificationDispatcher {
 
     private void sendToRespondent(NotificationContext context) {
         if (context.getUploadedDocuments() != null) {
-            context.getCorrespondenceIDs().add(context.getNotification().sendToRespondent(
+            addCorrespondenceId(context, context.getNotification().sendToRespondent(
                 context.getCaseData(),
                 context.getCaseReference(),
                 context.getUploadedDocuments()
@@ -82,7 +104,7 @@ public class NotificationDispatcher {
 
     private void sendToApplicant(NotificationContext context) {
         if (context.getUploadedDocuments() != null) {
-            context.getCorrespondenceIDs().add(context.getNotification().sendToApplicant(
+            addCorrespondenceId(context, context.getNotification().sendToApplicant(
                 context.getCaseData(),
                 context.getCaseReference(),
                 context.getUploadedDocuments()
@@ -97,7 +119,7 @@ public class NotificationDispatcher {
 
     private void sendToRepresentative(NotificationContext context) {
         if (context.getUploadedDocuments() != null) {
-            context.getCorrespondenceIDs().add(context.getNotification().sendToRepresentative(
+            addCorrespondenceId(context, context.getNotification().sendToRepresentative(
                 context.getCaseData(),
                 context.getCaseReference(),
                 context.getUploadedDocuments()

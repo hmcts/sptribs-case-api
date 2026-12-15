@@ -58,6 +58,13 @@ public class NewOrderIssuedNotification implements PartiesNotification {
 
     @Override
     public void sendToSubject(final CaseData caseData, final String caseNumber) {
+        sendToSubject(caseData, caseNumber, null);
+    }
+
+    @Override
+    public String sendToSubject(final CaseData caseData,
+                                final String caseNumber,
+                                final Map<String, String> contextDocuments) {
         final CicCase cicCase = caseData.getCicCase();
         final Map<String, Object> templateVars = notificationHelper.getSubjectCommonVars(caseNumber, caseData);
 
@@ -71,10 +78,19 @@ public class NewOrderIssuedNotification implements PartiesNotification {
             notificationResponse = sendLetterNotification(templateVars, caseNumber);
         }
         cicCase.setSubjectNotifyList(notificationResponse);
+
+        return PartiesNotification.correspondenceIdOf(notificationResponse);
     }
 
     @Override
     public void sendToRepresentative(final CaseData caseData, final String caseNumber) {
+        sendToRepresentative(caseData, caseNumber, null);
+    }
+
+    @Override
+    public String sendToRepresentative(final CaseData caseData,
+                                       final String caseNumber,
+                                       final Map<String, String> contextDocuments) {
         final CicCase cicCase = caseData.getCicCase();
         final Map<String, Object> templateVars = notificationHelper.getRepresentativeCommonVars(caseNumber, caseData);
 
@@ -89,20 +105,38 @@ public class NewOrderIssuedNotification implements PartiesNotification {
         }
 
         cicCase.setRepNotificationResponse(notificationResponse);
+
+        return PartiesNotification.correspondenceIdOf(notificationResponse);
     }
 
     @Override
     public void sendToRespondent(final CaseData caseData, final String caseNumber) {
+        sendToRespondent(caseData, caseNumber, null);
+    }
+
+    @Override
+    public String sendToRespondent(final CaseData caseData,
+                                   final String caseNumber,
+                                   final Map<String, String> contextDocuments) {
         final CicCase cicCase = caseData.getCicCase();
 
         final Map<String, Object> respondentTemplateVars = notificationHelper.getRespondentCommonVars(caseNumber, caseData);
         final NotificationResponse notificationResponse = sendEmailNotificationWithAttachment(cicCase.getRespondentEmail(),
             caseData, respondentTemplateVars, NEW_ORDER_ISSUED_EMAIL, caseNumber, Party.RESPONDENT);
         cicCase.setResNotificationResponse(notificationResponse);
+
+        return PartiesNotification.correspondenceIdOf(notificationResponse);
     }
 
     @Override
     public void sendToApplicant(final CaseData caseData, final String caseNumber) {
+        sendToApplicant(caseData, caseNumber, null);
+    }
+
+    @Override
+    public String sendToApplicant(final CaseData caseData,
+                                  final String caseNumber,
+                                  final Map<String, String> contextDocuments) {
         final CicCase cicCase = caseData.getCicCase();
         final Map<String, Object> templateVars = notificationHelper.getApplicantCommonVars(caseNumber, caseData);
 
@@ -118,6 +152,8 @@ public class NewOrderIssuedNotification implements PartiesNotification {
         }
 
         cicCase.setAppNotificationResponse(notificationResponse);
+
+        return PartiesNotification.correspondenceIdOf(notificationResponse);
     }
 
     private NotificationResponse sendEmailNotificationWithAttachment(final String destinationAddress,
@@ -141,6 +177,11 @@ public class NewOrderIssuedNotification implements PartiesNotification {
             templateVarsLetter,
             TemplateName.NEW_ORDER_ISSUED_POST);
         return notificationService.sendLetter(letterRequest, caseReferenceNumber);
+    }
+
+    @Override
+    public Map<String, String> getUploadedDocuments(final CaseData caseData) {
+        return getUploadedDocumentIds(caseData);
     }
 
     private Map<String, String> getUploadedDocumentIds(CaseData caseData) {

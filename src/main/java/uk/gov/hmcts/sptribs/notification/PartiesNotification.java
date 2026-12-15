@@ -3,6 +3,7 @@ package uk.gov.hmcts.sptribs.notification;
 import uk.gov.hmcts.sptribs.ciccase.model.CaseData;
 import uk.gov.hmcts.sptribs.ciccase.model.DssCaseData;
 import uk.gov.hmcts.sptribs.ciccase.model.NotificationParties;
+import uk.gov.hmcts.sptribs.ciccase.model.NotificationResponse;
 import uk.gov.hmcts.sptribs.notification.model.NotificationContext;
 
 import java.util.Map;
@@ -73,5 +74,13 @@ public interface PartiesNotification {
         return null;
     }
 
+    default Map<String, String> getUploadedDocuments(final CaseData caseData) {
+        return null;
+    }
+
     Set<NotificationParties> buildCorrespondenceParties(NotificationContext context);
+
+    static String correspondenceIdOf(final NotificationResponse notificationResponse) {
+        return notificationResponse == null ? null : notificationResponse.getId();
+    }
 }

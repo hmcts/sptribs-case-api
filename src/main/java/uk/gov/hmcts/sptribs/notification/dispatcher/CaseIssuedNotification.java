@@ -106,6 +106,17 @@ public class CaseIssuedNotification implements PartiesNotification {
 
     @Override
     public void sendToRespondent(final CaseData caseData, final String caseNumber) {
+        sendToRespondent(caseData, caseNumber, null);
+    }
+
+    /**
+     * Only the respondent receives the case documents, so this is the only party whose correspondence id is returned
+     * for linking to those documents.
+     */
+    @Override
+    public String sendToRespondent(final CaseData caseData,
+                                   final String caseNumber,
+                                   final Map<String, String> contextDocuments) {
         final CicCase cicCase = caseData.getCicCase();
         final Map<String, Object> templateVarsRespondent = notificationHelper.getRespondentCommonVars(caseNumber, caseData);
         templateVarsRespondent.put(CommonConstants.CIC_CASE_RESPONDENT_NAME, caseData.getCicCase().getRespondentName());
@@ -119,7 +130,7 @@ public class CaseIssuedNotification implements PartiesNotification {
 
         final NotificationResponse notificationResponse;
         if (ObjectUtils.isNotEmpty(caseData.getCaseIssue().getDocumentList())) {
-            final Map<String, String> uploadedDocuments = getUploadedDocuments(caseData);
+            final Map<String, String> uploadedDocuments = buildUploadedDocuments(caseData);
             final List<CaseworkerCICDocument> selectedDocuments = getSelectedDocuments(caseData);
             // Send Email
             notificationResponse = sendEmailNotificationWithAttachment(cicCase.getAlternativeRespondentEmail(),
@@ -134,6 +145,8 @@ public class CaseIssuedNotification implements PartiesNotification {
                 cicCase.getAlternativeRespondentEmail(), TemplateName.CASE_ISSUED_RESPONDENT_EMAIL, caseNumber, Party.RESPONDENT);
             cicCase.setResNotificationResponse(notificationResponse);
         }
+
+        return PartiesNotification.correspondenceIdOf(notificationResponse);
     }
 
     private String buildTimeString(boolean isInTime, LocalDate dueDate) {
@@ -178,7 +191,18 @@ public class CaseIssuedNotification implements PartiesNotification {
         return notificationService.sendLetter(letterRequest, caseReferenceNumber);
     }
 
-    private Map<String, String> getUploadedDocuments(CaseData caseData) {
+    @Override
+    public Map<String, String> getUploadedDocuments(final CaseData caseData) {
+        final CaseIssue caseIssue = caseData.getCaseIssue();
+        if (caseIssue == null
+            || caseIssue.getDocumentList() == null
+            || ObjectUtils.isEmpty(caseIssue.getDocumentList().getValue())) {
+            return null;
+        }
+        return buildUploadedDocuments(caseData);
+    }
+
+    private Map<String, String> buildUploadedDocuments(CaseData caseData) {
         final CaseIssue caseIssue = caseData.getCaseIssue();
         return notificationHelper.buildDocumentList(caseIssue.getDocumentList(), DOC_ATTACH_LIMIT);
     }

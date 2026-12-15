@@ -8,6 +8,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import uk.gov.hmcts.ccd.sdk.api.CaseDetails;
 import uk.gov.hmcts.ccd.sdk.type.AddressGlobalUK;
 import uk.gov.hmcts.ccd.sdk.type.Document;
+import uk.gov.hmcts.ccd.sdk.type.DynamicListElement;
 import uk.gov.hmcts.ccd.sdk.type.DynamicMultiSelectList;
 import uk.gov.hmcts.ccd.sdk.type.ListValue;
 import uk.gov.hmcts.ccd.sdk.type.YesOrNo;
@@ -16,6 +17,7 @@ import uk.gov.hmcts.sptribs.caseworker.util.DocumentListUtil;
 import uk.gov.hmcts.sptribs.ciccase.model.CaseData;
 import uk.gov.hmcts.sptribs.ciccase.model.CicCase;
 import uk.gov.hmcts.sptribs.ciccase.model.ContactPreferenceType;
+import uk.gov.hmcts.sptribs.ciccase.model.NotificationResponse;
 import uk.gov.hmcts.sptribs.ciccase.model.State;
 import uk.gov.hmcts.sptribs.common.CommonConstants;
 import uk.gov.hmcts.sptribs.document.model.CaseworkerCICDocument;
@@ -31,7 +33,9 @@ import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyMap;
@@ -381,5 +385,71 @@ public class CaseIssuedNotificationTest {
             "DocumentAvailable3", "no",
             "DocumentAvailable4", "no",
             "DocumentAvailable5", "no");
+    }
+
+    @Test
+    void shouldReturnCorrespondenceIdOfEmailSentToRespondent() {
+        //Given
+        final CaseData data = getMockCaseData();
+        data.getCicCase().setRespondentEmail("testRespondentEmail@outlook.com");
+        data.getCicCase().setRespondentBundleDueDate(TODAY);
+        data.getCicCase().setIsCaseInTime(YesOrNo.YES);
+
+        when(notificationHelper.buildEmailNotificationRequest(any(), anyMap(), any(TemplateName.class)))
+            .thenReturn(NotificationRequest.builder().build());
+        when(notificationService.sendEmail(any(NotificationRequest.class), eq(TEST_CASE_ID.toString()), eq(Party.RESPONDENT)))
+            .thenReturn(NotificationResponse.builder().id("correspondence-id").build());
+
+        //When
+        final String correspondenceId = caseIssuedNotification.sendToRespondent(data, TEST_CASE_ID.toString(), Map.of());
+
+        //Then
+        assertThat(correspondenceId).isEqualTo("correspondence-id");
+    }
+
+    @Test
+    void shouldNotReturnCorrespondenceIdForPartiesWhoReceiveNoDocuments() {
+        //Given
+        final CaseData data = getMockCaseData();
+        data.getCicCase().setContactPreferenceType(ContactPreferenceType.EMAIL);
+        data.getCicCase().setEmail("TestSubject@outlook.com");
+
+        when(notificationHelper.buildEmailNotificationRequest(any(), anyMap(), any(TemplateName.class)))
+            .thenReturn(NotificationRequest.builder().build());
+
+        //When
+        final String correspondenceId = caseIssuedNotification.sendToSubject(data, TEST_CASE_ID.toString(), Map.of());
+
+        //Then
+        assertThat(correspondenceId).isNull();
+    }
+
+    @Test
+    void shouldHaveNoDocumentsToLinkWhenNoCaseIssueDocumentsSelected() {
+        //Given
+        final CaseData data = getMockCaseData();
+        data.setCaseIssue(CaseIssue.builder()
+            .documentList(DynamicMultiSelectList.builder().value(List.of()).listItems(List.of()).build())
+            .build());
+
+        //Then
+        assertThat(caseIssuedNotification.getUploadedDocuments(data)).isNull();
+    }
+
+    @Test
+    void shouldExposeSelectedCaseIssueDocumentsForLinkingToCorrespondence() {
+        //Given
+        final CaseData data = getMockCaseData();
+        final DynamicListElement selected = DynamicListElement.builder().label("selected").code(UUID.randomUUID()).build();
+        final DynamicMultiSelectList documentList = DynamicMultiSelectList.builder()
+            .value(List.of(selected))
+            .listItems(List.of(selected))
+            .build();
+        data.setCaseIssue(CaseIssue.builder().documentList(documentList).build());
+
+        when(notificationHelper.buildDocumentList(documentList, 5)).thenReturn(getDocumentUploadMap());
+
+        //Then
+        assertThat(caseIssuedNotification.getUploadedDocuments(data)).isEqualTo(getDocumentUploadMap());
     }
 }
