@@ -130,4 +130,5 @@ public class CamundaTaskConstants {
     public static final String PROCESS_CATEGORY_HEARING_BUNDLE = "HearingBundle";
     public static final String PROCESS_CATEGORY_ISSUE_CASE = "IssueCase";
     public static final String PROCESS_CATEGORY_HEARING_COMPLETION = "HearingCompletion";
+    public static final String PROCESS_CATEGORY_HEARING_POSTPONEMENT = "HearingPostponement";
 }
