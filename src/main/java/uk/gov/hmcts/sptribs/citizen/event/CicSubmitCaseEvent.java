@@ -14,8 +14,10 @@ import uk.gov.hmcts.ccd.sdk.api.callback.AboutToStartOrSubmitResponse;
 import uk.gov.hmcts.ccd.sdk.type.Document;
 import uk.gov.hmcts.ccd.sdk.type.Flags;
 import uk.gov.hmcts.ccd.sdk.type.ListValue;
+import uk.gov.hmcts.ccd.sdk.type.YesOrNo;
 import uk.gov.hmcts.reform.ccd.client.model.SubmittedCallbackResponse;
 import uk.gov.hmcts.sptribs.caseworker.model.YesNo;
+import uk.gov.hmcts.sptribs.caseworker.util.CaseFlagsUtil;
 import uk.gov.hmcts.sptribs.caseworker.util.DocumentManagementUtil;
 import uk.gov.hmcts.sptribs.caseworker.util.MessageUtil;
 import uk.gov.hmcts.sptribs.ciccase.CicCaseFieldsUtil;
@@ -23,6 +25,7 @@ import uk.gov.hmcts.sptribs.ciccase.model.CaseData;
 import uk.gov.hmcts.sptribs.ciccase.model.ContactPreferenceType;
 import uk.gov.hmcts.sptribs.ciccase.model.DssCaseData;
 import uk.gov.hmcts.sptribs.ciccase.model.DssMessage;
+import uk.gov.hmcts.sptribs.ciccase.model.LanguagePreference;
 import uk.gov.hmcts.sptribs.ciccase.model.NotificationParties;
 import uk.gov.hmcts.sptribs.ciccase.model.PartiesCIC;
 import uk.gov.hmcts.sptribs.ciccase.model.RepresentativeCIC;
@@ -186,6 +189,7 @@ public class CicSubmitCaseEvent implements CCDConfig<CaseData, State, UserRole> 
     private CaseData getCaseData(final CaseData caseData, final DssCaseData dssCaseData, List<String> errors) {
         populateCoreCaseData(caseData, dssCaseData);
         populateRepresentativeData(caseData, dssCaseData);
+        populateLanguageData(caseData, dssCaseData);
         addAdditionalInformationMessageIfPresent(caseData, dssCaseData);
 
         List<CaseworkerCICDocument> docList = collectApplicantDocuments(dssCaseData);
@@ -244,6 +248,15 @@ public class CicSubmitCaseEvent implements CCDConfig<CaseData, State, UserRole> 
             .partyName(dssCaseData.getRepresentativeFullName())
             .roleOnCase("Representative")
             .build());
+    }
+
+    private void populateLanguageData(CaseData caseData, DssCaseData dssCaseData) {
+        if (dssCaseData.getLanguagePreference() == LanguagePreference.WELSH) {
+            caseData.setCyLanguagePreference(YesOrNo.YES);
+            CaseFlagsUtil.WELSH_FLAG_MANAGER.applyCaseFlag(caseData, null);
+        } else {
+            caseData.setCyLanguagePreference(YesOrNo.NO);
+        }
     }
 
     private void addAdditionalInformationMessageIfPresent(CaseData caseData, DssCaseData dssCaseData) {

@@ -28,7 +28,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static java.lang.String.format;
-import static uk.gov.hmcts.sptribs.caseworker.util.CaseFlagsUtil.applyAnonymityCaseFlag;
 import static uk.gov.hmcts.sptribs.caseworker.util.EventConstants.CASEWORKER_UPDATE_ANONYMITY;
 import static uk.gov.hmcts.sptribs.ciccase.model.UserRole.ST_CIC_CASEWORKER;
 import static uk.gov.hmcts.sptribs.ciccase.model.UserRole.ST_CIC_HEARING_CENTRE_ADMIN;
@@ -78,7 +77,7 @@ public class CaseworkerUpdateAnonymity implements CCDConfig<CaseData, State, Use
         anonymisationService.applyAnonymitySelection(data.getCicCase(), errors, true);
 
         final ListValue<FlagDetail> mergedAnonymityFlag =
-            CaseFlagsUtil.mergeAnonymityFlagsPreserveOriginalId(data, beforeData);
+            CaseFlagsUtil.ANONYMITY_FLAG_MANAGER.mergeFlagsPreserveOriginalId(data, beforeData);
 
         updateAnonymityCaseFlag(data, mergedAnonymityFlag);
 
@@ -110,7 +109,7 @@ public class CaseworkerUpdateAnonymity implements CCDConfig<CaseData, State, Use
 
     private void updateAnonymityCaseFlag(CaseData data, ListValue<FlagDetail> existingAnonymityFlag) {
         if (YesOrNo.YES.equals(data.getCicCase().getAnonymiseYesOrNo())) {
-            applyAnonymityCaseFlag(data, existingAnonymityFlag);
+            CaseFlagsUtil.ANONYMITY_FLAG_MANAGER.applyCaseFlag(data, existingAnonymityFlag);
         } else {
             if (existingAnonymityFlag != null && existingAnonymityFlag.getValue() != null) {
                 existingAnonymityFlag.getValue().setStatus("Inactive");

@@ -1,5 +1,15 @@
 {
   "data": {
-    "cyLanguagePreference": "Yes"
+    "cyLanguagePreference": "Yes",
+    "caseFlags": {
+      "details": [
+        {
+          "value": {
+            "flagCode": "CF0014",
+            "status": "Active"
+          }
+        }
+      ]
+    }
   }
 }

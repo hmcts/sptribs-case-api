@@ -55,7 +55,6 @@ import java.util.List;
 import static java.lang.String.format;
 import static uk.gov.hmcts.sptribs.caseworker.model.OrderIssuingType.CREATE_AND_SEND_NEW_ORDER;
 import static uk.gov.hmcts.sptribs.caseworker.model.OrderIssuingType.UPLOAD_A_NEW_ORDER_FROM_YOUR_COMPUTER;
-import static uk.gov.hmcts.sptribs.caseworker.util.CaseFlagsUtil.applyAnonymityCaseFlag;
 import static uk.gov.hmcts.sptribs.caseworker.util.EventConstants.CASEWORKER_CREATE_AND_SEND_ORDER;
 import static uk.gov.hmcts.sptribs.caseworker.util.EventUtil.getRecipients;
 import static uk.gov.hmcts.sptribs.caseworker.util.MessageUtil.handleDocumentException;
@@ -159,7 +158,7 @@ public class CaseworkerCreateAndSendOrder implements CCDConfig<CaseData, State, 
         final CicCase cicCase = caseData.getCicCase();
         final CaseData beforeData = beforeDetails == null ? null : beforeDetails.getData();
         final ListValue<FlagDetail> mergedAnonymityFlag =
-            CaseFlagsUtil.mergeAnonymityFlagsPreserveOriginalId(caseData, beforeData);
+            CaseFlagsUtil.ANONYMITY_FLAG_MANAGER.mergeFlagsPreserveOriginalId(caseData, beforeData);
 
         List<String> errors = new ArrayList<>();
 
@@ -168,7 +167,7 @@ public class CaseworkerCreateAndSendOrder implements CCDConfig<CaseData, State, 
         updateCicCaseOrderList(caseData, order);
 
         if (shouldApplyAnonymityFlag(cicCase)) {
-            applyAnonymityCaseFlag(caseData, mergedAnonymityFlag);
+            CaseFlagsUtil.ANONYMITY_FLAG_MANAGER.applyCaseFlag(caseData, mergedAnonymityFlag);
         }
 
         resetOrderJourneyFields(caseData, cicCase);
