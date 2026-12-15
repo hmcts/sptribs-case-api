@@ -113,7 +113,7 @@ class CaseworkerIssueDecisionWithoutHearingTest {
             getEventsFrom(configBuilder).get(CASEWORKER_ISSUE_DECISION_WITHOUT_HEARING);
 
         assertThat(configuredEvent).isNotNull();
-        assertThat(configuredEvent.getName()).isEqualTo("Decision: Issue w/o hearing");
+        assertThat(configuredEvent.getName()).isEqualTo("Decision: Without a hearing");
         assertThat(configuredEvent.getPreState())
             .containsExactlyInAnyOrder(Submitted, CaseManagement, ReadyToList, AwaitingHearing);
         assertThat(configuredEvent.isPublishToCamunda()).isTrue();

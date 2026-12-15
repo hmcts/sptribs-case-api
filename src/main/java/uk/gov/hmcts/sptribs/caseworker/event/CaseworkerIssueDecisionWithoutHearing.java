@@ -99,7 +99,7 @@ public class CaseworkerIssueDecisionWithoutHearing implements CCDConfig<CaseData
             configBuilder
                 .event(CASEWORKER_ISSUE_DECISION_WITHOUT_HEARING)
                 .forStates(Submitted, CaseManagement, ReadyToList, AwaitingHearing)
-                .name("Decision: Issue w/o hearing")
+                .name("Decision: Without a hearing")
                 .description("Decision: Issue decision without a hearing")
                 .showSummary()
                 .aboutToStartCallback(this::aboutToStart)
