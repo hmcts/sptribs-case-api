@@ -612,6 +612,39 @@ class CaseworkerContactPartiesTest {
     }
 
     @Test
+    void shouldDisplayCombinedMessageWhenSomeNotificationsSentAndSomeFail() {
+        final CaseData caseData = caseData();
+        final CicCase cicCase = CicCase.builder()
+            .notifyPartyRepresentative(Set.of(RepresentativeCIC.REPRESENTATIVE))
+            .notifyPartyRespondent(Set.of(RespondentCIC.RESPONDENT))
+            .build();
+        caseData.setCicCase(cicCase);
+
+        final CaseDetails<CaseData, State> updatedCaseDetails = new CaseDetails<>();
+        final CaseDetails<CaseData, State> beforeDetails = new CaseDetails<>();
+        updatedCaseDetails.setData(caseData);
+        updatedCaseDetails.setId(TEST_CASE_ID);
+        updatedCaseDetails.setCreatedDate(LOCAL_DATE_TIME);
+
+        doAnswer(invocation -> {
+            NotificationContext context = invocation.getArgument(0);
+            if (context.getNotification() == contactPartiesNotification) {
+                context.getSent().add("Representative");
+                context.getErrors().add("Respondent");
+            }
+            return null;
+        }).when(notificationDispatcher).sendToCorrespondenceParties(any(NotificationContext.class));
+
+        SubmittedCallbackResponse response =
+            caseWorkerContactParties.submitted(updatedCaseDetails, beforeDetails);
+
+        assertThat(response.getConfirmationHeader())
+            .contains("Message sent.")
+            .contains("## A notification could not be sent to: Respondent")
+            .contains("## Please resend the notification.");
+    }
+
+    @Test
     void shouldSuccessfullyMoveToNextPageWithOutError() {
         //Given
         final CaseData caseData = caseData();
