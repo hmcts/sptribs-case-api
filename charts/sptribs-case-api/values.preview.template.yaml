@@ -157,7 +157,7 @@ ccd:
         ORM_ENV: pr
         ROLE_ASSIGNMENT_DB_HOST: '{{ tpl .Values.global.postgresHostname $}}'
         ROLE_ASSIGNMENT_DB_NAME: "pr-${CHANGE_ID}-role_assignment"
-        ROLE_ASSIGNMENT_DB_OPTIONS: "?stringtype=unspecified&ssl=disable&gssEncMode=disable"
+        ROLE_ASSIGNMENT_DB_OPTIONS: "?stringtype=unspecified&sslmode=require&gssEncMode=disable"
 
   ccd-definition-store-api:
     java:
@@ -567,7 +567,7 @@ em-stitching:
       CDAM_URL: http://${SERVICE_NAME}-ccd-case-document-am-api
       SPRING_DATASOURCE_HOST: '{{ tpl .Values.global.postgresHostname $}}'
       SPRING_DATASOURCE_NAME: "pr-${CHANGE_ID}-emstitch"
-      SPRING_DATASOURCE_OPTIONS: "?ssl=disable"
+      SPRING_DATASOURCE_OPTIONS: "?sslmode=require"
       SPRING_DATASOURCE_USERNAME: ${EM_SPRING_DATASOURCE_USERNAME_PREVIEW}
       ENABLE_DB_MIGRATE: true
       RUN_DB_MIGRATION_ON_STARTUP: true

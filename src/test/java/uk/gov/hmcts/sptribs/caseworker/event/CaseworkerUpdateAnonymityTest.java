@@ -1,8 +1,8 @@
 package uk.gov.hmcts.sptribs.caseworker.event;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import uk.gov.hmcts.ccd.sdk.ConfigBuilderImpl;
@@ -19,7 +19,6 @@ import uk.gov.hmcts.sptribs.ciccase.model.CaseData;
 import uk.gov.hmcts.sptribs.ciccase.model.CicCase;
 import uk.gov.hmcts.sptribs.ciccase.model.State;
 import uk.gov.hmcts.sptribs.ciccase.model.UserRole;
-import uk.gov.hmcts.sptribs.common.repositories.AnonymisationRepository;
 import uk.gov.hmcts.sptribs.common.service.AnonymisationService;
 import uk.gov.hmcts.sptribs.notification.dispatcher.AnonymityAppliedNotification;
 import uk.gov.hmcts.sptribs.notification.dispatcher.NotificationDispatcher;
@@ -46,17 +45,10 @@ import static uk.gov.hmcts.sptribs.testutil.TestConstants.SUBJECT;
 @ExtendWith(MockitoExtension.class)
 class CaseworkerUpdateAnonymityTest {
 
-    @InjectMocks
     private CaseworkerUpdateAnonymity caseworkerUpdateAnonymity;
 
     @Mock
-    private ApplyAnonymity applyAnonymity;
-
-    @Mock
     private AnonymityAppliedNotification anonymityAppliedNotification;
-
-    @Mock
-    private AnonymisationRepository anonymisationRepository;
 
     @Mock
     private NotificationDispatcher notificationDispatcher;
@@ -67,6 +59,12 @@ class CaseworkerUpdateAnonymityTest {
     @Mock
     private AnonymisationService anonymisationService;
 
+    @BeforeEach
+    void setUp() {
+        ApplyAnonymity applyAnonymity = new ApplyAnonymity(anonymisationService);
+        caseworkerUpdateAnonymity = new CaseworkerUpdateAnonymity(
+            applyAnonymity, anonymityAppliedNotification, anonymisationService, notificationDispatcher);
+    }
 
     @Test
     void shouldAddConfigurationToConfigBuilder() {

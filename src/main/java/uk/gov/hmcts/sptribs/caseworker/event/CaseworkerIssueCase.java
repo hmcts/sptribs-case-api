@@ -1,6 +1,5 @@
 package uk.gov.hmcts.sptribs.caseworker.event;
 
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
@@ -13,7 +12,9 @@ import uk.gov.hmcts.ccd.sdk.type.DynamicMultiSelectList;
 import uk.gov.hmcts.reform.ccd.client.model.SubmittedCallbackResponse;
 import uk.gov.hmcts.sptribs.bankholidays.service.BankHolidayService;
 import uk.gov.hmcts.sptribs.caseworker.event.page.IssueCaseNotifyParties;
+import uk.gov.hmcts.sptribs.caseworker.event.page.IssueCaseReview;
 import uk.gov.hmcts.sptribs.caseworker.event.page.IssueCaseSelectDocument;
+import uk.gov.hmcts.sptribs.caseworker.model.CaseIssue;
 import uk.gov.hmcts.sptribs.caseworker.util.DocumentListUtil;
 import uk.gov.hmcts.sptribs.ciccase.model.CaseData;
 import uk.gov.hmcts.sptribs.ciccase.model.CicCase;
@@ -32,6 +33,7 @@ import java.util.Set;
 import static java.lang.String.format;
 import static org.springframework.util.CollectionUtils.isEmpty;
 import static uk.gov.hmcts.sptribs.caseworker.util.EventConstants.CASEWORKER_ISSUE_CASE;
+import static uk.gov.hmcts.sptribs.caseworker.util.IssueCaseReviewUtil.clearReviewDocuments;
 import static uk.gov.hmcts.sptribs.caseworker.util.MessageUtil.generateCombinedNotificationMessageFromSentAndErrorLists;
 import static uk.gov.hmcts.sptribs.caseworker.util.MessageUtil.generateSimpleErrorMessage;
 import static uk.gov.hmcts.sptribs.caseworker.util.MessageUtil.generateSimpleMessageFromSentList;
@@ -48,7 +50,6 @@ import static uk.gov.hmcts.sptribs.ciccase.model.access.Permissions.CREATE_READ_
 
 @Component
 @Slf4j
-@RequiredArgsConstructor
 public class CaseworkerIssueCase implements CCDConfig<CaseData, State, UserRole> {
 
     private static final int ALLOWED_RESPONSE_TIME_DAYS = 42;
@@ -57,15 +58,31 @@ public class CaseworkerIssueCase implements CCDConfig<CaseData, State, UserRole>
 
     private final BankHolidayService bankHolidayService;
 
+    private final NotificationDispatcher notificationDispatcher;
+
     @Value("${bank-holidays.api.url}")
-    private String bankHolidayUrl;
+    private final String bankHolidayUrl;
 
     @Value("${case-api.url}")
-    private String baseUrl;
+    private final String baseUrl;
 
     private static final CcdPageConfiguration issueCaseNotifyParties = new IssueCaseNotifyParties();
     private static final CcdPageConfiguration issueCaseSelectDocument = new IssueCaseSelectDocument();
-    private final NotificationDispatcher notificationDispatcher;
+    private static final CcdPageConfiguration issueCaseReview = new IssueCaseReview();
+
+    public CaseworkerIssueCase(
+            CaseIssuedNotification caseIssuedNotification,
+            NotificationDispatcher notificationDispatcher,
+            BankHolidayService bankHolidayService,
+            @Value("${bank-holidays.api.url}") String bankHolidayUrl,
+            @Value("${case-api.url}") String baseUrl
+    ) {
+        this.bankHolidayService = bankHolidayService;
+        this.caseIssuedNotification = caseIssuedNotification;
+        this.notificationDispatcher = notificationDispatcher;
+        this.bankHolidayUrl = bankHolidayUrl;
+        this.baseUrl = baseUrl;
+    }
 
     @Override
     public void configure(final ConfigBuilder<CaseData, State, UserRole> configBuilder) {
@@ -75,7 +92,8 @@ public class CaseworkerIssueCase implements CCDConfig<CaseData, State, UserRole>
                 .forStates(CaseManagement)
                 .name("Case: Issue to respondent")
                 .description("Case: Issue to respondent")
-                .showSummary()
+                .showSummary(false)
+                .endButtonLabel("Confirm and send")
                 .aboutToStartCallback(this::aboutToStart)
                 .aboutToSubmitCallback(this::aboutToSubmit)
                 .submittedCallback(this::submitted)
@@ -88,13 +106,19 @@ public class CaseworkerIssueCase implements CCDConfig<CaseData, State, UserRole>
         PageBuilder pageBuilder = new PageBuilder(eventBuilder);
         issueCaseSelectDocument.addTo(pageBuilder);
         issueCaseNotifyParties.addTo(pageBuilder);
+        issueCaseReview.addTo(pageBuilder);
     }
 
     public AboutToStartOrSubmitResponse<CaseData, State> aboutToStart(CaseDetails<CaseData, State> details) {
         final CaseData caseData = details.getData();
 
         DynamicMultiSelectList documentList = DocumentListUtil.prepareDocumentList(caseData, baseUrl);
+        if (caseData.getCaseIssue() == null) {
+            caseData.setCaseIssue(new CaseIssue());
+        }
         caseData.getCaseIssue().setDocumentList(documentList);
+        clearReviewDocuments(caseData.getCaseIssue());
+        caseData.getCaseIssue().setReviewSelectedParties(null);
 
         return AboutToStartOrSubmitResponse.<CaseData, State>builder()
             .data(caseData)
@@ -105,6 +129,10 @@ public class CaseworkerIssueCase implements CCDConfig<CaseData, State, UserRole>
                                                                        final CaseDetails<CaseData, State> beforeDetails) {
         final CaseData caseData = details.getData();
         final CicCase cicCase = caseData.getCicCase();
+
+        DocumentListUtil.initialiseMissingCaseIssueDocumentSelection(caseData);
+        clearReviewDocuments(caseData.getCaseIssue());
+        caseData.getCaseIssue().setReviewSelectedParties(null);
 
         Set<LocalDate> bankHolidays = bankHolidayService
             .getScottishBankHolidays(bankHolidayUrl)

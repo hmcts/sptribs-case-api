@@ -11,6 +11,7 @@ import org.mockito.MockedStatic;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 import uk.gov.hmcts.ccd.sdk.type.AddressGlobalUK;
+import uk.gov.hmcts.ccd.sdk.type.Document;
 import uk.gov.hmcts.ccd.sdk.type.DynamicList;
 import uk.gov.hmcts.ccd.sdk.type.DynamicListElement;
 import uk.gov.hmcts.ccd.sdk.type.DynamicMultiSelectList;
@@ -27,6 +28,7 @@ import uk.gov.hmcts.sptribs.ciccase.model.PartiesCIC;
 import uk.gov.hmcts.sptribs.ciccase.model.RepresentativeCIC;
 import uk.gov.hmcts.sptribs.ciccase.model.RespondentCIC;
 import uk.gov.hmcts.sptribs.ciccase.model.SubjectCIC;
+import uk.gov.hmcts.sptribs.document.model.CaseworkerCICDocument;
 import uk.gov.hmcts.sptribs.notification.NotificationHelper;
 import uk.gov.hmcts.sptribs.notification.TemplateName;
 import uk.gov.hmcts.sptribs.notification.model.NotificationRequest;
@@ -774,6 +776,30 @@ public class NotificationHelperTest {
 
         assertThat(correspondenceParties).isNotEmpty();
         assertThat(correspondenceParties).doesNotContain(APPLICANT);
+    }
+
+    @Test
+    void shouldBuildTemplateDocumentIdsFromResolvedDocumentsInSelectionOrder() {
+        CaseworkerCICDocument second = CaseworkerCICDocument.builder()
+            .documentLink(Document.builder().url("https://example.test/documents/second-id").build()).build();
+        CaseworkerCICDocument first = CaseworkerCICDocument.builder()
+            .documentLink(Document.builder().url("https://example.test/documents/first-id").build()).build();
+
+        Map<String, String> result = notificationHelper.buildDocumentListFromDocuments(List.of(second, first), 3);
+
+        assertThat(result).containsExactlyInAnyOrderEntriesOf(Map.of(
+            "CaseDocument1", "second-id", "CaseDocument2", "first-id", "CaseDocument3", EMPTY_PLACEHOLDER,
+            "DocumentAvailable1", YES, "DocumentAvailable2", YES, "DocumentAvailable3", NO));
+    }
+
+    @Test
+    void shouldRejectMoreDocumentsThanTheNotificationTemplateCanContain() {
+        CaseworkerCICDocument document = CaseworkerCICDocument.builder()
+            .documentLink(Document.builder().url("https://example.test/documents/first-id").build()).build();
+        List<CaseworkerCICDocument> documents = List.of(document, document);
+
+        assertThrows(IllegalArgumentException.class, () ->
+            notificationHelper.buildDocumentListFromDocuments(documents, 1));
     }
 
     private DynamicList getDynamicList() {

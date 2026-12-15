@@ -14,6 +14,7 @@ import uk.gov.hmcts.ccd.sdk.api.EventMetadata;
 import uk.gov.hmcts.ccd.sdk.api.callback.AboutToStartOrSubmitResponse;
 import uk.gov.hmcts.ccd.sdk.type.DynamicMultiSelectList;
 import uk.gov.hmcts.reform.ccd.client.model.SubmittedCallbackResponse;
+import uk.gov.hmcts.sptribs.caseworker.event.page.ContactPartiesReview;
 import uk.gov.hmcts.sptribs.caseworker.event.page.ContactPartiesSelectDocument;
 import uk.gov.hmcts.sptribs.caseworker.model.ContactParties;
 import uk.gov.hmcts.sptribs.caseworker.util.DocumentListUtil;
@@ -36,6 +37,7 @@ import java.util.regex.Pattern;
 
 import static java.lang.String.format;
 import static org.springframework.util.CollectionUtils.isEmpty;
+import static uk.gov.hmcts.sptribs.caseworker.util.ContactPartiesReviewUtil.clearReviewDocuments;
 import static uk.gov.hmcts.sptribs.caseworker.util.EventConstants.CASEWORKER_CONTACT_PARTIES;
 import static uk.gov.hmcts.sptribs.caseworker.util.MessageUtil.generateCombinedNotificationMessageFromSentAndErrorLists;
 import static uk.gov.hmcts.sptribs.caseworker.util.MessageUtil.generateSimpleErrorMessage;
@@ -71,6 +73,7 @@ public class CaseworkerContactParties implements CCDConfig<CaseData, State, User
     private String baseUrl;
 
     private static final CcdPageConfiguration partiesToContact = new PartiesToContact();
+    private static final CcdPageConfiguration contactPartiesReview = new ContactPartiesReview();
     private final ContactPartiesSelectDocument contactPartiesSelectDocument;
 
     private final ContactPartiesNotification contactPartiesNotification;
@@ -96,7 +99,8 @@ public class CaseworkerContactParties implements CCDConfig<CaseData, State, User
                     CaseClosed,
                     CaseStayed)
                 .name("Case: Contact parties")
-                .showSummary()
+                .showSummary(false)
+                .endButtonLabel("Confirm and send")
                 .aboutToStartCallback(this::aboutToStart)
                 .aboutToSubmitCallback(this::aboutToSubmit)
                 .submittedCallback(this::submitted)
@@ -116,6 +120,7 @@ public class CaseworkerContactParties implements CCDConfig<CaseData, State, User
         PageBuilder pageBuilder = new PageBuilder(eventBuilder);
         contactPartiesSelectDocument.addTo(pageBuilder);
         partiesToContact.addTo(pageBuilder);
+        contactPartiesReview.addTo(pageBuilder);
     }
 
     public AboutToStartOrSubmitResponse<CaseData, State> aboutToStart(CaseDetails<CaseData, State> details) {
@@ -123,6 +128,9 @@ public class CaseworkerContactParties implements CCDConfig<CaseData, State, User
         caseData.setContactParties(new ContactParties());
         DynamicMultiSelectList documentList = DocumentListUtil.prepareContactPartiesDocumentList(caseData, baseUrl);
         caseData.getContactPartiesDocuments().setDocumentList(documentList);
+        clearReviewDocuments(caseData.getContactPartiesDocuments());
+        caseData.getContactPartiesDocuments().setReviewSelectedParties(null);
+        caseData.getContactPartiesDocuments().setReviewMessage(null);
         caseData.getCicCase().setNotifyPartyMessage("");
 
         return AboutToStartOrSubmitResponse.<CaseData, State>builder()
@@ -134,6 +142,11 @@ public class CaseworkerContactParties implements CCDConfig<CaseData, State, User
     public AboutToStartOrSubmitResponse<CaseData, State> aboutToSubmit(CaseDetails<CaseData, State> details,
                                                                        CaseDetails<CaseData, State> beforeDetails) {
         final CaseData caseData = details.getData();
+        DocumentListUtil.initialiseMissingContactPartiesDocumentSelection(caseData);
+
+        clearReviewDocuments(caseData.getContactPartiesDocuments());
+        caseData.getContactPartiesDocuments().setReviewSelectedParties(null);
+        caseData.getContactPartiesDocuments().setReviewMessage(null);
 
         StringBuilder sentDocListBuilder = new StringBuilder();
 
@@ -161,7 +174,8 @@ public class CaseworkerContactParties implements CCDConfig<CaseData, State, User
         String caseReference = caseData.getHyphenatedCaseRef();
 
         final Map<String, String> uploadedDocuments = notificationHelper
-            .buildDocumentList(caseData.getContactPartiesDocuments().getDocumentList(), DOC_ATTACH_LIMIT);
+            .buildDocumentListFromDocuments(DocumentListUtil.requireSelectedContactPartiesDocuments(details.getData()),
+                DOC_ATTACH_LIMIT);
 
         NotificationContext notificationContext = NotificationContext.withUploadedDocuments(
             caseData,

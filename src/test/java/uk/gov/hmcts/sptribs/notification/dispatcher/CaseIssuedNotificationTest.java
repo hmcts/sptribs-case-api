@@ -33,7 +33,6 @@ import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -237,6 +236,54 @@ public class CaseIssuedNotificationTest {
             TemplateName.CASE_ISSUED_RESPONDENT_EMAIL);
     }
 
+    @Test
+    void shouldCalculateMissingCaseTimingBeforeNotifyingRespondent() {
+        CaseData data = getMockCaseData();
+        data.getCicCase().setInitialCicaDecisionDate(LocalDate.of(2025, 1, 1));
+        data.getCicCase().setCaseReceivedDate(LocalDate.of(2025, 3, 1));
+        data.getCicCase().setRespondentBundleDueDate(TODAY);
+        Map<String, Object> expectedVars = new HashMap<>();
+        expectedVars.put(CommonConstants.CIC_CASE_RESPONDENT_NAME, data.getCicCase().getRespondentName());
+        expectedVars.put(CommonConstants.CIC_BUNDLE_DUE_DATE_TEXT,
+            "You should provide the tribunal and the Subject/Applicant/Representative with a case bundle by " + TODAY_FORMATTED);
+
+        caseIssuedNotification.sendToRespondent(data, TEST_CASE_ID.toString());
+
+        assertThat(data.getCicCase().getIsCaseInTime()).isEqualTo(YesOrNo.YES);
+        verify(notificationHelper).buildEmailNotificationRequest(
+            data.getCicCase().getAlternativeRespondentEmail(),
+            expectedVars,
+            TemplateName.CASE_ISSUED_RESPONDENT_EMAIL);
+    }
+
+    @Test
+    void shouldSendWithoutAttachmentsWhenCaseIssueHasNoDocumentList() {
+        CaseData data = getMockCaseData();
+        data.getCicCase().setRespondentBundleDueDate(TODAY);
+        data.getCicCase().setIsCaseInTime(YesOrNo.NO);
+        data.setCaseIssue(new CaseIssue());
+
+        when(notificationHelper.buildEmailNotificationRequest(any(), anyMap(), any(TemplateName.class)))
+            .thenReturn(NotificationRequest.builder().build());
+        caseIssuedNotification.sendToRespondent(data, TEST_CASE_ID.toString());
+
+        verify(notificationService).sendEmail(any(NotificationRequest.class), eq(TEST_CASE_ID.toString()), eq(Party.RESPONDENT));
+    }
+
+    @Test
+    void shouldSendWithoutAttachmentsWhenCaseIssueIsMissing() {
+        CaseData data = getMockCaseData();
+        data.setCaseIssue(null);
+        data.getCicCase().setRespondentBundleDueDate(TODAY);
+        data.getCicCase().setIsCaseInTime(YesOrNo.YES);
+        when(notificationHelper.buildEmailNotificationRequest(any(), anyMap(), any(TemplateName.class)))
+            .thenReturn(NotificationRequest.builder().build());
+
+        caseIssuedNotification.sendToRespondent(data, TEST_CASE_ID.toString());
+
+        verify(notificationService).sendEmail(any(NotificationRequest.class), eq(TEST_CASE_ID.toString()), eq(Party.RESPONDENT));
+    }
+
 
     @Test
     void shouldNotifyRespondentOfCaseIssuedCitizenWithEmailWithAttachmentsDateInTime() {
@@ -267,7 +314,10 @@ public class CaseIssuedNotificationTest {
 
 
         DynamicMultiSelectList dynamicMultiSelectList = DocumentListUtil.prepareDocumentList(data, "test.url");
-        dynamicMultiSelectList.setValue(dynamicMultiSelectList.getListItems());
+        dynamicMultiSelectList.setValue(List.of(uk.gov.hmcts.ccd.sdk.type.DynamicListElement.builder()
+            .code(dynamicMultiSelectList.getListItems().getFirst().getCode())
+            .label("[another.pdf](test.url/documents/other-document-id/binary)")
+            .build()));
         DocumentListUtil.getAllCaseDocuments(data);
         final CaseIssue caseIssue = CaseIssue.builder()
             .documentList(dynamicMultiSelectList)
@@ -283,7 +333,7 @@ public class CaseIssuedNotificationTest {
                 + TODAY_FORMATTED);
 
         //When
-        when(notificationHelper.buildDocumentList(caseIssue.getDocumentList(), 5))
+        when(notificationHelper.buildDocumentListFromDocuments(List.of(cicDocument), 5))
             .thenReturn(getDocumentUploadMap());
         when(notificationHelper.buildEmailNotificationRequest(any(), anyBoolean(), anyMap(), anyMap(), any(TemplateName.class)))
             .thenReturn(NotificationRequest.builder().build());
@@ -344,7 +394,7 @@ public class CaseIssuedNotificationTest {
                 + ". Do not issue to the Subject/Applicant/Representative until we notify you the appeal has been admitted.");
 
         //When
-        when(notificationHelper.buildDocumentList(caseIssue.getDocumentList(), 5))
+        when(notificationHelper.buildDocumentListFromDocuments(List.of(cicDocument), 5))
             .thenReturn(getDocumentUploadMap());
         when(notificationHelper.buildEmailNotificationRequest(any(), anyBoolean(), anyMap(), anyMap(), any(TemplateName.class)))
             .thenReturn(NotificationRequest.builder().build());
@@ -439,15 +489,30 @@ public class CaseIssuedNotificationTest {
     @Test
     void shouldExposeSelectedCaseIssueDocumentsForLinkingToCorrespondence() {
         //Given
-        final CaseData data = getMockCaseData();
-        final DynamicListElement selected = DynamicListElement.builder().label("selected").code(UUID.randomUUID()).build();
-        final DynamicMultiSelectList documentList = DynamicMultiSelectList.builder()
-            .value(List.of(selected))
-            .listItems(List.of(selected))
+        final Document document = Document.builder()
+            .filename("test file")
+            .url("test.url/documentId")
+            .binaryUrl("test.url/documentId/binary")
             .build();
+        final CaseworkerCICDocument cicDocument = CaseworkerCICDocument.builder()
+            .date(LocalDate.of(2025, 12, 11))
+            .documentCategory(DocumentType.APPLICATION_FOR_AN_EXTENSION_OF_TIME)
+            .documentEmailContent("description")
+            .documentLink(document)
+            .build();
+        final CaseData data = getMockCaseData();
+        data.getCicCase().setApplicantDocumentsUploaded(
+            List.of(ListValue.<CaseworkerCICDocument>builder().value(cicDocument).build()));
+
+        final DynamicMultiSelectList documentList = DocumentListUtil.prepareDocumentList(data, "test.url");
+        documentList.setValue(List.of(DynamicListElement.builder()
+            .code(documentList.getListItems().getFirst().getCode())
+            .label("[another.pdf](test.url/documents/other-document-id/binary)")
+            .build()));
+        DocumentListUtil.getAllCaseDocuments(data);
         data.setCaseIssue(CaseIssue.builder().documentList(documentList).build());
 
-        when(notificationHelper.buildDocumentList(documentList, 5)).thenReturn(getDocumentUploadMap());
+        when(notificationHelper.buildDocumentListFromDocuments(List.of(cicDocument), 5)).thenReturn(getDocumentUploadMap());
 
         //Then
         assertThat(caseIssuedNotification.getUploadedDocuments(data)).isEqualTo(getDocumentUploadMap());
