@@ -253,6 +253,31 @@ class CaseworkerCancelHearingTest {
         assertThat(response.getData().getListing().getCancelledDate()).isEqualTo(LocalDate.now());
     }
 
+    @Test
+    void shouldShowCombinedMessageWhenSomeNotificationsSentAndSomeFail() {
+        //Given
+        final CaseDetails<CaseData, State> details = new CaseDetails<>();
+        details.setData(CaseData.builder().cicCase(CicCase.builder().build()).build());
+
+        doAnswer(invocation -> {
+            NotificationContext context = invocation.getArgument(0);
+            if (context.getNotification() == cancelHearingNotification) {
+                context.getSent().add(SUBJECT);
+                context.getErrors().add(RESPONDENT);
+            }
+            return null;
+        }).when(notificationDispatcher).sendToCorrespondenceParties(any(NotificationContext.class));
+
+        //When
+        SubmittedCallbackResponse response = caseworkerCancelHearing.submitted(details, details);
+
+        //Then
+        assertThat(response.getConfirmationHeader())
+            .contains("Hearing cancelled")
+            .contains("## A notification could not be sent to: " + RESPONDENT)
+            .contains("## Please resend the notification.");
+    }
+
     private DynamicList getDynamicList() {
         final DynamicListElement listItem = DynamicListElement
             .builder()
