@@ -259,6 +259,35 @@ class CaseworkerIssueCaseTest {
     }
 
     @Test
+    void shouldReturnCombinedMessageWhenSomeNotificationsSentAndSomeFail() {
+        final CaseData caseData = caseData();
+        caseData.setHyphenatedCaseRef(caseData.formatCaseRef(TEST_CASE_ID));
+        caseData.getCicCase().setNotifyPartySubject(Set.of(SUBJECT));
+        caseData.getCicCase().setNotifyPartyApplicant(Set.of(APPLICANT_CIC));
+        caseData.getCicCase().setNotifyPartyRepresentative(Set.of(REPRESENTATIVE));
+        caseData.getCicCase().setNotifyPartyRespondent(Set.of(RESPONDENT));
+
+        final CaseDetails<CaseData, State> caseDetails = new CaseDetails<>();
+        caseDetails.setData(caseData);
+
+        doAnswer(invocation -> {
+            NotificationContext context = invocation.getArgument(0);
+            if (context.getNotification() == caseIssuedNotification) {
+                context.getSent().add(NotificationParties.SUBJECT.getLabel());
+                context.getErrors().add(NotificationParties.RESPONDENT.getLabel());
+            }
+            return null;
+        }).when(notificationDispatcher).sendToCorrespondenceParties(any(NotificationContext.class));
+
+        SubmittedCallbackResponse submittedResponse = caseworkerIssueCase.submitted(caseDetails, caseDetails);
+
+        assertThat(submittedResponse.getConfirmationHeader())
+            .contains("Case issued.")
+            .contains("## A notification could not be sent to: Respondent")
+            .contains("## Please resend the notification.");
+    }
+
+    @Test
     void shouldNotNotifyPartiesWhenNoneWereSelected() {
         CaseData caseData = caseData();
         caseData.getCicCase().setNotifyPartySubject(null);

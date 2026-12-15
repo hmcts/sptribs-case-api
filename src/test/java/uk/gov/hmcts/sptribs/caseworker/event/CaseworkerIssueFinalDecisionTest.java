@@ -288,6 +288,39 @@ class CaseworkerIssueFinalDecisionTest {
     }
 
     @Test
+    void shouldShowCombinedMessageWhenSomeNotificationsSentAndSomeFail() {
+        //Given
+        final CaseDetails<CaseData, State> details = new CaseDetails<>();
+        final CaseDetails<CaseData, State> beforeDetails = new CaseDetails<>();
+
+        final CicCase cicCase = CicCase.builder()
+            .partiesCIC(Set.of(PartiesCIC.SUBJECT, PartiesCIC.APPLICANT, PartiesCIC.REPRESENTATIVE))
+            .build();
+        final CaseData caseData = caseData();
+        caseData.setCicCase(cicCase);
+        caseData.setHyphenatedCaseRef(TEST_CASE_ID_HYPHENATED);
+        details.setData(caseData);
+
+        //When
+        doAnswer(invocation -> {
+            NotificationContext context = invocation.getArgument(0);
+            if (context.getNotification() == caseFinalDecisionIssuedNotification) {
+                context.getSent().add(NotificationParties.SUBJECT.getLabel());
+                context.getErrors().add(NotificationParties.APPLICANT.getLabel());
+            }
+            return null;
+        }).when(notificationDispatcher).sendToCorrespondenceParties(any(NotificationContext.class));
+
+        SubmittedCallbackResponse response = issueFinalDecision.submitted(details, beforeDetails);
+
+        //Then
+        assertThat(response.getConfirmationHeader())
+            .contains("Final decision notice issued.")
+            .contains("## A notification could not be sent to: Applicant")
+            .contains("## Please resend the notification.");
+    }
+
+    @Test
     void shouldIssueCaseFinalDecisionWhenUploadedFromComputer() {
         //Given
         final CaseDetails<CaseData, State> details = new CaseDetails<>();
