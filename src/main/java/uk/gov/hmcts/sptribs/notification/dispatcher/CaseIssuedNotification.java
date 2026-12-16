@@ -9,6 +9,7 @@ import uk.gov.hmcts.sptribs.ciccase.CicCaseFieldsUtil;
 import uk.gov.hmcts.sptribs.ciccase.model.CaseData;
 import uk.gov.hmcts.sptribs.ciccase.model.CicCase;
 import uk.gov.hmcts.sptribs.ciccase.model.ContactPreferenceType;
+import uk.gov.hmcts.sptribs.ciccase.model.NotificationParties;
 import uk.gov.hmcts.sptribs.ciccase.model.NotificationResponse;
 import uk.gov.hmcts.sptribs.common.CommonConstants;
 import uk.gov.hmcts.sptribs.document.model.CaseworkerCICDocument;
@@ -17,15 +18,19 @@ import uk.gov.hmcts.sptribs.notification.NotificationHelper;
 import uk.gov.hmcts.sptribs.notification.NotificationServiceCIC;
 import uk.gov.hmcts.sptribs.notification.PartiesNotification;
 import uk.gov.hmcts.sptribs.notification.TemplateName;
+import uk.gov.hmcts.sptribs.notification.model.NotificationContext;
 import uk.gov.hmcts.sptribs.notification.model.NotificationRequest;
+import uk.gov.hmcts.sptribs.notification.model.Party;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static uk.gov.hmcts.sptribs.notification.EmailRespondentResponses.IN_TIME_RESPONSE;
 import static uk.gov.hmcts.sptribs.notification.EmailRespondentResponses.OUT_OF_TIME_RESPONSE;
+import static uk.gov.hmcts.sptribs.notification.NotificationHelper.getNotificationParties;
 
 @RequiredArgsConstructor
 @Component
@@ -49,7 +54,7 @@ public class CaseIssuedNotification implements PartiesNotification {
             // Send Email
             notificationResponse = sendEmailNotification(templateVarsSubject,
                 cicCase.getEmail(),
-                TemplateName.CASE_ISSUED_CITIZEN_EMAIL, caseNumber);
+                TemplateName.CASE_ISSUED_CITIZEN_EMAIL, caseNumber, Party.SUBJECT);
         } else {
             notificationHelper.addAddressTemplateVars(cicCase.getAddress(), templateVarsSubject);
             //SEND POST
@@ -69,7 +74,7 @@ public class CaseIssuedNotification implements PartiesNotification {
         if (caseData.getCicCase().getApplicantContactDetailsPreference() == ContactPreferenceType.EMAIL) {
             // Send Email
             notificationResponse = sendEmailNotification(templateVarsApplicant,
-                cicCase.getApplicantEmailAddress(), TemplateName.CASE_ISSUED_CITIZEN_EMAIL, caseNumber);
+                cicCase.getApplicantEmailAddress(), TemplateName.CASE_ISSUED_CITIZEN_EMAIL, caseNumber, Party.APPLICANT);
         } else {
             notificationHelper.addAddressTemplateVars(cicCase.getApplicantAddress(), templateVarsApplicant);
             notificationResponse = sendLetterNotification(templateVarsApplicant, caseNumber);
@@ -88,7 +93,7 @@ public class CaseIssuedNotification implements PartiesNotification {
         if (cicCase.getRepresentativeContactDetailsPreference() == ContactPreferenceType.EMAIL) {
             // Send Email
             notificationResponse = sendEmailNotification(templateVarsRepresentative,
-                cicCase.getRepresentativeEmailAddress(), TemplateName.CASE_ISSUED_CITIZEN_EMAIL, caseNumber);
+                cicCase.getRepresentativeEmailAddress(), TemplateName.CASE_ISSUED_CITIZEN_EMAIL, caseNumber, Party.REPRESENTATIVE);
         } else {
             notificationHelper.addAddressTemplateVars(cicCase.getRepresentativeAddress(), templateVarsRepresentative);
             notificationResponse = sendLetterNotification(templateVarsRepresentative, caseNumber);
@@ -99,6 +104,17 @@ public class CaseIssuedNotification implements PartiesNotification {
 
     @Override
     public void sendToRespondent(final CaseData caseData, final String caseNumber) {
+        sendToRespondent(caseData, caseNumber, null);
+    }
+
+    /**
+     * Only the respondent receives the case documents, so this is the only party whose correspondence id is returned
+     * for linking to those documents.
+     */
+    @Override
+    public String sendToRespondent(final CaseData caseData,
+                                   final String caseNumber,
+                                   final Map<String, String> contextDocuments) {
         final CicCase cicCase = caseData.getCicCase();
         final Map<String, Object> templateVarsRespondent = notificationHelper.getRespondentCommonVars(caseNumber, caseData);
         templateVarsRespondent.put(CommonConstants.CIC_CASE_RESPONDENT_NAME, caseData.getCicCase().getRespondentName());
@@ -120,13 +136,16 @@ public class CaseIssuedNotification implements PartiesNotification {
                 templateVarsRespondent,
                 uploadedDocuments,
                 selectedDocuments,
-                caseNumber);
+                caseNumber,
+                Party.RESPONDENT);
             cicCase.setSubjectLetterNotifyList(notificationResponse);
         } else {
             notificationResponse = sendEmailNotification(templateVarsRespondent,
-                cicCase.getAlternativeRespondentEmail(), TemplateName.CASE_ISSUED_RESPONDENT_EMAIL, caseNumber);
+                cicCase.getAlternativeRespondentEmail(), TemplateName.CASE_ISSUED_RESPONDENT_EMAIL, caseNumber, Party.RESPONDENT);
             cicCase.setResNotificationResponse(notificationResponse);
         }
+
+        return PartiesNotification.correspondenceIdOf(notificationResponse);
     }
 
     private String buildTimeString(boolean isInTime, LocalDate dueDate) {
@@ -141,19 +160,20 @@ public class CaseIssuedNotification implements PartiesNotification {
     }
 
     private NotificationResponse sendEmailNotification(final Map<String, Object> templateVars, String toEmail,
-                                                       TemplateName emailTemplateName, String caseReferenceNumber) {
+                                                       TemplateName emailTemplateName, String caseReferenceNumber, Party receivingParty) {
         return notificationService.sendEmail(
             notificationHelper.buildEmailNotificationRequest(toEmail,
                 templateVars,
                 emailTemplateName),
-            caseReferenceNumber, null);
+            caseReferenceNumber, receivingParty);
     }
 
     private NotificationResponse sendEmailNotificationWithAttachment(String toEmail,
                                                                      final Map<String, Object> templateVars,
                                                                      Map<String, String> uploadedDocuments,
                                                                      List<CaseworkerCICDocument> selectedDocuments,
-                                                                     String caseReferenceNumber) {
+                                                                     String caseReferenceNumber,
+                                                                     Party receivingParty) {
         return notificationService.sendEmail(
             notificationHelper.buildEmailNotificationRequest(toEmail,
                 true,
@@ -161,7 +181,7 @@ public class CaseIssuedNotification implements PartiesNotification {
                 templateVars,
                 TemplateName.CASE_ISSUED_RESPONDENT_EMAIL),
             selectedDocuments,
-            caseReferenceNumber, null);
+            caseReferenceNumber, receivingParty);
     }
 
     private NotificationResponse sendLetterNotification(Map<String, Object> templateVarsLetter, String caseReferenceNumber) {
@@ -170,7 +190,31 @@ public class CaseIssuedNotification implements PartiesNotification {
         return notificationService.sendLetter(letterRequest, caseReferenceNumber);
     }
 
+    /**
+     * The documents attached to the respondent email, used to link them to the correspondence id. Returns null
+     * when no documents were selected, or when the selection is invalid (in which case sending reports the error).
+     */
+    @Override
+    public Map<String, String> getUploadedDocuments(final CaseData caseData) {
+        if (caseData.getCaseIssue() == null
+            || caseData.getCaseIssue().getDocumentList() == null
+            || ObjectUtils.isEmpty(caseData.getCaseIssue().getDocumentList().getValue())) {
+            return null;
+        }
+        final List<CaseworkerCICDocument> selectedDocuments = getSelectedDocuments(caseData);
+        if (selectedDocuments.isEmpty()) {
+            return null;
+        }
+        return notificationHelper.buildDocumentListFromDocuments(selectedDocuments, DOC_ATTACH_LIMIT);
+    }
+
     private List<CaseworkerCICDocument> getSelectedDocuments(CaseData caseData) {
         return DocumentListUtil.requireSelectedCaseIssueDocuments(caseData);
+    }
+
+    public Set<NotificationParties> buildCorrespondenceParties(NotificationContext context) {
+        CicCase cicCase = context.getCaseData().getCicCase();
+
+        return getNotificationParties(cicCase);
     }
 }

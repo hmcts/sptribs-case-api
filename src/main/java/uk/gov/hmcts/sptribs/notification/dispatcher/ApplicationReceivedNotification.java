@@ -7,16 +7,21 @@ import org.springframework.stereotype.Component;
 import uk.gov.hmcts.sptribs.ciccase.model.CaseData;
 import uk.gov.hmcts.sptribs.ciccase.model.CicCase;
 import uk.gov.hmcts.sptribs.ciccase.model.ContactPreferenceType;
+import uk.gov.hmcts.sptribs.ciccase.model.NotificationParties;
 import uk.gov.hmcts.sptribs.ciccase.model.NotificationResponse;
 import uk.gov.hmcts.sptribs.notification.NotificationHelper;
 import uk.gov.hmcts.sptribs.notification.NotificationServiceCIC;
 import uk.gov.hmcts.sptribs.notification.PartiesNotification;
 import uk.gov.hmcts.sptribs.notification.TemplateName;
+import uk.gov.hmcts.sptribs.notification.model.NotificationContext;
 import uk.gov.hmcts.sptribs.notification.model.NotificationRequest;
+import uk.gov.hmcts.sptribs.notification.model.Party;
 
 import java.util.Map;
+import java.util.Set;
 
 import static uk.gov.hmcts.sptribs.common.CommonConstants.DASHBOARD_KEY;
+import static uk.gov.hmcts.sptribs.notification.NotificationHelper.getPartiesOnCase;
 import static uk.gov.hmcts.sptribs.notification.TemplateName.APPLICATION_RECEIVED;
 import static uk.gov.hmcts.sptribs.notification.TemplateName.APPLICATION_RECEIVED_NEW_CD;
 
@@ -46,7 +51,8 @@ public class ApplicationReceivedNotification implements PartiesNotification {
         addDashboardLink(templateVars);
 
         if (caseData.getCicCase().getContactPreferenceType() == ContactPreferenceType.EMAIL) {
-            NotificationResponse notificationResponse = sendEmailNotification(caseData.getCicCase().getEmail(), templateVars, caseNumber);
+            NotificationResponse notificationResponse = sendEmailNotification(caseData.getCicCase().getEmail(), templateVars, caseNumber,
+                Party.SUBJECT);
             caseData.getCicCase().setSubjectNotifyList(notificationResponse);
         }
     }
@@ -58,7 +64,8 @@ public class ApplicationReceivedNotification implements PartiesNotification {
         addDashboardLink(templateVars);
 
         if (cicCase.getApplicantContactDetailsPreference() == ContactPreferenceType.EMAIL) {
-            NotificationResponse notificationResponse = sendEmailNotification(cicCase.getApplicantEmailAddress(), templateVars, caseNumber);
+            NotificationResponse notificationResponse = sendEmailNotification(cicCase.getApplicantEmailAddress(), templateVars, caseNumber,
+                Party.APPLICANT);
             cicCase.setAppNotificationResponse(notificationResponse);
         }
     }
@@ -71,24 +78,32 @@ public class ApplicationReceivedNotification implements PartiesNotification {
 
         if (cicCase.getRepresentativeContactDetailsPreference() == ContactPreferenceType.EMAIL) {
             NotificationResponse notificationResponse = sendEmailNotification(cicCase.getRepresentativeEmailAddress(),
-                templateVars, caseNumber);
+                templateVars, caseNumber, Party.REPRESENTATIVE);
             cicCase.setRepNotificationResponse(notificationResponse);
         }
     }
 
     private NotificationResponse sendEmailNotification(final String destinationAddress,
                                                        final Map<String, Object> templateVars,
-                                                       String caseReferenceNumber) {
+                                                       String caseReferenceNumber,
+                                                       Party receivingParty) {
 
         final NotificationRequest request = notificationHelper.buildEmailNotificationRequest(
             destinationAddress,
             templateVars,
             getTemplateName());
-        return notificationService.sendEmail(request, caseReferenceNumber, null);
+        return notificationService.sendEmail(request, caseReferenceNumber, receivingParty);
     }
 
     private TemplateName getTemplateName() {
         return citizenDashboardEnabled ? APPLICATION_RECEIVED_NEW_CD : APPLICATION_RECEIVED;
+    }
+
+    @Override
+    public Set<NotificationParties> buildCorrespondenceParties(NotificationContext context) {
+        CicCase cicCase = context.getCaseData().getCicCase();
+
+        return getPartiesOnCase(cicCase);
     }
 
     private void addDashboardLink(Map<String, Object> templateVars) {

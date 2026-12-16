@@ -10,8 +10,10 @@ import uk.gov.hmcts.sptribs.caseworker.model.CaseIssueFinalDecision;
 import uk.gov.hmcts.sptribs.caseworker.model.NoticeOption;
 import uk.gov.hmcts.sptribs.caseworker.util.DecisionDocumentListUtil;
 import uk.gov.hmcts.sptribs.ciccase.model.CaseData;
+import uk.gov.hmcts.sptribs.ciccase.model.CaseSubcategory;
 import uk.gov.hmcts.sptribs.ciccase.model.CicCase;
 import uk.gov.hmcts.sptribs.ciccase.model.ContactPreferenceType;
+import uk.gov.hmcts.sptribs.ciccase.model.NotificationParties;
 import uk.gov.hmcts.sptribs.ciccase.model.NotificationResponse;
 import uk.gov.hmcts.sptribs.document.DocumentUtil;
 import uk.gov.hmcts.sptribs.document.model.CaseworkerCICDocument;
@@ -19,6 +21,7 @@ import uk.gov.hmcts.sptribs.notification.NotificationHelper;
 import uk.gov.hmcts.sptribs.notification.NotificationServiceCIC;
 import uk.gov.hmcts.sptribs.notification.PartiesNotification;
 import uk.gov.hmcts.sptribs.notification.TemplateName;
+import uk.gov.hmcts.sptribs.notification.model.NotificationContext;
 import uk.gov.hmcts.sptribs.notification.model.NotificationRequest;
 import uk.gov.hmcts.sptribs.notification.model.Party;
 
@@ -26,11 +29,14 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
+import static uk.gov.hmcts.sptribs.ciccase.model.NotificationParties.SUBJECT;
 import static uk.gov.hmcts.sptribs.common.CommonConstants.DASHBOARD_KEY;
 import static uk.gov.hmcts.sptribs.common.CommonConstants.EMPTY_PLACEHOLDER;
 import static uk.gov.hmcts.sptribs.common.CommonConstants.FINAL_DECISION_GUIDANCE;
 import static uk.gov.hmcts.sptribs.common.CommonConstants.FINAL_DECISION_NOTICE;
+import static uk.gov.hmcts.sptribs.notification.NotificationHelper.getNotificationParties;
 import static uk.gov.hmcts.sptribs.notification.TemplateName.FINAL_DECISION_ISSUED_EMAIL;
 import static uk.gov.hmcts.sptribs.notification.TemplateName.FINAL_DECISION_ISSUED_EMAIL_NEW_CD;
 
@@ -56,6 +62,13 @@ public class CaseFinalDecisionIssuedNotification implements PartiesNotification 
 
     @Override
     public void sendToSubject(final CaseData caseData, final String caseNumber) {
+        sendToSubject(caseData, caseNumber, null);
+    }
+
+    @Override
+    public String sendToSubject(final CaseData caseData,
+                                final String caseNumber,
+                                final Map<String, String> contextDocuments) {
         final CicCase cicCase = caseData.getCicCase();
         final Map<String, Object> templateVarsSubject = notificationHelper.getSubjectCommonVars(caseNumber, caseData);
         final NotificationResponse notificationResponse;
@@ -73,10 +86,19 @@ public class CaseFinalDecisionIssuedNotification implements PartiesNotification 
         }
 
         cicCase.setSubjectNotifyList(notificationResponse);
+
+        return PartiesNotification.correspondenceIdOf(notificationResponse);
     }
 
     @Override
     public void sendToRepresentative(final CaseData caseData, final String caseNumber) {
+        sendToRepresentative(caseData, caseNumber, null);
+    }
+
+    @Override
+    public String sendToRepresentative(final CaseData caseData,
+                                       final String caseNumber,
+                                       final Map<String, String> contextDocuments) {
         final CicCase cicCase = caseData.getCicCase();
         final Map<String, Object> templateVarsRepresentative = notificationHelper.getRepresentativeCommonVars(caseNumber, caseData);
 
@@ -95,10 +117,19 @@ public class CaseFinalDecisionIssuedNotification implements PartiesNotification 
         }
 
         cicCase.setRepNotificationResponse(notificationResponse);
+
+        return PartiesNotification.correspondenceIdOf(notificationResponse);
     }
 
     @Override
     public void sendToRespondent(final CaseData caseData, final String caseNumber) {
+        sendToRespondent(caseData, caseNumber, null);
+    }
+
+    @Override
+    public String sendToRespondent(final CaseData caseData,
+                                   final String caseNumber,
+                                   final Map<String, String> contextDocuments) {
         final Map<String, Object> templateVarsRespondent = notificationHelper.getRespondentCommonVars(caseNumber, caseData);
         final CicCase cicCase = caseData.getCicCase();
 
@@ -109,10 +140,19 @@ public class CaseFinalDecisionIssuedNotification implements PartiesNotification 
             caseNumber,
             Party.RESPONDENT);
         cicCase.setResNotificationResponse(notificationResponse);
+
+        return PartiesNotification.correspondenceIdOf(notificationResponse);
     }
 
     @Override
     public void sendToApplicant(final CaseData caseData, final String caseNumber) {
+        sendToApplicant(caseData, caseNumber, null);
+    }
+
+    @Override
+    public String sendToApplicant(final CaseData caseData,
+                                  final String caseNumber,
+                                  final Map<String, String> contextDocuments) {
         final CicCase cicCase = caseData.getCicCase();
         final Map<String, Object> templateVars = notificationHelper.getApplicantCommonVars(caseNumber, caseData);
 
@@ -131,6 +171,8 @@ public class CaseFinalDecisionIssuedNotification implements PartiesNotification 
         }
 
         cicCase.setSubjectNotifyList(notificationResponse);
+
+        return PartiesNotification.correspondenceIdOf(notificationResponse);
     }
 
     private NotificationResponse sendEmailNotificationWithAttachment(
@@ -156,7 +198,8 @@ public class CaseFinalDecisionIssuedNotification implements PartiesNotification 
         return notificationService.sendLetter(letterRequest, caseReferenceNumber);
     }
 
-    private Map<String, String> getUploadedDocuments(CaseData caseData) {
+    @Override
+    public Map<String, String> getUploadedDocuments(final CaseData caseData) {
         final CaseIssueFinalDecision caseIssueFinalDecision = caseData.getCaseIssueFinalDecision();
 
         final Map<String, String> uploadedDocuments = new HashMap<>();
@@ -214,5 +257,18 @@ public class CaseFinalDecisionIssuedNotification implements PartiesNotification 
         if (citizenDashboardEnabled) {
             templateVars.put(DASHBOARD_KEY, citizenDashboardUrl);
         }
+    }
+
+    @Override
+    public Set<NotificationParties> buildCorrespondenceParties(NotificationContext context) {
+        CicCase cicCase = context.getCaseData().getCicCase();
+
+        if (cicCase.getCaseSubcategory() == CaseSubcategory.FATAL
+            || cicCase.getCaseSubcategory() == CaseSubcategory.MINOR) {
+
+            return getNotificationParties(cicCase, Set.of(SUBJECT));
+        }
+
+        return getNotificationParties(cicCase);
     }
 }

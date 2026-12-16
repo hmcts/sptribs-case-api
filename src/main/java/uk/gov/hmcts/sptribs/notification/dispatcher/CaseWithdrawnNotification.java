@@ -8,20 +8,25 @@ import uk.gov.hmcts.sptribs.caseworker.model.CloseCase;
 import uk.gov.hmcts.sptribs.ciccase.model.CaseData;
 import uk.gov.hmcts.sptribs.ciccase.model.CicCase;
 import uk.gov.hmcts.sptribs.ciccase.model.ContactPreferenceType;
+import uk.gov.hmcts.sptribs.ciccase.model.NotificationParties;
 import uk.gov.hmcts.sptribs.ciccase.model.NotificationResponse;
 import uk.gov.hmcts.sptribs.notification.NotificationHelper;
 import uk.gov.hmcts.sptribs.notification.NotificationServiceCIC;
 import uk.gov.hmcts.sptribs.notification.PartiesNotification;
 import uk.gov.hmcts.sptribs.notification.TemplateName;
+import uk.gov.hmcts.sptribs.notification.model.NotificationContext;
 import uk.gov.hmcts.sptribs.notification.model.NotificationRequest;
+import uk.gov.hmcts.sptribs.notification.model.Party;
 
 import java.util.Map;
+import java.util.Set;
 
 import static uk.gov.hmcts.sptribs.caseworker.model.CloseReason.DeathOfAppellant;
 import static uk.gov.hmcts.sptribs.common.CommonConstants.CLOSURE_INFORMATION;
 import static uk.gov.hmcts.sptribs.common.CommonConstants.CLOSURE_REASON;
 import static uk.gov.hmcts.sptribs.common.CommonConstants.DEATH_OF_APPELLANT_EMAIL_CONTENT;
 import static uk.gov.hmcts.sptribs.common.CommonConstants.NONE_PROVIDED;
+import static uk.gov.hmcts.sptribs.notification.NotificationHelper.getNotificationParties;
 
 @Component
 @Slf4j
@@ -45,7 +50,8 @@ public class CaseWithdrawnNotification implements PartiesNotification {
         addCaseClosedTemplateVars(caseData, templateVars);
 
         if (ContactPreferenceType.EMAIL.equals(cicCase.getContactPreferenceType())) {
-            final NotificationResponse caseWithdrawnNotifyResponse = sendEmailNotification(cicCase.getEmail(), templateVars, caseNumber);
+            final NotificationResponse caseWithdrawnNotifyResponse = sendEmailNotification(cicCase.getEmail(), templateVars, caseNumber,
+                Party.SUBJECT);
             cicCase.setSubjectNotifyList(caseWithdrawnNotifyResponse);
         } else {
             notificationHelper.addAddressTemplateVars(cicCase.getAddress(), templateVars);
@@ -62,7 +68,7 @@ public class CaseWithdrawnNotification implements PartiesNotification {
 
         if (cicCase.getRepresentativeContactDetailsPreference() == ContactPreferenceType.EMAIL) {
             final NotificationResponse caseWithdrawnNotifyResponse =
-                sendEmailNotification(cicCase.getRepresentativeEmailAddress(), templateVars, caseNumber);
+                sendEmailNotification(cicCase.getRepresentativeEmailAddress(), templateVars, caseNumber, Party.REPRESENTATIVE);
             cicCase.setRepNotificationResponse(caseWithdrawnNotifyResponse);
         } else {
             notificationHelper.addAddressTemplateVars(cicCase.getRepresentativeAddress(), templateVars);
@@ -78,7 +84,7 @@ public class CaseWithdrawnNotification implements PartiesNotification {
         addCaseClosedTemplateVars(caseData, respondentTemplateVars);
 
         final NotificationResponse caseWithdrawnNotifyResponse =
-            sendEmailNotification(cicCase.getRespondentEmail(), respondentTemplateVars, caseNumber);
+            sendEmailNotification(cicCase.getRespondentEmail(), respondentTemplateVars, caseNumber, Party.RESPONDENT);
         cicCase.setResNotificationResponse(caseWithdrawnNotifyResponse);
     }
 
@@ -91,7 +97,7 @@ public class CaseWithdrawnNotification implements PartiesNotification {
 
         if (cicCase.getContactPreferenceType() == ContactPreferenceType.EMAIL) {
             final NotificationResponse caseWithdrawnNotifyResponse =
-                sendEmailNotification(cicCase.getApplicantEmailAddress(), templateVars, caseNumber);
+                sendEmailNotification(cicCase.getApplicantEmailAddress(), templateVars, caseNumber, Party.APPLICANT);
             cicCase.setAppNotificationResponse(caseWithdrawnNotifyResponse);
         } else {
             notificationHelper.addAddressTemplateVars(cicCase.getApplicantAddress(), templateVars);
@@ -101,12 +107,13 @@ public class CaseWithdrawnNotification implements PartiesNotification {
 
     private NotificationResponse sendEmailNotification(final String destinationAddress,
                                                        final Map<String, Object> templateVars,
-                                                       String caseReferenceNumber) {
+                                                       String caseReferenceNumber,
+                                                       Party receivingParty) {
         final NotificationRequest request = notificationHelper.buildEmailNotificationRequest(
             destinationAddress,
             templateVars,
             TemplateName.CASE_WITHDRAWN_EMAIL);
-        return notificationService.sendEmail(request, caseReferenceNumber, null);
+        return notificationService.sendEmail(request, caseReferenceNumber, receivingParty);
     }
 
     private void sendLetterNotification(Map<String, Object> templateVarsLetter, String caseReferenceNumber) {
@@ -127,5 +134,12 @@ public class CaseWithdrawnNotification implements PartiesNotification {
             templateVars.put(CLOSURE_REASON, closeCase.getCloseCaseReason());
         }
         templateVars.put(CLOSURE_INFORMATION, additionalDetail);
+    }
+
+    @Override
+    public Set<NotificationParties> buildCorrespondenceParties(NotificationContext context) {
+        CicCase cicCase = context.getCaseData().getCicCase();
+
+        return getNotificationParties(cicCase);
     }
 }

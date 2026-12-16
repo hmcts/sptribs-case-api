@@ -19,11 +19,13 @@ import uk.gov.hmcts.sptribs.caseworker.model.ReinstateReason;
 import uk.gov.hmcts.sptribs.ciccase.model.CaseData;
 import uk.gov.hmcts.sptribs.ciccase.model.CicCase;
 import uk.gov.hmcts.sptribs.ciccase.model.ContactPreferenceType;
+import uk.gov.hmcts.sptribs.ciccase.model.NotificationResponse;
 import uk.gov.hmcts.sptribs.document.model.CaseworkerCICDocument;
 import uk.gov.hmcts.sptribs.notification.NotificationHelper;
 import uk.gov.hmcts.sptribs.notification.NotificationServiceCIC;
 import uk.gov.hmcts.sptribs.notification.TemplateName;
 import uk.gov.hmcts.sptribs.notification.model.NotificationRequest;
+import uk.gov.hmcts.sptribs.notification.model.Party;
 
 import java.util.HashMap;
 import java.util.List;
@@ -32,6 +34,7 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doNothing;
@@ -91,7 +94,7 @@ public class NewOrderIssuedNotificationTest {
 
             //Then
             verify(notificationService).sendEmail(any(NotificationRequest.class), selectedDocumentsCaptor.capture(),
-                eq(TEST_CASE_ID.toString()), eq(null));
+                eq(TEST_CASE_ID.toString()), eq(Party.SUBJECT));
             verify(notificationHelper).buildEmailNotificationRequest(
                 eq(data.getCicCase().getEmail()),
                 eq(true),
@@ -125,7 +128,7 @@ public class NewOrderIssuedNotificationTest {
             newOrderIssuedNotification.sendToSubject(data, TEST_CASE_ID.toString());
 
             verify(notificationService).sendEmail(any(NotificationRequest.class), selectedDocumentsCaptor.capture(),
-                eq(TEST_CASE_ID.toString()), eq(null));
+                eq(TEST_CASE_ID.toString()), eq(Party.SUBJECT));
             assertThat(selectedDocumentsCaptor.getValue()).hasSize(1);
 
             verify(notificationHelper).buildEmailNotificationRequest(eq(data.getCicCase().getEmail()), eq(true),
@@ -186,7 +189,7 @@ public class NewOrderIssuedNotificationTest {
             assertThat(templateVarsCaptor.getValue()).doesNotContainKey(DASHBOARD_KEY);
 
             verify(notificationService).sendEmail(any(NotificationRequest.class),selectedDocumentsCaptor.capture(),
-                eq(TEST_CASE_ID.toString()), eq(null));
+                eq(TEST_CASE_ID.toString()), eq(Party.RESPONDENT));
             assertThat(selectedDocumentsCaptor.getValue()).hasSize(1);
         }
 
@@ -224,7 +227,7 @@ public class NewOrderIssuedNotificationTest {
             assertThat(templateVarsCaptor.getValue()).doesNotContainKey(DASHBOARD_KEY);
 
             verify(notificationService).sendEmail(any(NotificationRequest.class), selectedDocumentsCaptor.capture(),
-                eq(TEST_CASE_ID.toString()), eq(null));
+                eq(TEST_CASE_ID.toString()), eq(Party.REPRESENTATIVE));
             assertThat(selectedDocumentsCaptor.getValue()).hasSize(1);
             assertThat(selectedDocumentsCaptor.getValue().getFirst().getDocumentLink()).isEqualTo(document);
         }
@@ -279,7 +282,7 @@ public class NewOrderIssuedNotificationTest {
             assertThat(templateVarsCaptor.getValue()).doesNotContainKey(DASHBOARD_KEY);
 
             verify(notificationService).sendEmail(any(NotificationRequest.class), selectedDocumentsCaptor.capture(),
-                eq(TEST_CASE_ID.toString()), eq(null));
+                eq(TEST_CASE_ID.toString()), eq(Party.APPLICANT));
             assertThat(selectedDocumentsCaptor.getValue()).hasSize(1);
         }
 
@@ -301,7 +304,7 @@ public class NewOrderIssuedNotificationTest {
 
             //Then
             verify(notificationService).sendEmail(any(NotificationRequest.class), selectedDocumentsCaptor.capture(),
-                eq(TEST_CASE_ID.toString()), eq(null));
+                eq(TEST_CASE_ID.toString()), eq(Party.APPLICANT));
             verify(notificationHelper).buildEmailNotificationRequest(
                 eq(data.getCicCase().getApplicantEmailAddress()),
                 eq(true),
@@ -366,7 +369,7 @@ public class NewOrderIssuedNotificationTest {
 
             //Then
             verify(notificationService).sendEmail(any(NotificationRequest.class), selectedDocumentsCaptor.capture(),
-                eq(TEST_CASE_ID.toString()), eq(null));
+                eq(TEST_CASE_ID.toString()), eq(Party.SUBJECT));
             verify(notificationHelper).buildEmailNotificationRequest(
                 eq(data.getCicCase().getEmail()),
                 eq(true),
@@ -387,5 +390,52 @@ public class NewOrderIssuedNotificationTest {
         return CaseData.builder()
             .cicCase(cicCase)
             .build();
+    }
+
+    @Test
+    void shouldReturnCorrespondenceIdOfEmailSentToSubject() {
+        //Given
+        final CaseData data = getMockCaseData();
+        data.getCicCase().setContactPreferenceType(ContactPreferenceType.EMAIL);
+        data.getCicCase().setEmail("testSubject@outlook.com");
+
+        final Order order = Order.builder().uploadedFile(getCICDocumentList("test.pdf")).build();
+        final ListValue<Order> orderListValue = new ListValue<>();
+        orderListValue.setValue(order);
+        data.getCicCase().setOrderList(List.of(orderListValue));
+
+        when(notificationHelper.buildEmailNotificationRequest(any(), anyBoolean(), anyMap(), anyMap(), any(TemplateName.class)))
+            .thenReturn(NotificationRequest.builder().build());
+        when(notificationHelper.getSubjectCommonVars(any(), any(CaseData.class))).thenReturn(new HashMap<>());
+        when(notificationService.sendEmail(any(NotificationRequest.class), anyList(), eq(TEST_CASE_ID.toString()), eq(Party.SUBJECT)))
+            .thenReturn(NotificationResponse.builder().id("correspondence-id").build());
+
+        //When
+        final String correspondenceId = newOrderIssuedNotification.sendToSubject(data, TEST_CASE_ID.toString(), Map.of());
+
+        //Then
+        assertThat(correspondenceId).isEqualTo("correspondence-id");
+    }
+
+    @Test
+    void shouldExposeLatestOrderForLinkingToCorrespondence() {
+        //Given
+        final CaseData data = getMockCaseData();
+        final Order order = Order.builder()
+            .uploadedFile(getCICDocumentListWithUrl("test.pdf", "http://url/test.pdf")).build();
+        final ListValue<Order> orderListValue = new ListValue<>();
+        orderListValue.setValue(order);
+        data.getCicCase().setOrderList(List.of(orderListValue));
+
+        //When
+        final Map<String, String> documents = newOrderIssuedNotification.getUploadedDocuments(data);
+
+        //Then
+        assertThat(documents).containsEntry(TRIBUNAL_ORDER, "test.pdf");
+    }
+
+    @Test
+    void shouldHaveNoDocumentsToLinkWhenThereIsNoOrder() {
+        assertThat(newOrderIssuedNotification.getUploadedDocuments(getMockCaseData())).isEmpty();
     }
 }

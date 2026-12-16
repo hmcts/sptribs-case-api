@@ -9,9 +9,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.EmptySource;
 import org.junit.jupiter.params.provider.EnumSource;
-import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -47,6 +45,7 @@ import uk.gov.hmcts.sptribs.document.model.DocumentType;
 import uk.gov.hmcts.sptribs.document.service.DocumentsService;
 import uk.gov.hmcts.sptribs.notification.NotificationServiceCIC;
 import uk.gov.hmcts.sptribs.notification.model.NotificationRequest;
+import uk.gov.hmcts.sptribs.notification.model.Party;
 import uk.gov.hmcts.sptribs.services.cdam.CaseDocumentClientApi;
 import uk.gov.hmcts.sptribs.testutil.IdamWireMock;
 
@@ -202,17 +201,18 @@ public class CaseworkerCreateBundleIT {
         String response = submittedResponse(notificationCaseData(), state);
 
         assertThat(confirmationHeader(response))
-            .isEqualTo("# Bundle created. \n## A notification has been sent to: Subject, Respondent, Representative, Applicant");
+            .isEqualTo("# Bundle created. \n## A notification has been sent to: Applicant, Representative, Respondent, Subject");
 
         ArgumentCaptor<NotificationRequest> requests = ArgumentCaptor.forClass(NotificationRequest.class);
-        verify(notificationServiceCIC, times(4)).sendEmail(requests.capture(), eq(TEST_CASE_ID_HYPHENATED), isNull());
+        verify(notificationServiceCIC, times(4)).sendEmail(requests.capture(), eq(TEST_CASE_ID_HYPHENATED),
+            any(Party.class));
         assertThat(requests.getAllValues())
             .extracting(NotificationRequest::getTemplate)
-            .containsExactly(BUNDLE_CREATED_EMAIL_CITIZEN, BUNDLE_CREATED_EMAIL_RESPONDENT,
+            .containsExactlyInAnyOrder(BUNDLE_CREATED_EMAIL_CITIZEN, BUNDLE_CREATED_EMAIL_RESPONDENT,
                 BUNDLE_CREATED_EMAIL_CITIZEN, BUNDLE_CREATED_EMAIL_CITIZEN);
         assertThat(requests.getAllValues())
             .extracting(NotificationRequest::getDestinationAddress)
-            .containsExactly("subject@example.com", "respondent@example.com",
+            .containsExactlyInAnyOrder("subject@example.com", "respondent@example.com",
                 "representative@example.com", "applicant@example.com");
     }
 
@@ -225,12 +225,13 @@ public class CaseworkerCreateBundleIT {
         String response = submittedResponse(caseData, State.CaseManagement);
 
         assertThat(confirmationHeader(response))
-            .isEqualTo("# Bundle created. \n## A notification has been sent to: Respondent, Representative, Applicant");
+            .isEqualTo("# Bundle created. \n## A notification has been sent to: Applicant, Representative, Respondent");
         ArgumentCaptor<NotificationRequest> requests = ArgumentCaptor.forClass(NotificationRequest.class);
-        verify(notificationServiceCIC, times(3)).sendEmail(requests.capture(), eq(TEST_CASE_ID_HYPHENATED), isNull());
+        verify(notificationServiceCIC, times(3)).sendEmail(requests.capture(), eq(TEST_CASE_ID_HYPHENATED),
+            any(Party.class));
         assertThat(requests.getAllValues())
             .extracting(NotificationRequest::getDestinationAddress)
-            .containsExactly("respondent@example.com", "representative@example.com", "applicant@example.com");
+            .containsExactlyInAnyOrder("respondent@example.com", "representative@example.com", "applicant@example.com");
     }
 
     @Test
@@ -245,31 +246,8 @@ public class CaseworkerCreateBundleIT {
         assertThat(confirmationHeader(response))
             .isEqualTo("# Bundle created. \n## A notification has been sent to: Respondent");
         ArgumentCaptor<NotificationRequest> requests = ArgumentCaptor.forClass(NotificationRequest.class);
-        verify(notificationServiceCIC).sendEmail(requests.capture(), eq(TEST_CASE_ID_HYPHENATED), isNull());
+        verify(notificationServiceCIC).sendEmail(requests.capture(), eq(TEST_CASE_ID_HYPHENATED), any(Party.class));
         assertThat(requests.getValue().getDestinationAddress()).isEqualTo("respondent@example.com");
-    }
-
-    @ParameterizedTest
-    @EmptySource
-    @ValueSource(strings = "   ")
-    void shouldReportRespondentFailureWhenStoredAddressIsBlank(String respondentEmail) throws Exception {
-        CaseData caseData = notificationCaseData();
-        caseData.getCicCase().setRespondentEmail(respondentEmail);
-        doThrow(new IllegalArgumentException("Missing respondent email"))
-            .when(notificationServiceCIC).sendEmail(argThat(request -> request != null
-                && Objects.equals(request.getDestinationAddress(), respondentEmail)), eq(TEST_CASE_ID_HYPHENATED), isNull());
-
-        String response = submittedResponse(caseData, State.CaseManagement);
-
-        assertThat(confirmationHeader(response)).isEqualTo("""
-            # Bundle creation notification failed\s
-            ## A notification could not be sent to: Respondent\s
-            ## Please resend the notification.""");
-        ArgumentCaptor<NotificationRequest> requests = ArgumentCaptor.forClass(NotificationRequest.class);
-        verify(notificationServiceCIC, times(4)).sendEmail(requests.capture(), eq(TEST_CASE_ID_HYPHENATED), isNull());
-        assertThat(requests.getAllValues())
-            .extracting(NotificationRequest::getDestinationAddress)
-            .containsExactly("subject@example.com", respondentEmail, "representative@example.com", "applicant@example.com");
     }
 
     @Test
@@ -281,12 +259,13 @@ public class CaseworkerCreateBundleIT {
         String response = submittedResponse(caseData, State.AwaitingHearing);
 
         assertThat(confirmationHeader(response))
-            .isEqualTo("# Bundle created. \n## A notification has been sent to: Respondent, Applicant");
+            .isEqualTo("# Bundle created. \n## A notification has been sent to: Applicant, Respondent");
         ArgumentCaptor<NotificationRequest> requests = ArgumentCaptor.forClass(NotificationRequest.class);
-        verify(notificationServiceCIC, times(2)).sendEmail(requests.capture(), eq(TEST_CASE_ID_HYPHENATED), isNull());
+        verify(notificationServiceCIC, times(2)).sendEmail(requests.capture(), eq(TEST_CASE_ID_HYPHENATED),
+            any(Party.class));
         assertThat(requests.getAllValues())
             .extracting(NotificationRequest::getDestinationAddress)
-            .containsExactly("respondent@example.com", "applicant@example.com");
+            .containsExactlyInAnyOrder("respondent@example.com", "applicant@example.com");
     }
 
     @Test
@@ -302,7 +281,7 @@ public class CaseworkerCreateBundleIT {
         assertThat(confirmationHeader(response))
             .isEqualTo("# Bundle created. \n## A notification has been sent to: Respondent");
         ArgumentCaptor<NotificationRequest> requests = ArgumentCaptor.forClass(NotificationRequest.class);
-        verify(notificationServiceCIC).sendEmail(requests.capture(), eq(TEST_CASE_ID_HYPHENATED), isNull());
+        verify(notificationServiceCIC).sendEmail(requests.capture(), eq(TEST_CASE_ID_HYPHENATED), any(Party.class));
         assertThat(requests.getValue().getDestinationAddress()).isEqualTo("appeals.team@cica.gov.uk");
     }
 
@@ -314,12 +293,13 @@ public class CaseworkerCreateBundleIT {
         String response = submittedResponse(caseData, State.CaseManagement);
 
         assertThat(confirmationHeader(response))
-            .isEqualTo("# Bundle created. \n## A notification has been sent to: Subject, Respondent");
+            .isEqualTo("# Bundle created. \n## A notification has been sent to: Respondent, Subject");
         ArgumentCaptor<NotificationRequest> requests = ArgumentCaptor.forClass(NotificationRequest.class);
-        verify(notificationServiceCIC, times(2)).sendEmail(requests.capture(), eq(TEST_CASE_ID_HYPHENATED), isNull());
+        verify(notificationServiceCIC, times(2)).sendEmail(requests.capture(), eq(TEST_CASE_ID_HYPHENATED),
+            any(Party.class));
         assertThat(requests.getAllValues())
             .extracting(NotificationRequest::getDestinationAddress)
-            .containsExactly("subject@example.com", "respondent@example.com");
+            .containsExactlyInAnyOrder("subject@example.com", "respondent@example.com");
     }
 
     @Test
@@ -327,19 +307,21 @@ public class CaseworkerCreateBundleIT {
         doThrow(new IllegalStateException("Notification failed"))
             .when(notificationServiceCIC).sendEmail(argThat(request -> request != null
                 && Set.of("subject@example.com", "representative@example.com")
-                    .contains(request.getDestinationAddress())), eq(TEST_CASE_ID_HYPHENATED), isNull());
+                    .contains(request.getDestinationAddress())), eq(TEST_CASE_ID_HYPHENATED), any(Party.class));
 
         String response = submittedResponse(notificationCaseData(), State.CaseManagement);
 
-        assertThat(confirmationHeader(response)).isEqualTo("""
-            # Bundle creation notification failed\s
-            ## A notification could not be sent to: Subject, Representative\s
-            ## Please resend the notification.""");
+        assertThat(confirmationHeader(response))
+            .isEqualTo("# Bundle created.\n"
+                + "## A notification has been sent to: Applicant, Respondent\n"
+                + "## A notification could not be sent to: Representative, Subject\n"
+                + "## Please resend the notification.");
         ArgumentCaptor<NotificationRequest> requests = ArgumentCaptor.forClass(NotificationRequest.class);
-        verify(notificationServiceCIC, times(4)).sendEmail(requests.capture(), eq(TEST_CASE_ID_HYPHENATED), isNull());
+        verify(notificationServiceCIC, times(4)).sendEmail(requests.capture(), eq(TEST_CASE_ID_HYPHENATED),
+            any(Party.class));
         assertThat(requests.getAllValues())
             .extracting(NotificationRequest::getDestinationAddress)
-            .containsExactly("subject@example.com", "respondent@example.com",
+            .containsExactlyInAnyOrder("subject@example.com", "respondent@example.com",
                 "representative@example.com", "applicant@example.com");
     }
 

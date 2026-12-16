@@ -29,13 +29,15 @@ import uk.gov.hmcts.sptribs.caseworker.model.CaseIssue;
 import uk.gov.hmcts.sptribs.caseworker.model.Slot;
 import uk.gov.hmcts.sptribs.ciccase.model.CaseData;
 import uk.gov.hmcts.sptribs.ciccase.model.CicCase;
+import uk.gov.hmcts.sptribs.ciccase.model.NotificationParties;
 import uk.gov.hmcts.sptribs.ciccase.model.State;
 import uk.gov.hmcts.sptribs.ciccase.model.UserRole;
 import uk.gov.hmcts.sptribs.ciccase.model.access.Permissions;
 import uk.gov.hmcts.sptribs.document.model.CaseworkerCICDocument;
 import uk.gov.hmcts.sptribs.document.model.DocumentType;
 import uk.gov.hmcts.sptribs.notification.dispatcher.CaseIssuedNotification;
-import uk.gov.hmcts.sptribs.notification.exception.NotificationException;
+import uk.gov.hmcts.sptribs.notification.dispatcher.NotificationDispatcher;
+import uk.gov.hmcts.sptribs.notification.model.NotificationContext;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -44,12 +46,12 @@ import java.util.Set;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.doNothing;
-import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static uk.gov.hmcts.sptribs.ciccase.model.ApplicantCIC.APPLICANT_CIC;
 import static uk.gov.hmcts.sptribs.ciccase.model.RepresentativeCIC.REPRESENTATIVE;
@@ -84,6 +86,9 @@ class CaseworkerIssueCaseTest {
     @Mock
     private CaseIssuedNotification caseIssuedNotification;
 
+    @Mock
+    private NotificationDispatcher notificationDispatcher;
+
     private final String bankHolidayUrl = "https://www.gov.uk/bank-holidays/scotland.json";
 
     private final String baseUrl = "http://localhost:4013/";
@@ -94,7 +99,8 @@ class CaseworkerIssueCaseTest {
 
     @BeforeEach
     void setUp() {
-        caseworkerIssueCase = new CaseworkerIssueCase(caseIssuedNotification, bankHolidayService, bankHolidayUrl, baseUrl);
+        caseworkerIssueCase = new CaseworkerIssueCase(
+            caseIssuedNotification, notificationDispatcher, bankHolidayService, bankHolidayUrl, baseUrl);
 
         Mockito.reset(bankHolidayService, caseIssuedNotification);
     }
@@ -208,11 +214,6 @@ class CaseworkerIssueCaseTest {
         AboutToStartOrSubmitResponse<CaseData, State> response =
             caseworkerIssueCase.aboutToSubmit(updatedCaseDetails, beforeDetails);
 
-        doNothing().when(caseIssuedNotification).sendToSubject(caseData, caseData.getHyphenatedCaseRef());
-        doNothing().when(caseIssuedNotification).sendToApplicant(caseData, caseData.getHyphenatedCaseRef());
-        doNothing().when(caseIssuedNotification).sendToRepresentative(caseData, caseData.getHyphenatedCaseRef());
-        doNothing().when(caseIssuedNotification).sendToRespondent(caseData, caseData.getHyphenatedCaseRef());
-
         SubmittedCallbackResponse submittedResponse = caseworkerIssueCase.submitted(updatedCaseDetails, beforeDetails);
 
         assertThat(response.getData().getCicCase().getNotifyPartyApplicant()).isNotNull();
@@ -238,26 +239,52 @@ class CaseworkerIssueCaseTest {
         final CaseDetails<CaseData, State> caseDetails = new CaseDetails<>();
         caseDetails.setData(caseData);
 
-        doThrow(NotificationException.class)
-            .when(caseIssuedNotification)
-            .sendToSubject(caseData, hyphenatedCaseRef);
-        doThrow(NotificationException.class)
-            .when(caseIssuedNotification)
-            .sendToApplicant(caseData, hyphenatedCaseRef);
-        doThrow(NotificationException.class)
-            .when(caseIssuedNotification)
-            .sendToRepresentative(caseData, hyphenatedCaseRef);
-        doThrow(NotificationException.class)
-            .when(caseIssuedNotification)
-            .sendToRespondent(caseData, hyphenatedCaseRef);
-
+        doAnswer(invocation -> {
+            NotificationContext context = invocation.getArgument(0);
+            if (context.getNotification() == caseIssuedNotification) {
+                context.getErrors().add(NotificationParties.SUBJECT.getLabel());
+                context.getErrors().add(NotificationParties.APPLICANT.getLabel());
+                context.getErrors().add(NotificationParties.REPRESENTATIVE.getLabel());
+                context.getErrors().add(NotificationParties.RESPONDENT.getLabel());
+            }
+            return null;
+        }).when(notificationDispatcher).sendToCorrespondenceParties(any(NotificationContext.class));
         SubmittedCallbackResponse submittedResponse = caseworkerIssueCase.submitted(caseDetails, caseDetails);
 
         assertThat(submittedResponse.getConfirmationHeader())
             .isEqualTo("""
                 # Issue case notification failed\s
-                ## A notification could not be sent to: Subject, Applicant, Representative, Respondent\s
+                ## A notification could not be sent to: Applicant, Representative, Respondent, Subject\s
                 ## Please resend the notification.""");
+    }
+
+    @Test
+    void shouldReturnCombinedMessageWhenSomeNotificationsSentAndSomeFail() {
+        final CaseData caseData = caseData();
+        caseData.setHyphenatedCaseRef(caseData.formatCaseRef(TEST_CASE_ID));
+        caseData.getCicCase().setNotifyPartySubject(Set.of(SUBJECT));
+        caseData.getCicCase().setNotifyPartyApplicant(Set.of(APPLICANT_CIC));
+        caseData.getCicCase().setNotifyPartyRepresentative(Set.of(REPRESENTATIVE));
+        caseData.getCicCase().setNotifyPartyRespondent(Set.of(RESPONDENT));
+
+        final CaseDetails<CaseData, State> caseDetails = new CaseDetails<>();
+        caseDetails.setData(caseData);
+
+        doAnswer(invocation -> {
+            NotificationContext context = invocation.getArgument(0);
+            if (context.getNotification() == caseIssuedNotification) {
+                context.getSent().add(NotificationParties.SUBJECT.getLabel());
+                context.getErrors().add(NotificationParties.RESPONDENT.getLabel());
+            }
+            return null;
+        }).when(notificationDispatcher).sendToCorrespondenceParties(any(NotificationContext.class));
+
+        SubmittedCallbackResponse submittedResponse = caseworkerIssueCase.submitted(caseDetails, caseDetails);
+
+        assertThat(submittedResponse.getConfirmationHeader())
+            .contains("Case issued.")
+            .contains("## A notification could not be sent to: Respondent")
+            .contains("## Please resend the notification.");
     }
 
     @Test
@@ -273,7 +300,11 @@ class CaseworkerIssueCaseTest {
         SubmittedCallbackResponse response = caseworkerIssueCase.submitted(details, details);
 
         assertThat(response.getConfirmationHeader()).contains("This case has now been issued.");
-        verifyNoInteractions(caseIssuedNotification);
+        verify(caseIssuedNotification, never()).sendToSubject(any(), any(), any());
+        verify(caseIssuedNotification, never()).sendToRepresentative(any(), any(), any());
+        verify(caseIssuedNotification, never()).sendToApplicant(any(), any(), any());
+        verify(caseIssuedNotification, never()).sendToRespondent(any(), any(), any());
+        verify(notificationDispatcher).sendToCorrespondenceParties(any(NotificationContext.class));
     }
 
     @Test
@@ -460,7 +491,8 @@ class CaseworkerIssueCaseTest {
         CaseDetails<CaseData, State> details = new CaseDetails<>();
         details.setData(caseData);
 
-        when(bankHolidayService.getScottishBankHolidays(anyString())).thenReturn(getBankHolidayResponse());
+        when(bankHolidayService.getScottishBankHolidays(bankHolidayUrl))
+            .thenReturn(getBankHolidayResponse());
 
         caseworkerIssueCase.aboutToSubmit(details, details);
 

@@ -23,6 +23,7 @@ import uk.gov.hmcts.sptribs.document.model.DocumentType;
 import uk.gov.hmcts.sptribs.manager.CaseDataITManager;
 import uk.gov.hmcts.sptribs.manager.CaseDocumentITManager;
 import uk.gov.hmcts.sptribs.notification.NotificationServiceCIC;
+import uk.gov.hmcts.sptribs.notification.model.Party;
 import uk.gov.hmcts.sptribs.testutil.IdamWireMock;
 
 import java.time.OffsetDateTime;
@@ -318,12 +319,13 @@ public class ReinstateCaseIT extends IntegrationTestBase {
             .inPath(CONFIRMATION_HEADER)
             .isString()
             .contains("""
-                        # Case reinstated\s
-                        ##  The case record will now be reopened.\s
-                        ## A notification has been sent to: Subject, Respondent, Representative, Applicant\s"""
+                        # Case reinstated.\s
+                        ## The case record will now be reopened.\s
+                        ## A notification has been sent to: Applicant, Representative, Respondent, Subject\s"""
             );
 
-        verify(notificationServiceCIC, times(4)).sendEmail(any(), eq(TEST_CASE_ID_HYPHENATED), eq(null));
+        verify(notificationServiceCIC, times(4)).sendEmail(any(), eq(TEST_CASE_ID_HYPHENATED),
+            any(Party.class));
         verifyNoMoreInteractions(notificationServiceCIC);
     }
 
@@ -357,7 +359,9 @@ public class ReinstateCaseIT extends IntegrationTestBase {
         assertThatJson(response)
             .inPath(CONFIRMATION_HEADER)
             .isString()
-            .contains("# Case Reinstate notification failed \n## Please resend the notification");
+            .contains("# Case Reinstate notification failed")
+            .contains("## A notification could not be sent to: Applicant, Representative, Respondent, Subject")
+            .contains("## Please resend the notification.");
 
         verifyNoInteractions(notificationServiceCIC);
     }

@@ -1,38 +1,30 @@
 package uk.gov.hmcts.sptribs.notification.dispatcher;
 
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
-import org.springframework.util.StringUtils;
 import uk.gov.hmcts.sptribs.ciccase.model.CaseData;
-import uk.gov.hmcts.sptribs.ciccase.model.CaseSubcategory;
 import uk.gov.hmcts.sptribs.ciccase.model.CicCase;
 import uk.gov.hmcts.sptribs.ciccase.model.NotificationParties;
 import uk.gov.hmcts.sptribs.ciccase.model.NotificationResponse;
-import uk.gov.hmcts.sptribs.ciccase.model.PartiesCIC;
 import uk.gov.hmcts.sptribs.common.CommonConstants;
 import uk.gov.hmcts.sptribs.notification.NotificationHelper;
 import uk.gov.hmcts.sptribs.notification.NotificationServiceCIC;
 import uk.gov.hmcts.sptribs.notification.PartiesNotification;
 import uk.gov.hmcts.sptribs.notification.TemplateName;
+import uk.gov.hmcts.sptribs.notification.model.NotificationContext;
+import uk.gov.hmcts.sptribs.notification.model.Party;
 
-import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-import static uk.gov.hmcts.sptribs.ciccase.model.NotificationParties.APPLICANT;
-import static uk.gov.hmcts.sptribs.ciccase.model.NotificationParties.REPRESENTATIVE;
-import static uk.gov.hmcts.sptribs.ciccase.model.NotificationParties.RESPONDENT;
-import static uk.gov.hmcts.sptribs.ciccase.model.NotificationParties.SUBJECT;
 import static uk.gov.hmcts.sptribs.common.CommonConstants.DASHBOARD_KEY;
+import static uk.gov.hmcts.sptribs.notification.NotificationHelper.getNotificationPartiesBundle;
 import static uk.gov.hmcts.sptribs.notification.TemplateName.BUNDLE_CREATED_EMAIL_CITIZEN;
 import static uk.gov.hmcts.sptribs.notification.TemplateName.BUNDLE_CREATED_EMAIL_RESPONDENT;
 
 @Component
-@Slf4j
 public class BundleCreatedNotification implements PartiesNotification {
 
     private final NotificationServiceCIC notificationService;
@@ -51,45 +43,6 @@ public class BundleCreatedNotification implements PartiesNotification {
         this.notificationHelper = notificationHelper;
     }
 
-    public DispatchResult dispatch(CaseData caseData, String caseNumber) {
-        CicCase cicCase = caseData.getCicCase();
-        Set<PartiesCIC> parties = cicCase.getPartiesCIC();
-        Set<NotificationParties> sentParties = new HashSet<>();
-        List<NotificationParties> failedParties = new ArrayList<>();
-
-        if (cicCase.getCaseSubcategory() != CaseSubcategory.FATAL
-            && cicCase.getCaseSubcategory() != CaseSubcategory.MINOR
-            && StringUtils.hasText(cicCase.getEmail())) {
-            attemptSend(() -> sendToSubject(caseData, caseNumber), SUBJECT, caseNumber, sentParties, failedParties);
-        }
-
-        attemptSend(() -> sendToRespondent(caseData, caseNumber), RESPONDENT, caseNumber, sentParties, failedParties);
-
-        if (parties != null && parties.contains(PartiesCIC.REPRESENTATIVE)
-            && StringUtils.hasText(cicCase.getRepresentativeEmailAddress())) {
-            attemptSend(() -> sendToRepresentative(caseData, caseNumber), REPRESENTATIVE, caseNumber, sentParties, failedParties);
-        }
-
-        if (parties != null && parties.contains(PartiesCIC.APPLICANT)
-            && StringUtils.hasText(cicCase.getApplicantEmailAddress())) {
-            attemptSend(() -> sendToApplicant(caseData, caseNumber), APPLICANT, caseNumber, sentParties, failedParties);
-        }
-
-        return new DispatchResult(Set.copyOf(sentParties), List.copyOf(failedParties));
-    }
-
-    private void attemptSend(Runnable send, NotificationParties party, String caseNumber,
-                             Set<NotificationParties> sentParties, List<NotificationParties> failedParties) {
-        try {
-            send.run();
-            sentParties.add(party);
-        } catch (Exception notificationException) {
-            log.error("Failed to send bundle created notification to {} for case {}",
-                party.getLabel(), caseNumber, notificationException);
-            failedParties.add(party);
-        }
-    }
-
     public record DispatchResult(Set<NotificationParties> sentParties, List<NotificationParties> failedParties) {
     }
 
@@ -104,7 +57,8 @@ public class BundleCreatedNotification implements PartiesNotification {
             templateVarsSubject,
             cicCase.getEmail(),
             BUNDLE_CREATED_EMAIL_CITIZEN,
-            caseNumber
+            caseNumber,
+            Party.SUBJECT
         );
 
         cicCase.setSubjectNotifyList(notificationResponse);
@@ -120,7 +74,7 @@ public class BundleCreatedNotification implements PartiesNotification {
         final NotificationResponse notificationResponse;
 
         notificationResponse = sendEmailNotification(templateVarsApplicant,
-        cicCase.getApplicantEmailAddress(), BUNDLE_CREATED_EMAIL_CITIZEN, caseNumber);
+        cicCase.getApplicantEmailAddress(), BUNDLE_CREATED_EMAIL_CITIZEN, caseNumber, Party.APPLICANT);
 
         cicCase.setAppNotificationResponse(notificationResponse);
     }
@@ -135,7 +89,7 @@ public class BundleCreatedNotification implements PartiesNotification {
         final NotificationResponse notificationResponse;
 
         notificationResponse = sendEmailNotification(templateVarsRepresentative,
-        cicCase.getRepresentativeEmailAddress(), BUNDLE_CREATED_EMAIL_CITIZEN, caseNumber);
+        cicCase.getRepresentativeEmailAddress(), BUNDLE_CREATED_EMAIL_CITIZEN, caseNumber, Party.REPRESENTATIVE);
 
         cicCase.setRepNotificationResponse(notificationResponse);
     }
@@ -151,19 +105,27 @@ public class BundleCreatedNotification implements PartiesNotification {
             templateVarsRespondent,
             cicCase.getRespondentEmail(),
             BUNDLE_CREATED_EMAIL_RESPONDENT,
-            caseNumber
+            caseNumber,
+            Party.RESPONDENT
         );
 
         cicCase.setResNotificationResponse(notificationResponse);
     }
 
+    @Override
+    public Set<NotificationParties> buildCorrespondenceParties(NotificationContext context) {
+        CicCase cicCase = context.getCaseData().getCicCase();
+
+        return getNotificationPartiesBundle(cicCase);
+    }
+
     private NotificationResponse sendEmailNotification(final Map<String, Object> templateVars, String toEmail, TemplateName templateName,
-                                                       String caseReferenceNumber) {
+                                                       String caseReferenceNumber, Party receivingParty) {
         return notificationService.sendEmail(
             notificationHelper.buildEmailNotificationRequest(toEmail,
                 templateVars,
                 templateName),
-            caseReferenceNumber, null);
+            caseReferenceNumber, receivingParty);
     }
 
     private void addDashboardLink(Map<String, Object> templateVars) {

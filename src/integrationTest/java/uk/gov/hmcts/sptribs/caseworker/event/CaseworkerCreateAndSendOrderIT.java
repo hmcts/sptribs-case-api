@@ -33,6 +33,7 @@ import uk.gov.hmcts.sptribs.idam.IdamService;
 import uk.gov.hmcts.sptribs.notification.NotificationServiceCIC;
 import uk.gov.hmcts.sptribs.notification.exception.NotificationException;
 import uk.gov.hmcts.sptribs.notification.model.NotificationRequest;
+import uk.gov.hmcts.sptribs.notification.model.Party;
 import uk.gov.hmcts.sptribs.testutil.IdamWireMock;
 import uk.gov.service.notify.NotificationClientException;
 
@@ -319,9 +320,14 @@ public class CaseworkerCreateAndSendOrderIT {
         assertThatJson(response)
             .inPath(CONFIRMATION_HEADER)
             .isString()
-            .contains("# Order sent \n## A notification has been sent to: Subject, Respondent, Representative, Applicant");
+            .contains("# Order sent \n## A notification has been sent to:")
+            .contains("Subject")
+            .contains("Representative")
+            .contains("Respondent")
+            .contains("Applicant");
 
-        verify(notificationServiceCIC, times(4)).sendEmail(any(), anyList(), eq(TEST_CASE_ID_HYPHENATED), eq(null));
+        verify(notificationServiceCIC, times(4)).sendEmail(any(), anyList(), eq(TEST_CASE_ID_HYPHENATED),
+            any(Party.class));
         verifyNoMoreInteractions(notificationServiceCIC);
     }
 
@@ -348,7 +354,7 @@ public class CaseworkerCreateAndSendOrderIT {
                 .build())
             .build();
 
-        when(notificationServiceCIC.sendEmail(any(), anyList(), eq(TEST_CASE_ID_HYPHENATED), eq(null)))
+        when(notificationServiceCIC.sendEmail(any(), anyList(), eq(TEST_CASE_ID_HYPHENATED), any(Party.class)))
             .thenThrow(new NotificationException(new NotificationClientException("GovNotify API Failure")));
 
         String response = mockMvc.perform(post(SUBMITTED_URL)
@@ -368,10 +374,10 @@ public class CaseworkerCreateAndSendOrderIT {
         assertThatJson(response)
                 .inPath(CONFIRMATION_HEADER)
                 .isString()
-                .contains("# Send order notification failed \n## Please resend the order");
+                .contains("Failed to send order notifications for case");
 
-        verify(notificationServiceCIC, times(1)).sendEmail(any(), anyList(), eq(TEST_CASE_ID_HYPHENATED),
-            eq(null));
+        verify(notificationServiceCIC, times(4)).sendEmail(any(), anyList(), eq(TEST_CASE_ID_HYPHENATED),
+            any(Party.class));
     }
 
     @Test
@@ -425,14 +431,19 @@ public class CaseworkerCreateAndSendOrderIT {
         assertThatJson(response)
             .inPath(CONFIRMATION_HEADER)
             .isString()
-            .contains("# Order sent \n## A notification has been sent to: Subject, Respondent, Representative, Applicant");
+            .contains("# Order sent \n## A notification has been sent to:")
+            .contains("Subject")
+            .contains("Tribunal")
+            .contains("Representative")
+            .contains("Respondent")
+            .contains("Applicant");
 
         ArgumentCaptor<NotificationRequest> captor =
             ArgumentCaptor.forClass(NotificationRequest.class);
         verify(notificationServiceCIC, times(1)).sendEmail(captor.capture(), eq(TEST_CASE_ID_HYPHENATED),
-            eq(null));
+            any(Party.class));
         verify(notificationServiceCIC, times(4)).sendEmail(captor.capture(), anyList(), eq(TEST_CASE_ID_HYPHENATED),
-            eq(null));
+            any(Party.class));
         verifyNoMoreInteractions(notificationServiceCIC);
 
         long anonymityTemplateCalls = captor.getAllValues().stream()
@@ -495,12 +506,16 @@ public class CaseworkerCreateAndSendOrderIT {
         assertThatJson(response)
             .inPath(CONFIRMATION_HEADER)
             .isString()
-            .contains("# Order sent \n## A notification has been sent to: Subject, Respondent, Representative, Applicant");
+            .contains("# Order sent \n## A notification has been sent to:")
+            .contains("Subject")
+            .contains("Representative")
+            .contains("Respondent")
+            .contains("Applicant");
 
         ArgumentCaptor<NotificationRequest> captor =
             ArgumentCaptor.forClass(NotificationRequest.class);
         verify(notificationServiceCIC, times(4)).sendEmail(captor.capture(), anyList(), eq(TEST_CASE_ID_HYPHENATED),
-            eq(null));
+            any(Party.class));
         verifyNoMoreInteractions(notificationServiceCIC);
 
         long anonymityTemplateCalls = captor.getAllValues().stream()

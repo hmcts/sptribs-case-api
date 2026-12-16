@@ -104,11 +104,11 @@ public class CaseworkerContactPartiesFT extends FunctionalTestSuite {
             Arguments.of("subject", Set.of(Party.SUBJECT), "Subject"),
             Arguments.of("applicant", Set.of(Party.APPLICANT), "Applicant"),
             Arguments.of("representative", Set.of(Party.REPRESENTATIVE), "Representative"),
-            Arguments.of("subject and applicant", Set.of(Party.SUBJECT, Party.APPLICANT), "Subject, Applicant"),
-            Arguments.of("subject and representative", Set.of(Party.SUBJECT, Party.REPRESENTATIVE), "Subject, Representative"),
-            Arguments.of("applicant and representative", Set.of(Party.APPLICANT, Party.REPRESENTATIVE), "Representative, Applicant"),
+            Arguments.of("subject and applicant", Set.of(Party.SUBJECT, Party.APPLICANT), "Applicant, Subject"),
+            Arguments.of("subject and representative", Set.of(Party.SUBJECT, Party.REPRESENTATIVE), "Representative, Subject"),
+            Arguments.of("applicant and representative", Set.of(Party.APPLICANT, Party.REPRESENTATIVE), "Applicant, Representative"),
             Arguments.of("all three", Set.of(Party.SUBJECT, Party.APPLICANT, Party.REPRESENTATIVE),
-                "Subject, Representative, Applicant")
+                "Applicant, Representative, Subject")
         );
     }
 }
