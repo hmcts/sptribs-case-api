@@ -3,11 +3,18 @@ package uk.gov.hmcts.sptribs.cftlib.action;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.AriaRole;
 import com.microsoft.playwright.options.SelectOption;
+import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.pdmodel.PDPage;
 import org.junit.jupiter.api.Assertions;
 import uk.gov.hmcts.sptribs.cftlib.util.DateHelpers;
 import uk.gov.hmcts.sptribs.cftlib.util.PageHelpers;
 import uk.gov.hmcts.sptribs.cftlib.util.StringHelpers;
 
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.Calendar;
 import java.util.List;
@@ -26,6 +33,24 @@ import static uk.gov.hmcts.sptribs.cftlib.util.PageHelpers.selectorOptionsWithTi
 public class Case {
 
     private final Page page;
+
+    private void uploadTribunalForm() {
+        clickButton(page, "Add new");
+        page.selectOption("select[id$='_documentCategory']", new SelectOption().setIndex(1));
+        page.locator("textarea[id$='_documentEmailContent']").fill("Tribunal form");
+        Path form;
+        try (PDDocument pdf = new PDDocument(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            pdf.addPage(new PDPage());
+            pdf.save(out);
+            form = Files.createTempFile("tribunal-form", ".pdf");
+            Files.write(form, out.toByteArray());
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        page.waitForResponse(response -> response.url().contains("/documentsv2"),
+            () -> page.locator("input[type='file']").setInputFiles(form));
+        assertThat(page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Cancel upload"))).isDisabled();
+    }
 
     public Case(Page page) {
         this.page = page;
@@ -60,7 +85,23 @@ public class Case {
         assertThat(page.locator("h1"))
             .hasText("Case categorisation", textOptionsWithTimeout(30000));
         page.selectOption("#cicCaseCaseCategory", new SelectOption().setLabel("Assessment")); // Available options: Assessment, Eligibility
-        page.selectOption("#cicCaseCaseSubcategory", new SelectOption().setLabel("Fatal")); // Available options: Fatal, Sexual Abuse, Other
+        page.selectOption("#cicCaseCaseSubcategory", new SelectOption().setLabel("Other")); // Available options: Fatal, Sexual Abuse, Other
+        clickButton(page, "Continue");
+
+        // CICA case details are optional
+        assertThat(page.locator("h1"))
+            .hasText("Case details", textOptionsWithTimeout(30000));
+        clickButton(page, "Continue");
+
+        // Fill date of CICA initial review decision letter form
+        assertThat(page.locator("h1"))
+            .hasText("Date of CICA initial review decision letter", textOptionsWithTimeout(30000));
+        Calendar decisionDate = DateHelpers.getYesterdaysDate();
+        decisionDate.add(Calendar.DAY_OF_MONTH, -1);
+        getTextBoxByLabel(page, "Day").fill(String.valueOf(decisionDate.get(Calendar.DAY_OF_MONTH)));
+        getTextBoxByLabel(page, "Month").fill(String.valueOf(decisionDate.get(Calendar.MONTH) + 1));
+        getTextBoxByLabel(page, "Year").type(String.valueOf(decisionDate.get(Calendar.YEAR)));
+        page.locator("h1").click();
         clickButton(page, "Continue");
 
         // Fill date case received form
@@ -162,18 +203,18 @@ public class Case {
         // Upload tribunals form
         assertThat(page.locator("h1"))
             .hasText("Upload tribunal forms", textOptionsWithTimeout(30000));
+        uploadTribunalForm();
         clickButton(page, "Continue");
 
         // Fill further details form
         assertThat(page.locator("h1"))
             .hasText("Enter further details about this case", textOptionsWithTimeout(30000));
         page.selectOption("#cicCaseSchemeCic", new SelectOption().setLabel("2001"));
+        page.selectOption("select[id$='CaseRegion'], select[id*='Region']", new SelectOption().setIndex(1));
         page.locator("#cicCaseClaimLinkedToCic_Yes").click();
         getTextBoxByLabel(page, "CICA reference number").fill("CICATestReference");
         page.locator("#cicCaseCompensationClaimLinkCIC_Yes").click();
-        getTextBoxByLabel(page, "Police Authority Management Incident").fill("PAMITestReference");
         page.locator("#cicCaseFormReceivedInTime_Yes").click();
-        page.locator("#cicCaseMissedTheDeadLineCic_Yes").click();
         clickButton(page, "Continue");
 
         // Check your answers form
@@ -201,7 +242,7 @@ public class Case {
         startNextStepAction("Case: Build case");
         assertThat(page.locator("h1"))
             .hasText("Case Built", textOptionsWithTimeout(60000));
-        clickButton(page, "Submit");
+        clickButton(page, "Save and continue");
         assertThat(page.locator("h1").last())
             .hasText("Case built successful", textOptionsWithTimeout(60000));
         clickButton(page, "Close and Return to case details");
@@ -248,7 +289,7 @@ public class Case {
     }
 
     public void startNextStepAction(String actionName) {
-        page.waitForFunction("selector => document.querySelector(selector).options.length > 1",
+        page.waitForFunction("selector => document.querySelector(selector)?.options.length > 1",
             "#next-step", functionOptionsWithTimeout(60000));
         page.selectOption("#next-step", new SelectOption().setLabel(actionName));
         page.waitForFunction("selector => document.querySelector(selector).disabled === false",

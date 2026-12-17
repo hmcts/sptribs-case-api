@@ -22,7 +22,7 @@ public class Login {
 
         page.locator("[placeholder=\"Enter Username\"]").fill(username);
         page.locator("[placeholder=\"Enter Password\"]").fill("anythingWillWork");
-        page.locator("text=Sign in").click();
+        clickButton(page, "Sign in");
         assertThat(page).hasURL("http://localhost:3000/cases", new PageAssertions.HasURLOptions().setTimeout(30000));
         if (page.isVisible("button[value=\"accept\"][name=\"cookies\"]")) {
             clickButton(page, "Accept analytics cookies");

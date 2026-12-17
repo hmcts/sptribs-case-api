@@ -40,6 +40,11 @@ public class CftLibConfig implements CFTLibConfigurer {
             "TEST_CASE_WORKER_USER@mailinator.com", roleList,
             "TEST_SOLICITOR@mailinator.com", roleList);
 
+        // The system update user, which background work (such as joining a final decision with its
+        // guidance) reads and stores documents as.
+        lib.createIdamUser("st-test1@mailinator.com",
+            "caseworker", "caseworker-sptribs", "caseworker-sptribs-systemupdate");
+
         for (Map.Entry<String, List<String>> p : users.entrySet()) {
             lib.createIdamUser(p.getKey(), p.getValue().toArray(new String[0]));
             lib.createProfile(p.getKey(), CcdJurisdiction.CRIMINAL_INJURIES_COMPENSATION.getJurisdictionId(),
@@ -84,6 +89,8 @@ public class CftLibConfig implements CFTLibConfigurer {
         configWriter.generateAllCaseTypesToJSON(new File(BUILD_DEFINITIONS));
         // Load the JSON definitions for ST_CIC caseType.
         lib.importJsonDefinition(new File(BUILD_DEFINITIONS + CcdServiceCode.ST_CIC.getCaseType().getCaseTypeName()));
+        // The SDK publishes case events from these snapshots.
+        lib.dumpDefinitionSnapshots();
     }
 
 }

@@ -1,6 +1,7 @@
 package uk.gov.hmcts.sptribs.cftlib.util;
 
 import com.github.tomakehurst.wiremock.WireMockServer;
+import com.github.tomakehurst.wiremock.client.MappingBuilder;
 import jakarta.annotation.PostConstruct;
 import org.springframework.stereotype.Component;
 
@@ -16,6 +17,10 @@ public class Wiremock {
     void init() {
         server.start();
         System.out.println("Wiremock started on port " + server.port());
+    }
+
+    public static void stubFor(MappingBuilder mapping) {
+        server.stubFor(mapping);
     }
 
     public static void stopAndReset() {

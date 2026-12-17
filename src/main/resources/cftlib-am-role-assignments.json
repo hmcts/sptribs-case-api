@@ -70,5 +70,38 @@
       }
     ],
     "overrideAll": true
+  },
+  {
+    "email": "st-test1@mailinator.com",
+    "id": "44dbdffc-59b6-31a9-9dbc-40e5b3563d5d",
+    "roleAssignments": [
+      {
+        "roleType": "CASE",
+        "roleName": "idam:caseworker-sptribs-systemupdate",
+        "grantType": "SPECIFIC",
+        "roleCategory": "PROFESSIONAL",
+        "classification": "RESTRICTED",
+        "readOnly": false,
+        "attributes": {
+          "caseType": "CriminalInjuriesCompensation",
+          "jurisdiction": "ST_CIC"
+        },
+        "authorisations": []
+      },
+      {
+        "roleType": "CASE",
+        "roleName": "idam:caseworker-sptribs",
+        "grantType": "SPECIFIC",
+        "roleCategory": "PROFESSIONAL",
+        "classification": "RESTRICTED",
+        "readOnly": false,
+        "attributes": {
+          "caseType": "CriminalInjuriesCompensation",
+          "jurisdiction": "ST_CIC"
+        },
+        "authorisations": []
+      }
+    ],
+    "overrideAll": true
   }
 ]
