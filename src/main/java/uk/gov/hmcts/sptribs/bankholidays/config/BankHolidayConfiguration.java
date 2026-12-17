@@ -46,7 +46,17 @@ public class BankHolidayConfiguration {
             new MediaType("application", "*+json"),
             TEXT_PLAIN
         ));
-        return converters -> converters.addFirst(jacksonConverter);
+        // Boot 3's HttpMessageConverters placed this converter just before the default Jackson converter,
+        // after the byte[]/String/Resource/form converters. addFirst would make it claim String request bodies
+        // (JSON-quoting CCD search queries) and byte[] responses served as text/plain or application/json.
+        return converters -> {
+            int index = 0;
+            while (index < converters.size()
+                && !converters.get(index).getSupportedMediaTypes().contains(APPLICATION_JSON)) {
+                index++;
+            }
+            converters.add(index, jacksonConverter);
+        };
     }
 
     @Bean

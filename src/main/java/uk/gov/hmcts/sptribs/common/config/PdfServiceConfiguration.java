@@ -8,6 +8,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestTemplate;
 import uk.gov.hmcts.sptribs.common.service.PdfServiceClient;
 
@@ -44,6 +45,9 @@ public class PdfServiceConfiguration {
                 );
             } catch (JsonProcessingException exception) {
                 throw new IllegalStateException("Failed to convert PDF request into JSON", exception);
+            } catch (HttpClientErrorException exception) {
+                // pdf-service-client wrapped 4xx in an unchecked, non-RestClientException; callers rely on that
+                throw new IllegalStateException("Failed to request PDF from REST endpoint", exception);
             }
         };
     }
