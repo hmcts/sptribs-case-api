@@ -145,6 +145,7 @@ public class CaseData {
 
     @CCD(
         label = "Is the language preference Welsh and English?",
+        hint = "Select \"No\" for English or \"Yes\" for Welsh and English",
         access = {DefaultAccess.class, CaseworkerWithCAAAccess.class}
     )
     private YesOrNo cyLanguagePreference;
