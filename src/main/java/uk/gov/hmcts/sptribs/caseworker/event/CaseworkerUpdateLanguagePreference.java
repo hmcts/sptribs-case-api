@@ -14,6 +14,9 @@ import uk.gov.hmcts.sptribs.ciccase.model.State;
 import uk.gov.hmcts.sptribs.ciccase.model.UserRole;
 import uk.gov.hmcts.sptribs.common.ccd.PageBuilder;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import static uk.gov.hmcts.sptribs.caseworker.util.EventConstants.CASEWORKER_UPDATE_LANGUAGE_PREFERENCE;
 import static uk.gov.hmcts.sptribs.ciccase.model.UserRole.ST_CIC_CASEWORKER;
 import static uk.gov.hmcts.sptribs.ciccase.model.UserRole.ST_CIC_HEARING_CENTRE_ADMIN;
@@ -55,6 +58,8 @@ public class CaseworkerUpdateLanguagePreference implements CCDConfig<CaseData, S
     public AboutToStartOrSubmitResponse<CaseData, State> aboutToSubmit(CaseDetails<CaseData, State> details,
                                                                        CaseDetails<CaseData, State> beforeDetails) {
 
+        List<String> errors = new ArrayList<>();
+
         String updatedPreferenceSummary = "";
         if (details.getData().getCyLanguagePreference() == YesOrNo.YES) {
             updatedPreferenceSummary = "Welsh and English language preference selected";
@@ -62,11 +67,13 @@ public class CaseworkerUpdateLanguagePreference implements CCDConfig<CaseData, S
             updatedPreferenceSummary = "English language preference selected";
         } else {
             updatedPreferenceSummary = LANGUAGE_PREFERENCE_ERROR;
+            errors.add(updatedPreferenceSummary);
         }
 
         return AboutToStartOrSubmitResponse.<CaseData, State>builder()
                 .data(details.getData())
                 .eventMetadata(EventMetadata.builder().summary(updatedPreferenceSummary).build())
+                .errors(errors)
                 .build();
     }
 

@@ -127,6 +127,8 @@ public class CaseworkerUpdateLanguagePreferenceTest {
 
         //Then
         assertThat(response.getEventMetadata().getSummary()).isEqualTo("Error selecting language preference");
+        assertThat(response.getErrors().size()).isEqualTo(1);
+        assertThat(response.getErrors().getFirst()).isEqualTo("Error selecting language preference");
     }
 
     @Test
