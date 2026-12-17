@@ -154,6 +154,7 @@ task integration(type: Test) {
   testClassesDirs = sourceSets.integrationTest.output.classesDirs
   classpath = sourceSets.integrationTest.runtimeClasspath
   failFast = true
+  maxHeapSize = '2g'
   environment 'SPRING_PROFILES_ACTIVE', 'integration'
   systemProperty 'spring.profiles.active', 'integration'
   include "**/*IT.class"
