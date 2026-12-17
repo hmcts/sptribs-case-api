@@ -53,7 +53,6 @@ spring:
   autoconfigure:
     exclude:
       - com.azure.spring.cloud.autoconfigure.implementation.context.AzureTokenCredentialAutoConfiguration
-      - uk.gov.hmcts.reform.ccd.client.CoreCaseDataClientAutoConfiguration
   flyway:
     out-of-order: true
 logging:
