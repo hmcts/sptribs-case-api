@@ -3,6 +3,7 @@ package uk.gov.hmcts.sptribs.caseworker.event;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
 import uk.gov.hmcts.ccd.sdk.api.CCDConfig;
 import uk.gov.hmcts.ccd.sdk.api.CaseDetails;
@@ -18,10 +19,7 @@ import uk.gov.hmcts.sptribs.caseworker.event.page.IssueFinalDecisionSelectTempla
 import uk.gov.hmcts.sptribs.caseworker.event.page.IssueFinalDecisionUpload;
 import uk.gov.hmcts.sptribs.caseworker.util.MessageUtil;
 import uk.gov.hmcts.sptribs.ciccase.model.CaseData;
-import uk.gov.hmcts.sptribs.ciccase.model.CaseSubcategory;
-import uk.gov.hmcts.sptribs.ciccase.model.CicCase;
 import uk.gov.hmcts.sptribs.ciccase.model.LanguagePreference;
-import uk.gov.hmcts.sptribs.ciccase.model.PartiesCIC;
 import uk.gov.hmcts.sptribs.ciccase.model.State;
 import uk.gov.hmcts.sptribs.ciccase.model.UserRole;
 import uk.gov.hmcts.sptribs.common.ccd.CcdPageConfiguration;
@@ -32,7 +30,7 @@ import uk.gov.hmcts.sptribs.document.model.CICDocument;
 import uk.gov.hmcts.sptribs.document.model.CaseDocumentType;
 import uk.gov.hmcts.sptribs.document.model.DocumentType;
 import uk.gov.hmcts.sptribs.document.service.DocumentsService;
-import uk.gov.hmcts.sptribs.notification.dispatcher.CaseFinalDecisionIssuedNotification;
+import uk.gov.hmcts.sptribs.finaldecision.FinalDecisionIssues;
 
 import java.time.Clock;
 import java.time.LocalDate;
@@ -41,9 +39,10 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.stream.Collectors;
 
-import static java.lang.String.format;
 import static uk.gov.hmcts.sptribs.caseworker.util.EventConstants.CASEWORKER_ISSUE_FINAL_DECISION;
 import static uk.gov.hmcts.sptribs.caseworker.util.MessageUtil.handleDocumentException;
 import static uk.gov.hmcts.sptribs.ciccase.model.State.AwaitingOutcome;
@@ -84,7 +83,7 @@ public class CaseworkerIssueFinalDecision implements CCDConfig<CaseData, State, 
 
     private final CaseDataDocumentService caseDataDocumentService;
 
-    private final CaseFinalDecisionIssuedNotification caseFinalDecisionIssuedNotification;
+    private final FinalDecisionIssues finalDecisionIssues;
 
     private final Clock clock;
 
@@ -136,14 +135,23 @@ public class CaseworkerIssueFinalDecision implements CCDConfig<CaseData, State, 
 
         final List<String> errors = new ArrayList<>();
 
+        Document notice = null;
         if (finalDecisionDocument != null && finalDecisionDocument.getDocumentLink() != null) {
             finalDecisionDocument.getDocumentLink().setCategoryId(DocumentType.TRIBUNAL_DIRECTION.getCategory());
-            saveFinalDecisionDocumentToDB(finalDecisionDocument.getDocumentLink(), details.getId(), errors);
+            notice = finalDecisionDocument.getDocumentLink();
+            saveFinalDecisionDocumentToDB(notice, details.getId(), errors);
         } else if (finalDecisionDocumentCreatedFromTemplate != null) {
-            saveFinalDecisionDocumentToDB(finalDecisionDocumentCreatedFromTemplate, details.getId(), errors);
+            notice = finalDecisionDocumentCreatedFromTemplate;
+            saveFinalDecisionDocumentToDB(notice, details.getId(), errors);
         }
 
         caseData.getCaseIssueFinalDecision().setFinalDecisionDate(LocalDate.now(this.clock));
+
+        if (notice != null && errors.isEmpty()) {
+            // The notice can only be read once this event has saved it to the case, so it is joined
+            // with the guidance and sent to the parties in the background.
+            finalDecisionIssues.issue(details.getId(), caseData, notice, getFinalDecisionGuidanceDocument(details.getId()));
+        }
 
         return AboutToStartOrSubmitResponse.<CaseData, State>builder()
             .data(caseData)
@@ -154,46 +162,13 @@ public class CaseworkerIssueFinalDecision implements CCDConfig<CaseData, State, 
 
     public SubmittedCallbackResponse submitted(CaseDetails<CaseData, State> details,
                                                CaseDetails<CaseData, State> beforeDetails) {
-        final CaseData data = details.getData();
-        final CicCase cicCase = data.getCicCase();
-        final String caseNumber = data.getHyphenatedCaseRef();
+        final String recipients = FinalDecisionIssues.recipients(details.getData()).stream()
+            .map(party -> StringUtils.capitalize(party.name().toLowerCase(Locale.UK)))
+            .collect(Collectors.joining(", "));
 
-        Document finalDecisionGuidance = getFinalDecisionGuidanceDocument(details.getId());
-        data.getCaseIssueFinalDecision().setFinalDecisionGuidance(finalDecisionGuidance);
-
-        final StringBuilder messageLine2 = new StringBuilder(100);
-
-        try {
-            messageLine2.append("A notification has been sent to: ");
-
-            if (!cicCase.getCaseSubcategory().equals(CaseSubcategory.FATAL)
-                && !cicCase.getCaseSubcategory().equals(CaseSubcategory.MINOR)) {
-                messageLine2.append("Subject, ");
-                caseFinalDecisionIssuedNotification.sendToSubject(details.getData(), caseNumber);
-            }
-
-            messageLine2.append("Respondent, ");
-            caseFinalDecisionIssuedNotification.sendToRespondent(details.getData(), caseNumber);
-
-            if (data.getCicCase().getPartiesCIC().contains(PartiesCIC.REPRESENTATIVE)) {
-                messageLine2.append("Representative, ");
-                caseFinalDecisionIssuedNotification.sendToRepresentative(details.getData(), caseNumber);
-            }
-
-            if (data.getCicCase().getPartiesCIC().contains(PartiesCIC.APPLICANT)) {
-                messageLine2.append("Applicant, ");
-                caseFinalDecisionIssuedNotification.sendToApplicant(details.getData(), caseNumber);
-            }
-
-            messageLine2.delete(messageLine2.length() - 2, messageLine2.length());
-        } catch (Exception notificationException) {
-            log.error("Issue final decision notification failed with exception : {}", notificationException.getMessage());
-            return SubmittedCallbackResponse.builder()
-                .confirmationHeader(format("# Issue final decision notification failed %n## Please resend the notification"))
-                .build();
-        }
         return SubmittedCallbackResponse.builder()
-            .confirmationHeader(MessageUtil.generateSimpleMessage("Final decision notice issued", messageLine2.toString()))
+            .confirmationHeader(MessageUtil.generateSimpleMessage("Final decision notice issued",
+                "A notification will be sent to: " + recipients))
             .build();
     }
 

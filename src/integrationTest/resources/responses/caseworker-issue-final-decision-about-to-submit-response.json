@@ -20,9 +20,9 @@
     "closedDayCount" : "",
     "caseIssueFinalDecisionDocument" : {
       "documentLink" : {
-        "document_url" : "url",
+        "document_url" : "http://dm-store/documents/7f0c4a1e-5b0a-4d0e-9a52-3c1b0f6a2d11",
         "document_filename" : "filename.pdf",
-        "document_binary_url" : "binary",
+        "document_binary_url" : "http://dm-store/documents/7f0c4a1e-5b0a-4d0e-9a52-3c1b0f6a2d11/binary",
         "category_id" : "TD"
       }
     },

@@ -4,6 +4,7 @@ import feign.FeignException;
 import jakarta.servlet.http.HttpServletRequest;
 import org.apache.commons.io.IOUtils;
 import org.json.JSONObject;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -17,8 +18,11 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.ResponseEntity;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.client.RestClientException;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 import uk.gov.hmcts.ccd.sdk.type.ListValue;
 import uk.gov.hmcts.reform.authorisation.generators.AuthTokenGenerator;
+import uk.gov.hmcts.reform.idam.client.models.UserInfo;
 import uk.gov.hmcts.sptribs.cdam.model.Document;
 import uk.gov.hmcts.sptribs.cdam.model.UploadResponse;
 import uk.gov.hmcts.sptribs.common.CommonConstants;
@@ -27,6 +31,7 @@ import uk.gov.hmcts.sptribs.common.repositories.CorrespondenceRepository;
 import uk.gov.hmcts.sptribs.common.service.PdfServiceClient;
 import uk.gov.hmcts.sptribs.document.DocumentUtil;
 import uk.gov.hmcts.sptribs.document.model.CaseworkerCICDocument;
+import uk.gov.hmcts.sptribs.idam.CICUser;
 import uk.gov.hmcts.sptribs.idam.IdamService;
 import uk.gov.hmcts.sptribs.notification.exception.NotificationException;
 import uk.gov.hmcts.sptribs.notification.model.NotificationRequest;
@@ -137,6 +142,45 @@ public class NotificationServiceCICTest {
     private List<CaseworkerCICDocument> singleDocumentAttached() {
         List<ListValue<CaseworkerCICDocument>> documentList = TestDataHelper.getCaseworkerCICDocumentList("test.docx");
         return documentList.stream().map(ListValue::getValue).toList();
+    }
+
+    @BeforeEach
+    void callFromARequest() {
+        RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(httpServletRequest));
+    }
+
+    @AfterEach
+    void clearRequest() {
+        RequestContextHolder.resetRequestAttributes();
+    }
+
+    @Test
+    void readsAndStoresDocumentsAsTheSystemUserOutsideARequest() throws NotificationClientException {
+        RequestContextHolder.resetRequestAttributes();
+        ReflectionTestUtils.setField(notificationService, "citizenDashboardEnabled", false);
+        final String systemToken = "Bearer system-user-token";
+        when(idamService.retrieveSystemUpdateUserDetails())
+            .thenReturn(new CICUser(systemToken, UserInfo.builder().build()));
+        when(authTokenGenerator.generate()).thenReturn(TEST_SERVICE_AUTH_TOKEN);
+        stubPdfGenerationAndUpload();
+        stubTemplate(CASE_ISSUED_RESPONDENT_EMAIL);
+        stubSuccessfulEmailSend();
+
+        List<CaseworkerCICDocument> attachedDocument = singleDocumentAttached();
+        String documentUuid = DocumentUtil.getDocumentUuidFromCaseworkerCICDocument(attachedDocument.getFirst());
+        stubDocumentBinary(documentUuid, SMALL_FILE);
+
+        NotificationRequest request = emailRequestBuilder()
+            .template(CASE_ISSUED_RESPONDENT_EMAIL)
+            .hasFileAttachments(true)
+            .templateDocumentVars(Map.of("CaseDocument1", documentUuid))
+            .build();
+
+        notificationService.sendEmail(request, attachedDocument, TEST_CASE_ID.toString(), Party.RESPONDENT);
+
+        verify(caseDocumentClientAPI).getDocumentBinary(eq(systemToken), eq(TEST_SERVICE_AUTH_TOKEN), eq(UUID.fromString(documentUuid)));
+        verify(caseDocumentClientAPI).uploadDocuments(eq(systemToken), eq(TEST_SERVICE_AUTH_TOKEN), any());
+        verify(idamService, never()).retrieveUser(anyString());
     }
 
     @Nested

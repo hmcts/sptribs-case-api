@@ -11,6 +11,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClientException;
+import org.springframework.web.context.request.RequestContextHolder;
 import uk.gov.hmcts.ccd.sdk.type.Document;
 import uk.gov.hmcts.reform.authorisation.generators.AuthTokenGenerator;
 import uk.gov.hmcts.reform.ccd.document.am.model.Classification;
@@ -24,7 +25,6 @@ import uk.gov.hmcts.sptribs.common.repositories.CorrespondenceRepository;
 import uk.gov.hmcts.sptribs.common.service.PdfServiceClient;
 import uk.gov.hmcts.sptribs.document.model.CaseworkerCICDocument;
 import uk.gov.hmcts.sptribs.document.model.DocumentType;
-import uk.gov.hmcts.sptribs.idam.CICUser;
 import uk.gov.hmcts.sptribs.idam.IdamService;
 import uk.gov.hmcts.sptribs.notification.exception.NotificationException;
 import uk.gov.hmcts.sptribs.notification.model.NotificationRequest;
@@ -364,9 +364,22 @@ public class NotificationServiceCIC {
         templateVars.put(docTemplateVar, documentDetails.toString());
     }
 
+    /**
+     * Whether this runs in a request, as the caller, or in the background, as the system user, as
+     * final decision notifications are sent.
+     */
+    private boolean inRequest() {
+        return RequestContextHolder.getRequestAttributes() != null;
+    }
+
+    private String systemUserAuthorisation() {
+        return idamService.retrieveSystemUpdateUserDetails().getAuthToken();
+    }
+
     private byte[] fetchDocumentBinary(String documentUUID) {
-        final CICUser user = idamService.retrieveUser(request.getHeader(AUTHORIZATION));
-        final String authorisation = user.getAuthToken();
+        final String authorisation = inRequest()
+            ? idamService.retrieveUser(request.getHeader(AUTHORIZATION)).getAuthToken()
+            : systemUserAuthorisation();
         final String serviceAuthorization = authTokenGenerator.generate();
 
         ResponseEntity<byte[]> documentBinaryResponse =
@@ -473,7 +486,7 @@ public class NotificationServiceCIC {
                 correspondenceDocumentFilename, correspondenceType);
 
             String serviceToken = authTokenGenerator.generate();
-            String authorizationHeader = request.getHeader(AUTHORIZATION);
+            String authorizationHeader = inRequest() ? request.getHeader(AUTHORIZATION) : systemUserAuthorisation();
 
             DocumentUploadRequest documentUploadRequest = new DocumentUploadRequest(
                 Classification.RESTRICTED.toString(),

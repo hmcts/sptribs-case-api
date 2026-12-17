@@ -35,7 +35,7 @@ import uk.gov.hmcts.sptribs.document.model.CaseDocumentType;
 import uk.gov.hmcts.sptribs.document.model.DocumentType;
 import uk.gov.hmcts.sptribs.document.model.OrderDecisionUploadCICDocument;
 import uk.gov.hmcts.sptribs.document.service.DocumentsService;
-import uk.gov.hmcts.sptribs.notification.dispatcher.CaseFinalDecisionIssuedNotification;
+import uk.gov.hmcts.sptribs.finaldecision.FinalDecisionIssues;
 
 import java.time.Clock;
 import java.time.LocalDate;
@@ -49,8 +49,10 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 import static uk.gov.hmcts.sptribs.ciccase.model.State.CaseClosed;
 import static uk.gov.hmcts.sptribs.ciccase.model.UserRole.ST_CIC_WA_CONFIG_USER;
+import static uk.gov.hmcts.sptribs.document.DocumentConstants.FINAL_DECISION_ANNEX_TEMPLATE_ID;
 import static uk.gov.hmcts.sptribs.testutil.ConfigTestUtil.createCaseDataConfigBuilder;
 import static uk.gov.hmcts.sptribs.testutil.ConfigTestUtil.getEventsFrom;
 import static uk.gov.hmcts.sptribs.testutil.TestConstants.TEST_CASE_ID;
@@ -68,7 +70,7 @@ class CaseworkerIssueFinalDecisionTest {
     private FinalDecisionTemplateContent finalDecisionTemplateContent;
 
     @Mock
-    private CaseFinalDecisionIssuedNotification caseFinalDecisionIssuedNotification;
+    private FinalDecisionIssues finalDecisionIssues;
 
     @Mock
     private DocumentsService documentsService;
@@ -100,7 +102,7 @@ class CaseworkerIssueFinalDecisionTest {
             issueFinalDecisionFooter,
             httpServletRequest,
             caseDataDocumentService,
-            caseFinalDecisionIssuedNotification,
+            finalDecisionIssues,
             fixedClock,
             documentsService
         );
@@ -152,7 +154,7 @@ class CaseworkerIssueFinalDecisionTest {
         //Then
         assertThat(response.getConfirmationHeader())
             .contains("# Final decision notice issued \n"
-                + "## A notification has been sent to: Subject, Respondent, Representative, Applicant");
+                + "## A notification will be sent to: Subject, Respondent, Representative, Applicant");
     }
 
     @Test
@@ -175,7 +177,7 @@ class CaseworkerIssueFinalDecisionTest {
         //Then
         assertThat(responseWithoutApplicant.getConfirmationHeader())
             .isEqualTo("# Final decision notice issued \n"
-                + "## A notification has been sent to: Subject, Respondent, Representative");
+                + "## A notification will be sent to: Subject, Respondent, Representative");
 
         cicCase.setPartiesCIC(Set.of(PartiesCIC.SUBJECT, PartiesCIC.APPLICANT));
 
@@ -185,7 +187,7 @@ class CaseworkerIssueFinalDecisionTest {
         //Then
         assertThat(responseWithoutRepresentative.getConfirmationHeader())
             .isEqualTo("# Final decision notice issued \n"
-                + "## A notification has been sent to: Subject, Respondent, Applicant");
+                + "## A notification will be sent to: Subject, Respondent, Applicant");
     }
 
     @Test
@@ -208,7 +210,7 @@ class CaseworkerIssueFinalDecisionTest {
         //Then
         assertThat(responseWithFatalSubcategory.getConfirmationHeader())
             .isEqualTo("# Final decision notice issued \n"
-                + "## A notification has been sent to: Respondent, Representative, Applicant");
+                + "## A notification will be sent to: Respondent, Representative, Applicant");
 
         cicCase.setCaseSubcategory(CaseSubcategory.MINOR);
         //When
@@ -217,11 +219,11 @@ class CaseworkerIssueFinalDecisionTest {
         //Then
         assertThat(responseWithMinorSubcategory.getConfirmationHeader())
             .isEqualTo("# Final decision notice issued \n"
-                + "## A notification has been sent to: Respondent, Representative, Applicant");
+                + "## A notification will be sent to: Respondent, Representative, Applicant");
     }
 
     @Test
-    void shouldShowCorrectErrorMessageWhenSubmittedCatchesExceptionFromNoSetCaseSubcategory() {
+    void shouldNotifySubjectWhenNoCaseSubcategoryIsSet() {
         //Given
         final CaseDetails<CaseData, State> details = new CaseDetails<>();
         final CaseDetails<CaseData, State> beforeDetails = new CaseDetails<>();
@@ -239,8 +241,8 @@ class CaseworkerIssueFinalDecisionTest {
 
         //Then
         assertThat(response.getConfirmationHeader())
-            .isEqualTo("# Issue final decision notification failed \n"
-                + "## Please resend the notification");
+            .isEqualTo("# Final decision notice issued \n"
+                + "## A notification will be sent to: Subject, Respondent, Representative, Applicant");
     }
 
     @Test
@@ -260,9 +262,15 @@ class CaseworkerIssueFinalDecisionTest {
         caseData.setCaseIssueFinalDecision(caseIssueFinalDecision);
         caseData.setHyphenatedCaseRef(TEST_CASE_ID_HYPHENATED);
         details.setData(caseData);
+        final Document annex = Document.builder().url("annex").binaryUrl("annex/binary").filename("annex.pdf").build();
+        when(caseDataDocumentService.renderDocument(any(), eq(TEST_CASE_ID), eq(FINAL_DECISION_ANNEX_TEMPLATE_ID), any(), any(), any()))
+            .thenReturn(annex);
 
         //When
         AboutToStartOrSubmitResponse<CaseData, State> response = issueFinalDecision.aboutToSubmit(details, beforeDetails);
+
+        //Then
+        verify(finalDecisionIssues).issue(TEST_CASE_ID, caseData, document.getDocumentLink(), annex);
 
         //Then
         verify(documentsService, times(1)).buildAndSaveNewDocumentEntity(
@@ -291,9 +299,15 @@ class CaseworkerIssueFinalDecisionTest {
         caseData.setCaseIssueFinalDecision(caseIssueFinalDecision);
         caseData.setHyphenatedCaseRef(TEST_CASE_ID_HYPHENATED);
         details.setData(caseData);
+        final Document annex = Document.builder().url("annex").binaryUrl("annex/binary").filename("annex.pdf").build();
+        when(caseDataDocumentService.renderDocument(any(), eq(TEST_CASE_ID), eq(FINAL_DECISION_ANNEX_TEMPLATE_ID), any(), any(), any()))
+            .thenReturn(annex);
 
         //When
         AboutToStartOrSubmitResponse<CaseData, State> response = issueFinalDecision.aboutToSubmit(details, beforeDetails);
+
+        //Then
+        verify(finalDecisionIssues).issue(TEST_CASE_ID, caseData, document, annex);
 
         //Then
         verify(documentsService, times(1)).buildAndSaveNewDocumentEntity(
@@ -392,6 +406,7 @@ class CaseworkerIssueFinalDecisionTest {
 
         assertThat(emptyFilenameResponse.getErrors()).hasSize(1);
         assertThat(emptyFilenameResponse.getErrors()).contains("Error saving document with no filename");
+        verifyNoInteractions(finalDecisionIssues);
     }
 
     @Test
@@ -417,5 +432,6 @@ class CaseworkerIssueFinalDecisionTest {
         issueFinalDecision.aboutToSubmit(details, beforeDetails);
 
         verifyNoInteractions(documentsService);
+        verifyNoInteractions(finalDecisionIssues);
     }
 }

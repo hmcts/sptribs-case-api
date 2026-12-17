@@ -22,6 +22,18 @@ spring:
 s2s:
   stub: true
 
+ccd:
+  doc-toolkit:
+    jobs:
+      worker:
+        # Tests hand rendered documents to the handler themselves. The SDK's worker can't be
+        # restarted, which Spring does to cached test contexts.
+        enabled: false
+
+final-decision:
+  notifications:
+    enabled: false
+
 core_case_data:
   api:
     url: http://localhost:4012

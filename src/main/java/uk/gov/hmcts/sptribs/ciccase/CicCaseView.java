@@ -10,6 +10,7 @@ import uk.gov.hmcts.sptribs.ciccase.model.State;
 import uk.gov.hmcts.sptribs.ciccase.model.casetype.CriminalInjuriesCompensationData;
 import uk.gov.hmcts.sptribs.common.repositories.CorrespondenceRepository;
 import uk.gov.hmcts.sptribs.document.model.DocumentType;
+import uk.gov.hmcts.sptribs.finaldecision.FinalDecisionIssues;
 import uk.gov.hmcts.sptribs.notification.model.Correspondence;
 import uk.gov.hmcts.sptribs.notification.persistence.CorrespondenceEntity;
 
@@ -25,8 +26,11 @@ public class CicCaseView implements CaseView<CriminalInjuriesCompensationData, S
 
     private final CorrespondenceRepository correspondenceRepository;
 
-    public CicCaseView(CorrespondenceRepository correspondenceRepository) {
+    private final FinalDecisionIssues finalDecisionIssues;
+
+    public CicCaseView(CorrespondenceRepository correspondenceRepository, FinalDecisionIssues finalDecisionIssues) {
         this.correspondenceRepository = correspondenceRepository;
+        this.finalDecisionIssues = finalDecisionIssues;
     }
 
     @Override
@@ -36,6 +40,7 @@ public class CicCaseView implements CaseView<CriminalInjuriesCompensationData, S
         // Load up any additional data or perform transformations as needed.
         List<ListValue<Correspondence>> correspondences = buildCorrespondence(request.caseRef());
         blobCase.setCorrespondence(correspondences);
+        finalDecisionIssues.latestDocument(request.caseRef()).ifPresent(blobCase::setFinalDecisionWithGuidance);
         return blobCase;
     }
 
