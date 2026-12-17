@@ -2,6 +2,9 @@ package uk.gov.hmcts.sptribs.caseworker.event;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -13,6 +16,7 @@ import uk.gov.hmcts.ccd.sdk.type.Document;
 import uk.gov.hmcts.ccd.sdk.type.ListValue;
 import uk.gov.hmcts.reform.ccd.client.model.SubmittedCallbackResponse;
 import uk.gov.hmcts.sptribs.caseworker.event.page.ReinstateUploadDocuments;
+import uk.gov.hmcts.sptribs.caseworker.model.CloseCase;
 import uk.gov.hmcts.sptribs.caseworker.model.ReinstateReason;
 import uk.gov.hmcts.sptribs.ciccase.model.ApplicantCIC;
 import uk.gov.hmcts.sptribs.ciccase.model.CaseData;
@@ -22,14 +26,22 @@ import uk.gov.hmcts.sptribs.ciccase.model.RespondentCIC;
 import uk.gov.hmcts.sptribs.ciccase.model.State;
 import uk.gov.hmcts.sptribs.ciccase.model.SubjectCIC;
 import uk.gov.hmcts.sptribs.ciccase.model.UserRole;
+import uk.gov.hmcts.sptribs.document.model.CaseDocumentType;
+import uk.gov.hmcts.sptribs.document.model.CaseworkerCICDocument;
 import uk.gov.hmcts.sptribs.document.model.CaseworkerCICDocumentUpload;
 import uk.gov.hmcts.sptribs.document.model.DocumentType;
+import uk.gov.hmcts.sptribs.document.service.DocumentsService;
 import uk.gov.hmcts.sptribs.notification.dispatcher.CaseReinstatedNotification;
 
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
 import static uk.gov.hmcts.sptribs.testutil.ConfigTestUtil.createCaseDataConfigBuilder;
 import static uk.gov.hmcts.sptribs.testutil.ConfigTestUtil.getEventsFrom;
 import static uk.gov.hmcts.sptribs.testutil.TestConstants.APPLICANT_FIRST_NAME;
@@ -57,6 +69,9 @@ class ReinstateCaseTest {
 
     @Mock
     private CaseReinstatedNotification caseReinstatedNotification;
+
+    @Mock
+    private DocumentsService documentsService;
 
     @Test
     void shouldAddConfigurationToConfigBuilder() {
@@ -126,6 +141,7 @@ class ReinstateCaseTest {
         assertThat(responseReinstate.getConfirmationHeader()).contains("Applicant");
         assertThat(response.getData().getCicCase().getReinstateReason()).isNotNull();
         assertThat(response.getState()).isEqualTo(State.CaseManagement);
+        verify(documentsService).saveDocuments(any(), any(), eq(CaseDocumentType.DOCUMENT_MANAGEMENT));
 
     }
 
@@ -188,6 +204,79 @@ class ReinstateCaseTest {
 
     }
 
+    @Test
+    void shouldNotSaveDocumentLoadedForReinstatingAgain() {
+        final Document document = Document.builder().url("document-url").binaryUrl("document-binary-url").filename("document.pdf").build();
+        final ListValue<CaseworkerCICDocument> existingDocument = ListValue.<CaseworkerCICDocument>builder()
+            .id("document-id")
+            .value(CaseworkerCICDocument.builder().documentLink(document).documentCategory(DocumentType.LINKED_DOCS).build())
+            .build();
+        final CaseDetails<CaseData, State> updatedCaseDetails = new CaseDetails<>();
+        updatedCaseDetails.setId(TEST_CASE_ID);
+        updatedCaseDetails.setData(CaseData.builder().cicCase(CicCase.builder()
+            .reinstateDocumentsUpload(List.of(ListValue.<CaseworkerCICDocumentUpload>builder()
+                .id("document-id")
+                .value(CaseworkerCICDocumentUpload.builder().documentLink(document).documentCategory(DocumentType.LINKED_DOCS).build())
+                .build()))
+            .build()).build());
+        final CaseDetails<CaseData, State> beforeDetails = new CaseDetails<>();
+        beforeDetails.setData(CaseData.builder().cicCase(CicCase.builder().reinstateDocuments(List.of(existingDocument)).build()).build());
+
+        reinstateCase.aboutToSubmit(updatedCaseDetails, beforeDetails);
+
+        verify(documentsService).saveDocuments(eq(TEST_CASE_ID), eq(List.of()), eq(CaseDocumentType.DOCUMENT_MANAGEMENT));
+    }
+
+    @Test
+    void shouldUpdateRetainedDocumentCategoryAndRemoveDeletedDocumentWhenReinstatingAgain() {
+        final Document retainedDocument = Document.builder()
+            .url("retained-url")
+            .binaryUrl("retained-binary-url")
+            .filename("retained.pdf")
+            .build();
+        final Document removedDocument = Document.builder()
+            .url("removed-url")
+            .binaryUrl("removed-binary-url")
+            .filename("removed.pdf")
+            .build();
+        final ListValue<CaseworkerCICDocument> existingRetainedDocument = ListValue.<CaseworkerCICDocument>builder()
+            .id("retained-id")
+            .value(CaseworkerCICDocument.builder()
+                .documentLink(retainedDocument)
+                .documentCategory(DocumentType.LINKED_DOCS)
+                .build())
+            .build();
+        final ListValue<CaseworkerCICDocument> existingRemovedDocument = ListValue.<CaseworkerCICDocument>builder()
+            .id("removed-id")
+            .value(CaseworkerCICDocument.builder()
+                .documentLink(removedDocument)
+                .documentCategory(DocumentType.LINKED_DOCS)
+                .build())
+            .build();
+        final CaseDetails<CaseData, State> updatedCaseDetails = new CaseDetails<>();
+        updatedCaseDetails.setId(TEST_CASE_ID);
+        updatedCaseDetails.setData(CaseData.builder().cicCase(CicCase.builder()
+            .reinstateDocumentsUpload(List.of(ListValue.<CaseworkerCICDocumentUpload>builder()
+                .id("retained-id")
+                .value(CaseworkerCICDocumentUpload.builder()
+                    .documentLink(retainedDocument)
+                    .documentCategory(DocumentType.HOSPITAL_RECORDS)
+                    .build())
+                .build()))
+            .build()).build());
+        final CaseDetails<CaseData, State> beforeDetails = new CaseDetails<>();
+        beforeDetails.setData(CaseData.builder().cicCase(CicCase.builder()
+            .reinstateDocuments(List.of(existingRetainedDocument, existingRemovedDocument))
+            .build()).build());
+
+        reinstateCase.aboutToSubmit(updatedCaseDetails, beforeDetails);
+
+        verify(documentsService).updateDocumentCategories(argThat(documents -> documents.size() == 1
+            && documents.getFirst().getValue().getDocumentCategory() == DocumentType.HOSPITAL_RECORDS));
+        verify(documentsService).removeDocuments(argThat(documents -> documents.size() == 1
+            && documents.getFirst().getValue().getDocumentLink().getBinaryUrl().equals("removed-binary-url")));
+    }
+
 
     @Test
     void shouldReturnErrorsIfNoDescriptionOnDocument() {
@@ -208,5 +297,40 @@ class ReinstateCaseTest {
         AboutToStartOrSubmitResponse<CaseData, State> response = reinstateUploadDocuments.midEvent(caseDetails, caseDetails);
 
         assertThat(response.getErrors()).hasSize(2);
+    }
+
+    @ParameterizedTest
+    @MethodSource("stateForReinstateMappings")
+    void shouldRestoreExpectedStateFromStoredStateForReinstate(String storedState, State expectedState) {
+        final CaseDetails<CaseData, State> updatedCaseDetails = buildCloseCaseDetailsForState(storedState);
+        assertThat(updatedCaseDetails.getData().getCloseCase().getStateForReinstate()).isEqualTo(storedState);
+
+        AboutToStartOrSubmitResponse<CaseData, State> response = reinstateCase.aboutToSubmit(updatedCaseDetails,  new CaseDetails<>());
+
+        assertThat(response.getState()).isEqualTo(expectedState);
+        assertThat(response.getData().getCloseCase().getStateForReinstate()).isNull();
+    }
+
+    private static Stream<Arguments> stateForReinstateMappings() {
+        return Stream.of(
+            Arguments.of("Submitted", State.Submitted),
+            Arguments.of("DSS_Submitted", State.DSS_Submitted),
+            Arguments.of("NOT_A_STATE", State.CaseManagement),
+            Arguments.of(null, State.CaseManagement)
+        );
+    }
+
+    private CaseDetails<CaseData, State> buildCloseCaseDetailsForState(String storedState) {
+        final CaseData caseData = CaseData.builder()
+            .cicCase(CicCase.builder().reinstateDocumentsUpload(List.of()).build())
+            .closeCase(CloseCase.builder().stateForReinstate(storedState).build())
+            .build();
+
+        final CaseDetails<CaseData, State> details = new CaseDetails<>();
+        details.setId(TEST_CASE_ID);
+        details.setData(caseData);
+        details.setState(State.CaseClosed);
+
+        return details;
     }
 }

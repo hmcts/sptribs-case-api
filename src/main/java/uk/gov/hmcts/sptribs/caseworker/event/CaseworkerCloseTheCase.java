@@ -31,16 +31,20 @@ import uk.gov.hmcts.sptribs.common.ccd.CcdPageConfiguration;
 import uk.gov.hmcts.sptribs.common.ccd.PageBuilder;
 import uk.gov.hmcts.sptribs.document.model.CaseworkerCICDocument;
 import uk.gov.hmcts.sptribs.document.model.CaseworkerCICDocumentUpload;
+import uk.gov.hmcts.sptribs.document.service.DocumentsService;
 import uk.gov.hmcts.sptribs.judicialrefdata.JudicialService;
 import uk.gov.hmcts.sptribs.notification.dispatcher.CaseWithdrawnNotification;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import static java.lang.String.format;
 import static uk.gov.hmcts.sptribs.caseworker.util.EventConstants.CASEWORKER_CLOSE_THE_CASE;
 import static uk.gov.hmcts.sptribs.ciccase.model.State.CaseClosed;
 import static uk.gov.hmcts.sptribs.ciccase.model.State.CaseManagement;
+import static uk.gov.hmcts.sptribs.ciccase.model.State.DSS_Submitted;
 import static uk.gov.hmcts.sptribs.ciccase.model.State.ReadyToList;
+import static uk.gov.hmcts.sptribs.ciccase.model.State.Submitted;
 import static uk.gov.hmcts.sptribs.ciccase.model.UserRole.ST_CIC_CASEWORKER;
 import static uk.gov.hmcts.sptribs.ciccase.model.UserRole.ST_CIC_HEARING_CENTRE_ADMIN;
 import static uk.gov.hmcts.sptribs.ciccase.model.UserRole.ST_CIC_HEARING_CENTRE_TEAM_LEADER;
@@ -51,8 +55,11 @@ import static uk.gov.hmcts.sptribs.ciccase.model.UserRole.ST_CIC_WA_CONFIG_USER;
 import static uk.gov.hmcts.sptribs.ciccase.model.UserRole.SUPER_USER;
 import static uk.gov.hmcts.sptribs.ciccase.model.access.Permissions.CREATE_READ_UPDATE;
 import static uk.gov.hmcts.sptribs.document.DocumentUtil.convertToCaseworkerCICDocument;
+import static uk.gov.hmcts.sptribs.document.DocumentUtil.getAddedDocuments;
+import static uk.gov.hmcts.sptribs.document.DocumentUtil.getRemovedDocuments;
 import static uk.gov.hmcts.sptribs.document.DocumentUtil.updateUploadedDocumentCategory;
 import static uk.gov.hmcts.sptribs.document.DocumentUtil.validateUploadedDocuments;
+import static uk.gov.hmcts.sptribs.document.model.CaseDocumentType.DOCUMENT_MANAGEMENT;
 
 @Component
 @Slf4j
@@ -74,6 +81,9 @@ public class CaseworkerCloseTheCase implements CCDConfig<CaseData, State, UserRo
     @Autowired
     private CaseWithdrawnNotification caseWithdrawnNotification;
 
+    @Autowired
+    private DocumentsService documentsService;
+
     @Override
     public void configure(final ConfigBuilder<CaseData, State, UserRole> configBuilder) {
 
@@ -93,7 +103,7 @@ public class CaseworkerCloseTheCase implements CCDConfig<CaseData, State, UserRo
     public PageBuilder closeCase(final ConfigBuilder<CaseData, State, UserRole> configBuilder) {
         Event.EventBuilder<CaseData, UserRole, State> eventBuilder =
             configBuilder.event(CASEWORKER_CLOSE_THE_CASE)
-                .forStates(CaseManagement, ReadyToList)
+                .forStates(DSS_Submitted, Submitted, CaseManagement, ReadyToList)
                 .name("Case: Close case")
                 .description("Close the case")
                 .showSummary()
@@ -166,14 +176,48 @@ public class CaseworkerCloseTheCase implements CCDConfig<CaseData, State, UserRo
                                                                        CaseDetails<CaseData, State> beforeDetails) {
 
         final CaseData caseData = details.getData();
+
+        // Manage documents
         List<ListValue<CaseworkerCICDocumentUpload>> uploadedDocuments = caseData.getCloseCase().getDocumentsUpload();
         List<ListValue<CaseworkerCICDocument>> documents = updateUploadedDocumentCategory(uploadedDocuments, false);
         caseData.getCloseCase().setDocuments(documents);
+        List<ListValue<CaseworkerCICDocument>> existingDocuments = getExistingDocuments(beforeDetails);
+        List<String> errors = new ArrayList<>(documentsService.saveDocuments(
+            details.getId(), getAddedDocuments(documents, existingDocuments), DOCUMENT_MANAGEMENT));
+        errors.addAll(documentsService.removeDocuments(getRemovedDocuments(existingDocuments, documents)));
+
+        // Set state to reinstate to
+        String stateForReinstate = switch (details.getState()) {
+            case null -> CaseManagement.name();
+            case DSS_Submitted -> DSS_Submitted.name();
+            case Submitted -> Submitted.name();
+            // When closing a ReadyToList case, it should be reinstated to CaseManagement.
+            case CaseManagement, ReadyToList -> CaseManagement.name();
+            default -> {
+                log.error("Unexpected state when closing case. State: {}, Case: {}", details.getState(), details.getId());
+                yield CaseManagement.name();
+            }
+        };
+        caseData.getCloseCase().setStateForReinstate(stateForReinstate);
 
         return AboutToStartOrSubmitResponse.<CaseData, State>builder()
             .data(caseData)
             .state(CaseClosed)
+            .errors(errors)
             .build();
+    }
+
+    private List<ListValue<CaseworkerCICDocument>> getExistingDocuments(
+        CaseDetails<CaseData, State> beforeDetails
+    ) {
+        if (beforeDetails == null || beforeDetails.getData() == null
+            || beforeDetails.getData().getCloseCase() == null) {
+            return List.of();
+        }
+
+        return beforeDetails.getData().getCloseCase().getDocuments() == null
+            ? List.of()
+            : beforeDetails.getData().getCloseCase().getDocuments();
     }
 
     public SubmittedCallbackResponse submitted(CaseDetails<CaseData, State> details,

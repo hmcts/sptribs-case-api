@@ -3,8 +3,12 @@ import uk.gov.hmcts.rse.CftlibExec
 
 buildscript {
   repositories {
-    mavenLocal()
-    mavenCentral()
+    def pipelineEnvironments = ['preview', 'aat', 'prod', 'demo', 'perftest', 'ithc']
+
+    if (!(System.getenv('ENVIRONMENT') in pipelineEnvironments)) {
+      mavenLocal()
+      mavenCentral()
+    }
     maven {
       name = "AzureArtifacts"
       url = uri('https://pkgs.dev.azure.com/hmcts/Artifacts/_packaging/hmcts-lib/maven/v1')
@@ -29,9 +33,9 @@ plugins {
   id 'org.sonarqube' version '6.3.1.5724'
   id 'io.spring.dependency-management' version '1.1.7'
   id 'org.springframework.boot' version '4.1.1'
-  id 'hmcts.ccd.sdk' version '6.8.1'
+  id 'hmcts.ccd.sdk' version '8.21.0'
   id "au.com.dius.pact" version "4.3.10"
-  id 'com.github.hmcts.rse-cft-lib' version '0.19.2391'
+  id 'com.github.hmcts.rse-cft-lib' version '0.19.2486'
 }
 
 apply plugin: 'cz.habarta.typescript-generator'
@@ -257,6 +261,16 @@ dependencyManagement {
     mavenBom 'org.springframework.cloud:spring-cloud-dependencies:2025.1.3'
   }
 
+  // CCD's local Elasticsearch REST5 indexer needs the async HttpClient 5.6 API.
+  cftlibImplementation {
+    dependencies {
+      dependency 'org.apache.httpcomponents.client5:httpclient5:5.6.3'
+      dependencySet(group: 'org.apache.httpcomponents.core5', version: '5.4.3') {
+        entry 'httpcore5'
+        entry 'httpcore5-h2'
+      }
+    }
+  }
   dependencies {
     dependencySet(group: 'com.google.guava', version: '33.4.8-jre') {
       entry 'guava'
@@ -293,7 +307,7 @@ dependencies {
 // implementation group: 'com.github.hmcts', name: 'ccd-config-generator', version: 'DEV-SNAPSHOT'
 
   implementation 'org.springframework.boot:spring-boot-jackson2'
-  implementation (group: 'com.github.hmcts', name: 'befta-fw', version: '9.2.4') {
+  implementation (group: 'com.github.hmcts', name: 'befta-fw', version: '9.2.11') {
     exclude group: 'org.apache.commons', module: 'commons-compress'
     exclude group: 'com.google.guava', module: 'guava'
     exclude group: 'org.apache.poi', module: 'poi-ooxml'
@@ -613,8 +627,12 @@ tasks.register('runAndPublishConsumerPactTests', Test) {
   classpath = sourceSets.contractTest.runtimeClasspath
 }
 
-static def getCheckedOutGitCommitHash() {
-  'git rev-parse --verify --short HEAD'.execute().text.trim()
+def getCheckedOutGitCommitHash() {
+  providers.exec {
+    commandLine 'git', 'rev-parse', '--verify', '--short', 'HEAD'
+    // Jenkins stages may not have a checked-out HEAD.
+    ignoreExitValue = true
+  }.standardOutput.asText.map { it.trim() }.get()
 }
 
 runAndPublishConsumerPactTests.finalizedBy pactPublish

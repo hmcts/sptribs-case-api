@@ -3,6 +3,7 @@ package uk.gov.hmcts.sptribs.document;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
+import org.jspecify.annotations.NonNull;
 import uk.gov.hmcts.ccd.sdk.type.Document;
 import uk.gov.hmcts.ccd.sdk.type.ListValue;
 import uk.gov.hmcts.sptribs.ciccase.model.CaseData;
@@ -10,14 +11,19 @@ import uk.gov.hmcts.sptribs.document.model.CICDocument;
 import uk.gov.hmcts.sptribs.document.model.CaseworkerCICDocument;
 import uk.gov.hmcts.sptribs.document.model.CaseworkerCICDocumentUpload;
 import uk.gov.hmcts.sptribs.document.model.DocumentInfo;
+import uk.gov.hmcts.sptribs.document.model.DocumentType;
+import uk.gov.hmcts.sptribs.document.model.OrderDecisionUploadCICDocument;
 
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
 
-import static java.util.Locale.ROOT;
-import static org.apache.commons.lang3.StringUtils.substringAfterLast;
 import static uk.gov.hmcts.sptribs.document.DocumentConstants.DOCUMENT_VALIDATION_MESSAGE;
 
 public final class DocumentUtil {
@@ -88,7 +94,22 @@ public final class DocumentUtil {
         return errors;
     }
 
-    public static List<String> validateDecisionDocumentFormat(CICDocument document) {
+    public static List<String> validateOrderDecisionUploadCICDocumentFormatList(
+        List<ListValue<OrderDecisionUploadCICDocument>> documentList
+    ) {
+        final List<String> errors = new ArrayList<>();
+
+        if (CollectionUtils.isNotEmpty(documentList)) {
+            documentList.stream()
+                .filter(value -> value != null && !value.getValue().isDocumentValid())
+                .findFirst()
+                .ifPresent(x -> errors.add(DOCUMENT_VALIDATION_MESSAGE));
+        }
+
+        return errors;
+    }
+
+    public static List<String> validateOrderDecisionUploadCICDocumentFormat(OrderDecisionUploadCICDocument document) {
         final List<String> errors = new ArrayList<>();
         if (document != null && !document.isDocumentValid()) {
             errors.add(DOCUMENT_VALIDATION_MESSAGE);
@@ -105,8 +126,10 @@ public final class DocumentUtil {
 
     public static void uploadRecFile(CaseData data) {
         List<ListValue<CaseworkerCICDocumentUpload>> uploadedDocuments = data.getListing().getSummary().getRecFileUpload();
-        List<ListValue<CaseworkerCICDocument>> documents = updateUploadedDocumentCategory(uploadedDocuments, false);
-        data.getListing().getSummary().setRecFile(documents);
+        if (CollectionUtils.isNotEmpty(uploadedDocuments)) {
+            List<ListValue<CaseworkerCICDocument>> documents = updateUploadedDocumentCategory(uploadedDocuments, false);
+            data.getListing().getSummary().setRecFile(documents);
+        }
         data.getListing().getSummary().setRecFileUpload(new ArrayList<>());
     }
 
@@ -170,8 +193,35 @@ public final class DocumentUtil {
         return documentList;
     }
 
-    public static List<ListValue<CaseworkerCICDocumentUpload>> convertToCaseworkerCICDocument(
-        List<ListValue<CaseworkerCICDocument>> uploadedDocuments
+    public static @NonNull CICDocument convertToCICDocument(@NonNull OrderDecisionUploadCICDocument uploadedDocument) {
+        return CICDocument.builder()
+            .documentEmailContent(uploadedDocument.getDocumentEmailContent())
+            .documentLink(uploadedDocument.getDocumentLink())
+            .build();
+    }
+
+    public static @NonNull List<ListValue<CICDocument>> convertToCICDocuments(
+        @NonNull List<ListValue<OrderDecisionUploadCICDocument>> uploadedDocuments
+    ) {
+        List<ListValue<CICDocument>> documentList = new ArrayList<>();
+        if (CollectionUtils.isNotEmpty(uploadedDocuments)) {
+            uploadedDocuments.forEach(
+                listValue -> {
+                    OrderDecisionUploadCICDocument uploadedDocument = listValue.getValue();
+                    ListValue<CICDocument> documentListValue = new ListValue<>();
+                    documentListValue.setId(listValue.getId());
+                    documentListValue.setValue(convertToCICDocument(uploadedDocument));
+
+                    documentList.add(documentListValue);
+                }
+            );
+        }
+
+        return documentList;
+    }
+
+    public static @NonNull List<ListValue<CaseworkerCICDocumentUpload>> convertToCaseworkerCICDocument(
+        @NonNull List<ListValue<CaseworkerCICDocument>> uploadedDocuments
     ) {
         List<ListValue<CaseworkerCICDocumentUpload>> documentList = new ArrayList<>();
         if (CollectionUtils.isNotEmpty(uploadedDocuments)) {
@@ -196,9 +246,64 @@ public final class DocumentUtil {
         return documentList;
     }
 
+    public static List<ListValue<CaseworkerCICDocument>> getAddedDocuments(
+        List<ListValue<CaseworkerCICDocument>> updatedDocuments,
+        List<ListValue<CaseworkerCICDocument>> existingDocuments
+    ) {
+        return getDocumentsNotIn(updatedDocuments, existingDocuments);
+    }
+
+    public static List<ListValue<CaseworkerCICDocument>> getRemovedDocuments(
+        List<ListValue<CaseworkerCICDocument>> existingDocuments,
+        List<ListValue<CaseworkerCICDocument>> updatedDocuments
+    ) {
+        return getDocumentsNotIn(existingDocuments, updatedDocuments);
+    }
+
+    public static List<ListValue<CaseworkerCICDocument>> getDocumentsWithUpdatedCategory(
+        List<ListValue<CaseworkerCICDocument>> updatedDocuments,
+        List<ListValue<CaseworkerCICDocument>> existingDocuments
+    ) {
+        if (CollectionUtils.isEmpty(updatedDocuments) || CollectionUtils.isEmpty(existingDocuments)) {
+            return List.of();
+        }
+
+        Map<String, DocumentType> existingCategories = existingDocuments.stream()
+            .collect(Collectors.toMap(
+                document -> document.getValue().getDocumentLink().getBinaryUrl(),
+                document -> document.getValue().getDocumentCategory()
+            ));
+
+        return updatedDocuments.stream()
+            .filter(document -> {
+                String binaryUrl = document.getValue().getDocumentLink().getBinaryUrl();
+                return existingCategories.containsKey(binaryUrl)
+                    && !Objects.equals(document.getValue().getDocumentCategory(), existingCategories.get(binaryUrl));
+            })
+            .toList();
+    }
+
+    private static List<ListValue<CaseworkerCICDocument>> getDocumentsNotIn(
+        List<ListValue<CaseworkerCICDocument>> documents,
+        List<ListValue<CaseworkerCICDocument>> documentsToExclude
+    ) {
+        if (CollectionUtils.isEmpty(documents)) {
+            return List.of();
+        }
+
+        Set<String> excludedBinaryUrls = CollectionUtils.isEmpty(documentsToExclude)
+            ? new HashSet<>()
+            : documentsToExclude.stream()
+                .map(document -> document.getValue().getDocumentLink().getBinaryUrl())
+                .collect(Collectors.toSet());
+
+        return documents.stream()
+            .filter(document -> !excludedBinaryUrls.contains(document.getValue().getDocumentLink().getBinaryUrl()))
+            .toList();
+    }
+
     public static boolean isValidDocument(String fileName, String validExtensions) {
-        String fileExtension = substringAfterLast(fileName, ".");
-        return fileExtension != null && validExtensions.contains(fileExtension.toLowerCase(ROOT));
+        return DocumentFileTypes.isValid(fileName, validExtensions);
     }
 
     public static String getDocumentUuidFromCaseworkerCICDocument(CaseworkerCICDocument caseworkerCICDocument) {
@@ -206,7 +311,7 @@ public final class DocumentUtil {
         return getUuid(documentLink);
     }
 
-    public static String getDocumentUuidFromCICDocument(CICDocument cicDocument) {
+    public static String getDocumentUuidFromOrderDecisionUploadDocument(OrderDecisionUploadCICDocument cicDocument) {
         Document document = cicDocument.getDocumentLink();
         return getUuid(document);
     }

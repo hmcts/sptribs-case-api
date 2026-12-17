@@ -20,10 +20,11 @@ import uk.gov.hmcts.ccd.sdk.type.DynamicListElement;
 import uk.gov.hmcts.sptribs.caseworker.model.CaseIssueFinalDecision;
 import uk.gov.hmcts.sptribs.ciccase.model.CaseData;
 import uk.gov.hmcts.sptribs.ciccase.model.CicCase;
-import uk.gov.hmcts.sptribs.document.model.CICDocument;
+import uk.gov.hmcts.sptribs.document.model.OrderDecisionUploadCICDocument;
 import uk.gov.hmcts.sptribs.notification.NotificationServiceCIC;
 import uk.gov.hmcts.sptribs.notification.dispatcher.CaseFinalDecisionIssuedNotification;
 import uk.gov.hmcts.sptribs.notification.model.NotificationRequest;
+import uk.gov.hmcts.sptribs.notification.model.Party;
 
 import java.util.Map;
 
@@ -85,7 +86,8 @@ public class CaseFinalDecisionIssuedNotificationIT {
 
         @BeforeEach
         void onlyRunWhenDisabled() {
-            assumeFalse(environment.getProperty("feature.citizen-dashboard.enabled", Boolean.class, false),
+            assumeFalse(environment.getProperty("feature.citizen-dashboard.enabled",
+                            Boolean.class, false),
                 "Skipping: feature.citizen-dashboard.enabled is currently true");
         }
 
@@ -100,17 +102,21 @@ public class CaseFinalDecisionIssuedNotificationIT {
                 .caseIssueFinalDecision(CaseIssueFinalDecision.builder()
                     .finalDecisionNotice(CREATE_FROM_TEMPLATE)
                     .finalDecisionGuidance(Document.builder()
-                        .url("http://dm-store-aat.service.core-compute-aat.internal/documents/b7377096-880b-4dab-b9f9-97bd62f14589")
+                        .url("http://dm-store-aat.service.core-compute-aat.internal/documents"
+                                + "/b7377096-880b-4dab-b9f9-97bd62f14589")
                         .filename("DRAFT :Order--[null]--29-11-2022 15:11:08.pdf")
                         .binaryUrl(
-                            "http://dm-store-aat.service.core-compute-aat.internal/documents/b7377096-880b-4dab-b9f9-97bd62f14589/binary")
+                            "http://dm-store-aat.service.core-compute-aat.internal/documents"
+                                    + "/b7377096-880b-4dab-b9f9-97bd62f14589/binary")
                         .categoryId("TD")
                         .build())
                     .finalDecisionDraft(Document.builder()
-                        .url("http://dm-store-aat.service.core-compute-aat.internal/documents/0ebad3a7-223e-4185-b8ce-ccb50a87e982")
+                        .url("http://dm-store-aat.service.core-compute-aat.internal/documents"
+                                + "/0ebad3a7-223e-4185-b8ce-ccb50a87e982")
                         .filename("DRAFT :Order--[null]--09-05-2024 15:11:08.pdf")
                         .binaryUrl(
-                            "http://dm-store-aat.service.core-compute-aat.internal/documents/0ebad3a7-223e-4185-b8ce-ccb50a87e982/binary")
+                            "http://dm-store-aat.service.core-compute-aat.internal/documents"
+                                    + "/0ebad3a7-223e-4185-b8ce-ccb50a87e982/binary")
                         .categoryId("TD")
                         .build())
                     .build()
@@ -120,7 +126,8 @@ public class CaseFinalDecisionIssuedNotificationIT {
             caseFinalDecisionIssuedNotification.sendToSubject(data, TEST_CASE_ID.toString());
 
             verify(notificationServiceCIC)
-                .sendEmail(notificationRequestCaptor.capture(), anyList(), eq(TEST_CASE_ID.toString()), eq(null));
+                .sendEmail(notificationRequestCaptor.capture(), anyList(),
+                        eq(TEST_CASE_ID.toString()), eq(Party.SUBJECT));
 
             NotificationRequest notificationRequest = notificationRequestCaptor.getValue();
 
@@ -204,20 +211,24 @@ public class CaseFinalDecisionIssuedNotificationIT {
                     .build())
                 .caseIssueFinalDecision(CaseIssueFinalDecision.builder()
                     .finalDecisionNotice(UPLOAD_FROM_COMPUTER)
-                    .document(CICDocument.builder()
+                    .document(OrderDecisionUploadCICDocument.builder()
                         .documentLink(Document.builder()
-                            .url("http://dm-store-aat.service.core-compute-aat.internal/documents/0ebad3a7-223e-4185-b8ce-ccb50a87e982")
+                            .url("http://dm-store-aat.service.core-compute-aat.internal/documents"
+                                    + "/0ebad3a7-223e-4185-b8ce-ccb50a87e982")
                             .filename("DRAFT :Order--[null]--09-05-2024 15:11:08.pdf")
                             .binaryUrl(
-                                "http://dm-store-aat.service.core-compute-aat.internal/documents/0ebad3a7-223e-4185-b8ce-ccb50a87e982/binary")
+                                "http://dm-store-aat.service.core-compute-aat.internal/documents"
+                                        + "/0ebad3a7-223e-4185-b8ce-ccb50a87e982/binary")
                             .categoryId("TD")
                             .build())
                         .build())
                     .finalDecisionGuidance(Document.builder()
-                        .url("http://dm-store-aat.service.core-compute-aat.internal/documents/b7377096-880b-4dab-b9f9-97bd62f14589")
+                        .url("http://dm-store-aat.service.core-compute-aat.internal/documents"
+                                + "/b7377096-880b-4dab-b9f9-97bd62f14589")
                         .filename("DRAFT :Order--[null]--29-11-2022 15:11:08.pdf")
                         .binaryUrl(
-                            "http://dm-store-aat.service.core-compute-aat.internal/documents/b7377096-880b-4dab-b9f9-97bd62f14589/binary")
+                            "http://dm-store-aat.service.core-compute-aat.internal/documents"
+                                    + "/b7377096-880b-4dab-b9f9-97bd62f14589/binary")
                         .categoryId("TD")
                         .build())
                     .build()
@@ -227,7 +238,8 @@ public class CaseFinalDecisionIssuedNotificationIT {
             caseFinalDecisionIssuedNotification.sendToRepresentative(data, TEST_CASE_ID.toString());
 
             verify(notificationServiceCIC)
-                .sendEmail(notificationRequestCaptor.capture(), anyList(), eq(TEST_CASE_ID.toString()), eq(null));
+                .sendEmail(notificationRequestCaptor.capture(), anyList(),
+                        eq(TEST_CASE_ID.toString()), eq(Party.REPRESENTATIVE));
 
             NotificationRequest notificationRequest = notificationRequestCaptor.getValue();
 
@@ -314,17 +326,21 @@ public class CaseFinalDecisionIssuedNotificationIT {
                 .caseIssueFinalDecision(CaseIssueFinalDecision.builder()
                     .finalDecisionNotice(CREATE_FROM_TEMPLATE)
                     .finalDecisionGuidance(Document.builder()
-                        .url("http://dm-store-aat.service.core-compute-aat.internal/documents/b7377096-880b-4dab-b9f9-97bd62f14589")
+                        .url("http://dm-store-aat.service.core-compute-aat.internal/documents"
+                                + "/b7377096-880b-4dab-b9f9-97bd62f14589")
                         .filename("DRAFT :Order--[null]--29-11-2022 15:11:08.pdf")
                         .binaryUrl(
-                            "http://dm-store-aat.service.core-compute-aat.internal/documents/b7377096-880b-4dab-b9f9-97bd62f14589/binary")
+                            "http://dm-store-aat.service.core-compute-aat.internal/documents"
+                                    + "/b7377096-880b-4dab-b9f9-97bd62f14589/binary")
                         .categoryId("TD")
                         .build())
                     .finalDecisionDraft(Document.builder()
-                        .url("http://dm-store-aat.service.core-compute-aat.internal/documents/0ebad3a7-223e-4185-b8ce-ccb50a87e982")
+                        .url("http://dm-store-aat.service.core-compute-aat.internal/documents"
+                                + "/0ebad3a7-223e-4185-b8ce-ccb50a87e982")
                         .filename("DRAFT :Order--[null]--09-05-2024 15:11:08.pdf")
                         .binaryUrl(
-                            "http://dm-store-aat.service.core-compute-aat.internal/documents/0ebad3a7-223e-4185-b8ce-ccb50a87e982/binary")
+                            "http://dm-store-aat.service.core-compute-aat.internal/documents"
+                                    + "/0ebad3a7-223e-4185-b8ce-ccb50a87e982/binary")
                         .categoryId("TD")
                         .build())
                     .build()
@@ -334,7 +350,9 @@ public class CaseFinalDecisionIssuedNotificationIT {
             caseFinalDecisionIssuedNotification.sendToRespondent(data, TEST_CASE_ID.toString());
 
             verify(notificationServiceCIC)
-                .sendEmail(notificationRequestCaptor.capture(), anyList(), eq(TEST_CASE_ID.toString()), eq(null));
+                .sendEmail(notificationRequestCaptor.capture(), anyList(),
+                        eq(TEST_CASE_ID.toString()), eq(Party.RESPONDENT));
+
 
             NotificationRequest notificationRequest = notificationRequestCaptor.getValue();
 
@@ -379,17 +397,21 @@ public class CaseFinalDecisionIssuedNotificationIT {
                 .caseIssueFinalDecision(CaseIssueFinalDecision.builder()
                     .finalDecisionNotice(CREATE_FROM_TEMPLATE)
                     .finalDecisionGuidance(Document.builder()
-                        .url("http://dm-store-aat.service.core-compute-aat.internal/documents/b7377096-880b-4dab-b9f9-97bd62f14589")
+                        .url("http://dm-store-aat.service.core-compute-aat.internal/documents"
+                                + "/b7377096-880b-4dab-b9f9-97bd62f14589")
                         .filename("DRAFT :Order--[null]--29-11-2022 15:11:08.pdf")
                         .binaryUrl(
-                            "http://dm-store-aat.service.core-compute-aat.internal/documents/b7377096-880b-4dab-b9f9-97bd62f14589/binary")
+                            "http://dm-store-aat.service.core-compute-aat.internal/documents"
+                                    + "/b7377096-880b-4dab-b9f9-97bd62f14589/binary")
                         .categoryId("TD")
                         .build())
                     .finalDecisionDraft(Document.builder()
-                        .url("http://dm-store-aat.service.core-compute-aat.internal/documents/0ebad3a7-223e-4185-b8ce-ccb50a87e982")
+                        .url("http://dm-store-aat.service.core-compute-aat.internal/documents"
+                                + "/0ebad3a7-223e-4185-b8ce-ccb50a87e982")
                         .filename("DRAFT :Order--[null]--09-05-2024 15:11:08.pdf")
                         .binaryUrl(
-                            "http://dm-store-aat.service.core-compute-aat.internal/documents/0ebad3a7-223e-4185-b8ce-ccb50a87e982/binary")
+                            "http://dm-store-aat.service.core-compute-aat.internal/documents"
+                                    + "/0ebad3a7-223e-4185-b8ce-ccb50a87e982/binary")
                         .categoryId("TD")
                         .build())
                     .build()
@@ -399,7 +421,8 @@ public class CaseFinalDecisionIssuedNotificationIT {
             caseFinalDecisionIssuedNotification.sendToApplicant(data, TEST_CASE_ID.toString());
 
             verify(notificationServiceCIC)
-                .sendEmail(notificationRequestCaptor.capture(), anyList(), eq(TEST_CASE_ID.toString()), eq(null));
+                .sendEmail(notificationRequestCaptor.capture(), anyList(),
+                        eq(TEST_CASE_ID.toString()), eq(Party.APPLICANT));
 
             NotificationRequest notificationRequest = notificationRequestCaptor.getValue();
 
@@ -474,7 +497,8 @@ public class CaseFinalDecisionIssuedNotificationIT {
 
         @BeforeEach
         void onlyRunWhenEnabled() {
-            assumeTrue(environment.getProperty("feature.citizen-dashboard.enabled", Boolean.class, false),
+            assumeTrue(environment.getProperty("feature.citizen-dashboard.enabled",
+                            Boolean.class, false),
                 "Skipping: feature.citizen-dashboard.enabled is currently false");
         }
 
@@ -489,17 +513,21 @@ public class CaseFinalDecisionIssuedNotificationIT {
                 .caseIssueFinalDecision(CaseIssueFinalDecision.builder()
                     .finalDecisionNotice(CREATE_FROM_TEMPLATE)
                     .finalDecisionGuidance(Document.builder()
-                        .url("http://dm-store-aat.service.core-compute-aat.internal/documents/b7377096-880b-4dab-b9f9-97bd62f14589")
+                        .url("http://dm-store-aat.service.core-compute-aat.internal/documents"
+                                + "/b7377096-880b-4dab-b9f9-97bd62f14589")
                         .filename("DRAFT :Order--[null]--29-11-2022 15:11:08.pdf")
                         .binaryUrl(
-                            "http://dm-store-aat.service.core-compute-aat.internal/documents/b7377096-880b-4dab-b9f9-97bd62f14589/binary")
+                            "http://dm-store-aat.service.core-compute-aat.internal/documents"
+                                    + "/b7377096-880b-4dab-b9f9-97bd62f14589/binary")
                         .categoryId("TD")
                         .build())
                     .finalDecisionDraft(Document.builder()
-                        .url("http://dm-store-aat.service.core-compute-aat.internal/documents/0ebad3a7-223e-4185-b8ce-ccb50a87e982")
+                        .url("http://dm-store-aat.service.core-compute-aat.internal/documents"
+                                + "/0ebad3a7-223e-4185-b8ce-ccb50a87e982")
                         .filename("DRAFT :Order--[null]--09-05-2024 15:11:08.pdf")
                         .binaryUrl(
-                            "http://dm-store-aat.service.core-compute-aat.internal/documents/0ebad3a7-223e-4185-b8ce-ccb50a87e982/binary")
+                            "http://dm-store-aat.service.core-compute-aat.internal/documents"
+                                    + "/0ebad3a7-223e-4185-b8ce-ccb50a87e982/binary")
                         .categoryId("TD")
                         .build())
                     .build()
@@ -508,7 +536,8 @@ public class CaseFinalDecisionIssuedNotificationIT {
 
             caseFinalDecisionIssuedNotification.sendToSubject(data, TEST_CASE_ID.toString());
 
-            verify(notificationServiceCIC).sendEmail(notificationRequestCaptor.capture(), anyList(), eq(TEST_CASE_ID.toString()), eq(null));
+            verify(notificationServiceCIC).sendEmail(notificationRequestCaptor.capture(), anyList(),
+                    eq(TEST_CASE_ID.toString()), eq(Party.SUBJECT));
 
             NotificationRequest notificationRequest = notificationRequestCaptor.getValue();
 
@@ -551,20 +580,24 @@ public class CaseFinalDecisionIssuedNotificationIT {
                     .build())
                 .caseIssueFinalDecision(CaseIssueFinalDecision.builder()
                     .finalDecisionNotice(UPLOAD_FROM_COMPUTER)
-                    .document(CICDocument.builder()
+                    .document(OrderDecisionUploadCICDocument.builder()
                         .documentLink(Document.builder()
-                            .url("http://dm-store-aat.service.core-compute-aat.internal/documents/0ebad3a7-223e-4185-b8ce-ccb50a87e982")
+                            .url("http://dm-store-aat.service.core-compute-aat.internal/documents"
+                                    + "/0ebad3a7-223e-4185-b8ce-ccb50a87e982")
                             .filename("DRAFT :Order--[null]--09-05-2024 15:11:08.pdf")
                             .binaryUrl(
-                                "http://dm-store-aat.service.core-compute-aat.internal/documents/0ebad3a7-223e-4185-b8ce-ccb50a87e982/binary")
+                                "http://dm-store-aat.service.core-compute-aat.internal/documents"
+                                        + "/0ebad3a7-223e-4185-b8ce-ccb50a87e982/binary")
                             .categoryId("TD")
                             .build())
                         .build())
                     .finalDecisionGuidance(Document.builder()
-                        .url("http://dm-store-aat.service.core-compute-aat.internal/documents/b7377096-880b-4dab-b9f9-97bd62f14589")
+                        .url("http://dm-store-aat.service.core-compute-aat.internal/documents"
+                                + "/b7377096-880b-4dab-b9f9-97bd62f14589")
                         .filename("DRAFT :Order--[null]--29-11-2022 15:11:08.pdf")
                         .binaryUrl(
-                            "http://dm-store-aat.service.core-compute-aat.internal/documents/b7377096-880b-4dab-b9f9-97bd62f14589/binary")
+                            "http://dm-store-aat.service.core-compute-aat.internal/documents"
+                                    + "/b7377096-880b-4dab-b9f9-97bd62f14589/binary")
                         .categoryId("TD")
                         .build())
                     .build()
@@ -573,7 +606,8 @@ public class CaseFinalDecisionIssuedNotificationIT {
 
             caseFinalDecisionIssuedNotification.sendToRepresentative(data, TEST_CASE_ID.toString());
 
-            verify(notificationServiceCIC).sendEmail(notificationRequestCaptor.capture(), anyList(), eq(TEST_CASE_ID.toString()), eq(null));
+            verify(notificationServiceCIC).sendEmail(notificationRequestCaptor.capture(), anyList(),
+                    eq(TEST_CASE_ID.toString()), eq(Party.REPRESENTATIVE));
 
             NotificationRequest notificationRequest = notificationRequestCaptor.getValue();
 
@@ -617,17 +651,21 @@ public class CaseFinalDecisionIssuedNotificationIT {
                 .caseIssueFinalDecision(CaseIssueFinalDecision.builder()
                     .finalDecisionNotice(CREATE_FROM_TEMPLATE)
                     .finalDecisionGuidance(Document.builder()
-                        .url("http://dm-store-aat.service.core-compute-aat.internal/documents/b7377096-880b-4dab-b9f9-97bd62f14589")
+                        .url("http://dm-store-aat.service.core-compute-aat.internal/documents"
+                                + "/b7377096-880b-4dab-b9f9-97bd62f14589")
                         .filename("DRAFT :Order--[null]--29-11-2022 15:11:08.pdf")
                         .binaryUrl(
-                            "http://dm-store-aat.service.core-compute-aat.internal/documents/b7377096-880b-4dab-b9f9-97bd62f14589/binary")
+                            "http://dm-store-aat.service.core-compute-aat.internal/documents"
+                                    + "/b7377096-880b-4dab-b9f9-97bd62f14589/binary")
                         .categoryId("TD")
                         .build())
                     .finalDecisionDraft(Document.builder()
-                        .url("http://dm-store-aat.service.core-compute-aat.internal/documents/0ebad3a7-223e-4185-b8ce-ccb50a87e982")
+                        .url("http://dm-store-aat.service.core-compute-aat.internal/documents"
+                                + "/0ebad3a7-223e-4185-b8ce-ccb50a87e982")
                         .filename("DRAFT :Order--[null]--09-05-2024 15:11:08.pdf")
                         .binaryUrl(
-                            "http://dm-store-aat.service.core-compute-aat.internal/documents/0ebad3a7-223e-4185-b8ce-ccb50a87e982/binary")
+                            "http://dm-store-aat.service.core-compute-aat.internal/documents"
+                                    + "/0ebad3a7-223e-4185-b8ce-ccb50a87e982/binary")
                         .categoryId("TD")
                         .build())
                     .build()
@@ -636,7 +674,8 @@ public class CaseFinalDecisionIssuedNotificationIT {
 
             caseFinalDecisionIssuedNotification.sendToRespondent(data, TEST_CASE_ID.toString());
 
-            verify(notificationServiceCIC).sendEmail(notificationRequestCaptor.capture(), anyList(), eq(TEST_CASE_ID.toString()), eq(null));
+            verify(notificationServiceCIC).sendEmail(notificationRequestCaptor.capture(), anyList(),
+                    eq(TEST_CASE_ID.toString()), eq(Party.RESPONDENT));
 
             NotificationRequest notificationRequest = notificationRequestCaptor.getValue();
 
@@ -681,17 +720,21 @@ public class CaseFinalDecisionIssuedNotificationIT {
                 .caseIssueFinalDecision(CaseIssueFinalDecision.builder()
                     .finalDecisionNotice(CREATE_FROM_TEMPLATE)
                     .finalDecisionGuidance(Document.builder()
-                        .url("http://dm-store-aat.service.core-compute-aat.internal/documents/b7377096-880b-4dab-b9f9-97bd62f14589")
+                        .url("http://dm-store-aat.service.core-compute-aat.internal/documents"
+                                + "/b7377096-880b-4dab-b9f9-97bd62f14589")
                         .filename("DRAFT :Order--[null]--29-11-2022 15:11:08.pdf")
                         .binaryUrl(
-                            "http://dm-store-aat.service.core-compute-aat.internal/documents/b7377096-880b-4dab-b9f9-97bd62f14589/binary")
+                            "http://dm-store-aat.service.core-compute-aat.internal/documents"
+                                    + "/b7377096-880b-4dab-b9f9-97bd62f14589/binary")
                         .categoryId("TD")
                         .build())
                     .finalDecisionDraft(Document.builder()
-                        .url("http://dm-store-aat.service.core-compute-aat.internal/documents/0ebad3a7-223e-4185-b8ce-ccb50a87e982")
+                        .url("http://dm-store-aat.service.core-compute-aat.internal/documents"
+                                + "/0ebad3a7-223e-4185-b8ce-ccb50a87e982")
                         .filename("DRAFT :Order--[null]--09-05-2024 15:11:08.pdf")
                         .binaryUrl(
-                            "http://dm-store-aat.service.core-compute-aat.internal/documents/0ebad3a7-223e-4185-b8ce-ccb50a87e982/binary")
+                            "http://dm-store-aat.service.core-compute-aat.internal/documents"
+                                    + "/0ebad3a7-223e-4185-b8ce-ccb50a87e982/binary")
                         .categoryId("TD")
                         .build())
                     .build()
@@ -700,7 +743,8 @@ public class CaseFinalDecisionIssuedNotificationIT {
 
             caseFinalDecisionIssuedNotification.sendToApplicant(data, TEST_CASE_ID.toString());
 
-            verify(notificationServiceCIC).sendEmail(notificationRequestCaptor.capture(), anyList(), eq(TEST_CASE_ID.toString()), eq(null));
+            verify(notificationServiceCIC).sendEmail(notificationRequestCaptor.capture(), anyList(),
+                    eq(TEST_CASE_ID.toString()), eq(Party.APPLICANT));
 
             NotificationRequest notificationRequest = notificationRequestCaptor.getValue();
 
