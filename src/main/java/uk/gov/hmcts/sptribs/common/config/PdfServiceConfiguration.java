@@ -48,6 +48,6 @@ public class PdfServiceConfiguration {
         };
     }
 
-    private record GeneratePdfRequest(String template, Map<String, Object> placeholders) {
+    private record GeneratePdfRequest(String template, Map<String, Object> values) {
     }
 }
