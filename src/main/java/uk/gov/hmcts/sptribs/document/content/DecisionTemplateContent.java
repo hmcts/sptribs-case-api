@@ -26,8 +26,13 @@ public class DecisionTemplateContent {
 
         Map<String, Object> templateContent = getCommonFields(caseData, ccdCaseReference);
 
-        if (caseData.getCicCase().getAnonymiseYesOrNo() != null && caseData.getCicCase().getAnonymiseYesOrNo().equals(YesOrNo.YES)
-                && caseData.getCicCase().getAnonymisedAppellantName() != null) {
+        boolean anonymiseYesOrNoExists = caseData.getCicCase().getAnonymiseYesOrNo() != null;
+        boolean anonymisedAppellantNameNull = caseData.getCicCase().getAnonymisedAppellantName() == null;
+
+        if (anonymiseYesOrNoExists && caseData.getCicCase().getAnonymiseYesOrNo().equals(YesOrNo.YES)
+            && anonymisedAppellantNameNull) {
+            templateContent.put(SUBJECT_FULL_NAME, "");
+        } else if (anonymiseYesOrNoExists && caseData.getCicCase().getAnonymiseYesOrNo().equals(YesOrNo.YES)) {
             templateContent.put(SUBJECT_FULL_NAME, caseData.getCicCase().getAnonymisedAppellantName());
         } else if (CicCaseFieldsUtil.useApplicantNameForSubject(
             caseData.getCicCase().getCaseSubcategory(), caseData.getCicCase().getApplicantFullName()
