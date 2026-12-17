@@ -437,7 +437,7 @@ public class DecisionTemplateContentTest {
     }
 
     @Test
-    void shouldNotUseAnonymisedNameOnDecisionWhenAnonymisedAppellantNameIsNull() {
+    void shouldLeaveNameBlankOnDecisionWhenAnonymisedAppellantNameIsNull() {
         CaseData caseData = buildCaseData();
         caseData.getCicCase().setAnonymiseYesOrNo(YesOrNo.YES);
         final HearingSummary summary = HearingSummary.builder()
@@ -460,7 +460,7 @@ public class DecisionTemplateContentTest {
         assertThat(result)
             .contains(entry("cicCaseSchemeCic", SchemeCic.Year1996.getLabel()))
             .contains(entry(HEARING_DATE, LocalDate.now().format(formatter)))
-            .contains(entry(SUBJECT_FULL_NAME, "John Smith"))
+            .contains(entry(SUBJECT_FULL_NAME, ""))
             .contains(entry(CICA_REFERENCE_NUMBER, ""))
             .contains(entry(HEARING_VENUE_NAME, "Remote"))
             .contains(entry(MEMBER_LIST, "Before: Jane Doe"));

@@ -165,7 +165,7 @@ public class CaseworkerCreateAndSendOrderIT {
             .build();
 
         DraftOrderContentCIC draftOrderContentCIC = DraftOrderContentCIC.builder()
-            .orderTemplate(OrderTemplate.CIC6_GENERAL_DIRECTIONS)
+            .orderTemplate(OrderTemplate.CIC3_RULE_27)
             .mainContent("Main order content sample")
             .orderSignature("Supreme Judge Fudge")
             .build();
@@ -226,7 +226,7 @@ public class CaseworkerCreateAndSendOrderIT {
             .build();
 
         DraftOrderContentCIC draftOrderContentCIC = DraftOrderContentCIC.builder()
-            .orderTemplate(OrderTemplate.CIC6_GENERAL_DIRECTIONS)
+            .orderTemplate(OrderTemplate.CIC3_RULE_27)
             .mainContent("Main order content sample")
             .orderSignature("Supreme Judge Fudge")
             .build();
