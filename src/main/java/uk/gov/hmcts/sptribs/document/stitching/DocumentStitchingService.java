@@ -1,4 +1,4 @@
-package uk.gov.hmcts.sptribs.document.service;
+package uk.gov.hmcts.sptribs.document.stitching;
 
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
@@ -6,7 +6,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.multipdf.PDFMergerUtility;
 import org.apache.pdfbox.pdmodel.PDDocument;
-import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import uk.gov.hmcts.ccd.sdk.type.Document;
 import uk.gov.hmcts.reform.authorisation.generators.AuthTokenGenerator;
@@ -14,11 +13,11 @@ import uk.gov.hmcts.reform.ccd.document.am.model.Classification;
 import uk.gov.hmcts.reform.ccd.document.am.model.DocumentUploadRequest;
 import uk.gov.hmcts.reform.ccd.document.am.util.InMemoryMultipartFile;
 import uk.gov.hmcts.sptribs.cdam.model.UploadResponse;
+import uk.gov.hmcts.sptribs.document.download.DmDownloadService;
 import uk.gov.hmcts.sptribs.services.cdam.CaseDocumentClientApi;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.util.UUID;
 
 import static java.util.Collections.singletonList;
 import static org.springframework.http.HttpHeaders.AUTHORIZATION;
@@ -31,26 +30,28 @@ public class DocumentStitchingService {
     private final CaseDocumentClientApi caseDocumentClientApi;
     private final AuthTokenGenerator authTokenGenerator;
     private final HttpServletRequest request;
+    private final DmDownloadService dmDownloadService;
 
 
     public byte[] stitchDocuments(String documentURL, String documentToBeStitchedURL) {
 
         try {
+            String userAuth = request.getHeader(AUTHORIZATION);
 
-        PDDocument document = Loader.loadPDF(downloadDocument(documentURL));
-        PDDocument documentToBeStitched = Loader.loadPDF(downloadDocument(documentToBeStitchedURL));
+            PDDocument document = Loader.loadPDF(dmDownloadService.downloadDocument(userAuth, documentURL));
+            PDDocument documentToBeStitched = Loader.loadPDF(dmDownloadService.downloadDocument(userAuth, documentToBeStitchedURL));
 
-        PDFMergerUtility stitchedDocument = new PDFMergerUtility();
+            PDFMergerUtility stitchedDocument = new PDFMergerUtility();
 
-        stitchedDocument.appendDocument(document, documentToBeStitched);
+            stitchedDocument.appendDocument(document, documentToBeStitched);
 
-        ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
+            ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
 
-        document.save(outputStream);
-        document.close();
-        documentToBeStitched.close();
+            document.save(outputStream);
+            document.close();
+            documentToBeStitched.close();
 
-        return outputStream.toByteArray();
+            return outputStream.toByteArray();
 
         } catch (IOException e) {
             log.info("ERROR APPENDING DOCUMENT {}", e.getMessage());
@@ -64,22 +65,6 @@ public class DocumentStitchingService {
         return upload(stitchDocuments(documentURL, documentToBeStitchedURL), stitchedDocumentFileName);
     }
 
-    private byte[] downloadDocument(String binaryUrl) {
-
-        String documentId = binaryUrl
-            .replace("/binary", "")
-            .substring(binaryUrl.replace("/binary", "").lastIndexOf("/") + 1);
-
-        log.info("Downloading document with ID: {}", documentId);
-
-        ResponseEntity<byte[]> response = caseDocumentClientApi.getDocumentBinary(
-            request.getHeader(AUTHORIZATION),
-            authTokenGenerator.generate(),
-            UUID.fromString(documentId)
-        );
-
-        return response.getBody();
-    }
     private DocumentUploadRequest buildUploadRequest(byte[] pdf, String fileName) {
         String pdfFileName = fileName.endsWith(".pdf") ? fileName : fileName + ".pdf";
 
