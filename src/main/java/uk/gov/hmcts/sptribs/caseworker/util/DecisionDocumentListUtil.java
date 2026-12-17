@@ -68,6 +68,15 @@ public  final class DecisionDocumentListUtil {
                     .build();
                 finalDecisionDocs.add(doc);
             }
+
+            if (caseData.getCaseIssueFinalDecision().getStitchedFinalDecision() != null) {
+                CaseworkerCICDocument doc = CaseworkerCICDocument.builder()
+                    .documentLink(caseData.getCaseIssueFinalDecision().getStitchedFinalDecision())
+                    .documentCategory(DocumentType.TRIBUNAL_DIRECTION)
+                    .date(caseData.getCaseIssueFinalDecision().getFinalDecisionDate())
+                    .build();
+                finalDecisionDocs.add(doc);
+            }
         }
         return finalDecisionDocs;
     }

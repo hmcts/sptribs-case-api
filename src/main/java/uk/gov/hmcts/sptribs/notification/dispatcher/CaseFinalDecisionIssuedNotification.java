@@ -1,11 +1,12 @@
 package uk.gov.hmcts.sptribs.notification.dispatcher;
 
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang.StringUtils;
 import org.apache.commons.lang3.ObjectUtils;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
+import uk.gov.hmcts.ccd.sdk.type.Document;
 import uk.gov.hmcts.sptribs.caseworker.model.CaseIssueFinalDecision;
 import uk.gov.hmcts.sptribs.caseworker.model.NoticeOption;
 import uk.gov.hmcts.sptribs.caseworker.util.DecisionDocumentListUtil;
@@ -15,6 +16,7 @@ import uk.gov.hmcts.sptribs.ciccase.model.ContactPreferenceType;
 import uk.gov.hmcts.sptribs.ciccase.model.NotificationResponse;
 import uk.gov.hmcts.sptribs.document.DocumentUtil;
 import uk.gov.hmcts.sptribs.document.model.CaseworkerCICDocument;
+import uk.gov.hmcts.sptribs.document.stitching.DocumentStitchingService;
 import uk.gov.hmcts.sptribs.notification.NotificationHelper;
 import uk.gov.hmcts.sptribs.notification.NotificationServiceCIC;
 import uk.gov.hmcts.sptribs.notification.PartiesNotification;
@@ -29,18 +31,20 @@ import java.util.Map;
 
 import static uk.gov.hmcts.sptribs.common.CommonConstants.DASHBOARD_KEY;
 import static uk.gov.hmcts.sptribs.common.CommonConstants.EMPTY_PLACEHOLDER;
-import static uk.gov.hmcts.sptribs.common.CommonConstants.FINAL_DECISION_GUIDANCE;
 import static uk.gov.hmcts.sptribs.common.CommonConstants.FINAL_DECISION_NOTICE;
 import static uk.gov.hmcts.sptribs.notification.TemplateName.FINAL_DECISION_ISSUED_EMAIL;
 import static uk.gov.hmcts.sptribs.notification.TemplateName.FINAL_DECISION_ISSUED_EMAIL_NEW_CD;
 
 @Component
 @Slf4j
+@RequiredArgsConstructor
 public class CaseFinalDecisionIssuedNotification implements PartiesNotification {
 
     private final NotificationServiceCIC notificationService;
 
     private final NotificationHelper notificationHelper;
+
+    private final DocumentStitchingService documentStitchingService;
 
     @Value("${sptribs-frontend.dashboard-url}")
     private String citizenDashboardUrl;
@@ -48,11 +52,6 @@ public class CaseFinalDecisionIssuedNotification implements PartiesNotification 
     @Value("${feature.citizen-dashboard.enabled}")
     private boolean citizenDashboardEnabled;
 
-    @Autowired
-    public CaseFinalDecisionIssuedNotification(NotificationServiceCIC notificationService, NotificationHelper notificationHelper) {
-        this.notificationService = notificationService;
-        this.notificationHelper = notificationHelper;
-    }
 
     @Override
     public void sendToSubject(final CaseData caseData, final String caseNumber) {
@@ -143,7 +142,7 @@ public class CaseFinalDecisionIssuedNotification implements PartiesNotification 
     ) {
         final NotificationRequest request = notificationHelper.buildEmailNotificationRequest(toEmail,
             true,
-            getUploadedDocuments(caseData),
+            getFinalDecisionDoc(caseData),
             templateVars,
             templateName);
         return notificationService.sendEmail(request, getFinalDecisionDocumentsAttachments(caseData), caseReferenceNumber, receivingParty);
@@ -156,27 +155,25 @@ public class CaseFinalDecisionIssuedNotification implements PartiesNotification 
         return notificationService.sendLetter(letterRequest, caseReferenceNumber);
     }
 
-    private Map<String, String> getUploadedDocuments(CaseData caseData) {
+    private Map<String, String> getFinalDecisionDoc(CaseData caseData) {
         final CaseIssueFinalDecision caseIssueFinalDecision = caseData.getCaseIssueFinalDecision();
 
         final Map<String, String> uploadedDocuments = new HashMap<>();
 
-        final String finalDecisionNotice = getFinalDecisionNoticeDocument(caseIssueFinalDecision);
-        uploadedDocuments.put(FINAL_DECISION_NOTICE, finalDecisionNotice);
+        Document appendedFinalDecisionDocument = caseIssueFinalDecision.getStitchedFinalDecision();
 
-        final String finalDecisionGuidance = StringUtils.substringAfterLast(caseIssueFinalDecision
-            .getFinalDecisionGuidance().getUrl(), "/");
-        uploadedDocuments.put(FINAL_DECISION_GUIDANCE, finalDecisionGuidance);
+        String appendedFinalDecisionDocumentUUID = StringUtils.substringAfterLast(appendedFinalDecisionDocument.getUrl(), "/");
+
+        uploadedDocuments.put(FINAL_DECISION_NOTICE, appendedFinalDecisionDocumentUUID);
 
         return uploadedDocuments;
     }
 
-    private String getFinalDecisionNoticeDocument(CaseIssueFinalDecision caseIssueFinalDecision) {
+    public String getFinalDecisionNoticeDocumentUrl(CaseIssueFinalDecision caseIssueFinalDecision) {
         String finalDecisionNotice = EMPTY_PLACEHOLDER;
         if (caseIssueFinalDecision.getFinalDecisionNotice() == NoticeOption.UPLOAD_FROM_COMPUTER
             && ObjectUtils.isNotEmpty(caseIssueFinalDecision.getDocument())) {
-            finalDecisionNotice = StringUtils.substringAfterLast(caseIssueFinalDecision
-                .getDocument().getDocumentLink().getUrl(), "/");
+            finalDecisionNotice = caseIssueFinalDecision.getDocument().getDocumentLink().getBinaryUrl();
         } else if (caseIssueFinalDecision.getFinalDecisionNotice() == NoticeOption.CREATE_FROM_TEMPLATE
             && caseIssueFinalDecision.getFinalDecisionDraft() != null) {
             finalDecisionNotice = StringUtils.substringAfterLast(caseIssueFinalDecision.getFinalDecisionDraft().getUrl(), "/");
@@ -185,24 +182,31 @@ public class CaseFinalDecisionIssuedNotification implements PartiesNotification 
         return finalDecisionNotice;
     }
 
+    public String getFinalDecisionNoticeDocumentFilename(CaseIssueFinalDecision caseIssueFinalDecision) {
+        String finalDecisionNoticeFileName = EMPTY_PLACEHOLDER;
+        if (caseIssueFinalDecision.getFinalDecisionNotice() == NoticeOption.UPLOAD_FROM_COMPUTER
+            && ObjectUtils.isNotEmpty(caseIssueFinalDecision.getDocument())) {
+            finalDecisionNoticeFileName = caseIssueFinalDecision.getDocument().getDocumentLink().getFilename();
+        } else if (caseIssueFinalDecision.getFinalDecisionNotice() == NoticeOption.CREATE_FROM_TEMPLATE
+            && caseIssueFinalDecision.getFinalDecisionDraft() != null) {
+            finalDecisionNoticeFileName = caseIssueFinalDecision.getFinalDecisionDraft().getFilename();
+        }
+
+        return finalDecisionNoticeFileName;
+    }
+
     private List<CaseworkerCICDocument> getFinalDecisionDocumentsAttachments(CaseData caseData) {
         CaseIssueFinalDecision caseIssueFinalDecision = caseData.getCaseIssueFinalDecision();
         List<CaseworkerCICDocument> finalDecisionDocuments = DecisionDocumentListUtil.getFinalDecisionDocs(caseData);
         List<String> uuids = new ArrayList<>();
-        if (NoticeOption.UPLOAD_FROM_COMPUTER.equals(caseIssueFinalDecision.getFinalDecisionNotice())
-            && caseIssueFinalDecision.getDocument() != null) {
-            uuids.add(DocumentUtil.getDocumentUuidFromOrderDecisionUploadDocument(caseIssueFinalDecision.getDocument()));
-        } else if (NoticeOption.CREATE_FROM_TEMPLATE.equals(caseIssueFinalDecision.getFinalDecisionNotice())
-            && caseIssueFinalDecision.getFinalDecisionDraft() != null) {
-            uuids.add(DocumentUtil.getUuid(caseIssueFinalDecision.getFinalDecisionDraft()));
-        }
+
+        uuids.add(DocumentUtil.getUuid(caseIssueFinalDecision.getStitchedFinalDecision()));
+
         List<CaseworkerCICDocument> filteredList = new ArrayList<>(finalDecisionDocuments.stream()
             .filter(doc -> uuids.stream().anyMatch(uuid -> DocumentUtil.getDocumentUuidFromCaseworkerCICDocument(doc).contains(uuid)))
             .toList());
-        CaseworkerCICDocument guidanceDocument = CaseworkerCICDocument.builder()
-            .documentLink(caseIssueFinalDecision.getFinalDecisionGuidance())
-            .build();
-        filteredList.add(guidanceDocument);
+
+        log.info("UUIDS FROM FDD Attachments {}", uuids.toArray());
         return filteredList;
     }
 

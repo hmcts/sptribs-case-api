@@ -16,6 +16,7 @@ import uk.gov.hmcts.sptribs.caseworker.event.page.IssueFinalDecisionNotice;
 import uk.gov.hmcts.sptribs.caseworker.event.page.IssueFinalDecisionPreviewTemplate;
 import uk.gov.hmcts.sptribs.caseworker.event.page.IssueFinalDecisionSelectTemplate;
 import uk.gov.hmcts.sptribs.caseworker.event.page.IssueFinalDecisionUpload;
+import uk.gov.hmcts.sptribs.caseworker.model.CaseIssueFinalDecision;
 import uk.gov.hmcts.sptribs.caseworker.util.MessageUtil;
 import uk.gov.hmcts.sptribs.ciccase.model.CaseData;
 import uk.gov.hmcts.sptribs.ciccase.model.CaseSubcategory;
@@ -32,6 +33,7 @@ import uk.gov.hmcts.sptribs.document.model.CICDocument;
 import uk.gov.hmcts.sptribs.document.model.CaseDocumentType;
 import uk.gov.hmcts.sptribs.document.model.DocumentType;
 import uk.gov.hmcts.sptribs.document.service.DocumentsService;
+import uk.gov.hmcts.sptribs.document.stitching.DocumentStitchingService;
 import uk.gov.hmcts.sptribs.notification.dispatcher.CaseFinalDecisionIssuedNotification;
 
 import java.time.Clock;
@@ -90,6 +92,8 @@ public class CaseworkerIssueFinalDecision implements CCDConfig<CaseData, State, 
 
     private final DocumentsService documentsService;
 
+    private final DocumentStitchingService documentStitchingService;
+
     @Override
     public void configure(final ConfigBuilder<CaseData, State, UserRole> configBuilder) {
         Event.EventBuilder<CaseData, UserRole, State> eventBuilder =
@@ -145,6 +149,18 @@ public class CaseworkerIssueFinalDecision implements CCDConfig<CaseData, State, 
 
         caseData.getCaseIssueFinalDecision().setFinalDecisionDate(LocalDate.now(this.clock));
 
+        Document finalDecisionGuidance = getFinalDecisionGuidanceDocument(details.getId());
+        CaseIssueFinalDecision caseIssueFinalDecision = caseData.getCaseIssueFinalDecision();
+        caseIssueFinalDecision.setFinalDecisionGuidance(finalDecisionGuidance);
+
+        Document appendedFinalDecisionDocument = documentStitchingService.getStitchedDocument(
+            caseFinalDecisionIssuedNotification.getFinalDecisionNoticeDocumentUrl(caseIssueFinalDecision), finalDecisionGuidance.getUrl(),
+            caseFinalDecisionIssuedNotification.getFinalDecisionNoticeDocumentFilename(caseIssueFinalDecision));
+
+        caseIssueFinalDecision.setStitchedFinalDecision(appendedFinalDecisionDocument);
+
+        saveFinalDecisionDocumentToDB(appendedFinalDecisionDocument, details.getId(), errors);
+
         return AboutToStartOrSubmitResponse.<CaseData, State>builder()
             .data(caseData)
             .state(CaseClosed)
@@ -154,12 +170,27 @@ public class CaseworkerIssueFinalDecision implements CCDConfig<CaseData, State, 
 
     public SubmittedCallbackResponse submitted(CaseDetails<CaseData, State> details,
                                                CaseDetails<CaseData, State> beforeDetails) {
+
+
         final CaseData data = details.getData();
         final CicCase cicCase = data.getCicCase();
         final String caseNumber = data.getHyphenatedCaseRef();
 
-        Document finalDecisionGuidance = getFinalDecisionGuidanceDocument(details.getId());
-        data.getCaseIssueFinalDecision().setFinalDecisionGuidance(finalDecisionGuidance);
+        //        final List<String> errors = new ArrayList<>();
+        //
+        //        Document finalDecisionGuidance = getFinalDecisionGuidanceDocument(details.getId());
+        //        CaseIssueFinalDecision caseIssueFinalDecision = data.getCaseIssueFinalDecision();
+        //        caseIssueFinalDecision.setFinalDecisionGuidance(finalDecisionGuidance);
+        //
+        //        Document appendedFinalDecisionDocument = documentStitchingService.getStitchedDocument(
+        //            caseFinalDecisionIssuedNotification.getFinalDecisionNoticeDocumentUrl(caseIssueFinalDecision),
+        //            finalDecisionGuidance.getUrl(),
+        //            caseFinalDecisionIssuedNotification.getFinalDecisionNoticeDocumentFilename(caseIssueFinalDecision));
+        //
+        //        caseIssueFinalDecision.setStitchedFinalDecision(appendedFinalDecisionDocument);
+        //
+        //        saveFinalDecisionDocumentToDB(appendedFinalDecisionDocument, details.getId(), errors);
+
 
         final StringBuilder messageLine2 = new StringBuilder(100);
 
@@ -187,7 +218,8 @@ public class CaseworkerIssueFinalDecision implements CCDConfig<CaseData, State, 
 
             messageLine2.delete(messageLine2.length() - 2, messageLine2.length());
         } catch (Exception notificationException) {
-            log.error("Issue final decision notification failed with exception : {}", notificationException.getMessage());
+            log.error("Issue final decision notification failed with exception : {}, {}",
+                notificationException.getMessage(), notificationException.getStackTrace());
             return SubmittedCallbackResponse.builder()
                 .confirmationHeader(format("# Issue final decision notification failed %n## Please resend the notification"))
                 .build();
