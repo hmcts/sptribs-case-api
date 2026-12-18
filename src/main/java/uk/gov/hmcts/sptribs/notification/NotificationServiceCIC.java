@@ -1,7 +1,6 @@
 package uk.gov.hmcts.sptribs.notification;
 
 import feign.FeignException;
-import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.io.IOUtils;
@@ -11,7 +10,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClientException;
-import org.springframework.web.context.request.RequestContextHolder;
 import uk.gov.hmcts.ccd.sdk.type.Document;
 import uk.gov.hmcts.reform.authorisation.generators.AuthTokenGenerator;
 import uk.gov.hmcts.reform.ccd.document.am.model.Classification;
@@ -25,7 +23,6 @@ import uk.gov.hmcts.sptribs.common.repositories.CorrespondenceRepository;
 import uk.gov.hmcts.sptribs.common.service.PdfServiceClient;
 import uk.gov.hmcts.sptribs.document.model.CaseworkerCICDocument;
 import uk.gov.hmcts.sptribs.document.model.DocumentType;
-import uk.gov.hmcts.sptribs.idam.CICUser;
 import uk.gov.hmcts.sptribs.idam.IdamService;
 import uk.gov.hmcts.sptribs.notification.exception.NotificationException;
 import uk.gov.hmcts.sptribs.notification.model.NotificationRequest;
@@ -52,7 +49,6 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static java.util.Collections.singletonList;
-import static org.springframework.http.HttpHeaders.AUTHORIZATION;
 import static uk.gov.hmcts.sptribs.common.CommonConstants.DOC_AVAILABLE;
 
 @Service
@@ -67,8 +63,6 @@ public class NotificationServiceCIC {
     private final EmailTemplatesConfigCIC emailTemplatesConfig;
 
     private final IdamService idamService;
-
-    private final HttpServletRequest request;
 
     private final AuthTokenGenerator authTokenGenerator;
 
@@ -365,20 +359,8 @@ public class NotificationServiceCIC {
         templateVars.put(docTemplateVar, documentDetails.toString());
     }
 
-    /**
-     * The caller's token in a request; the system update user's in the background, such as a
-     * scheduled task, where there is no request.
-     */
-    private String userAuthorisation() {
-        if (RequestContextHolder.getRequestAttributes() == null) {
-            return idamService.retrieveSystemUpdateUserDetails().getAuthToken();
-        }
-        return request.getHeader(AUTHORIZATION);
-    }
-
     private byte[] fetchDocumentBinary(String documentUUID) {
-        final CICUser user = idamService.retrieveUser(userAuthorisation());
-        final String authorisation = user.getAuthToken();
+        final String authorisation = idamService.retrieveSystemUpdateUserDetails().getAuthToken();
         final String serviceAuthorization = authTokenGenerator.generate();
 
         ResponseEntity<byte[]> documentBinaryResponse =
@@ -485,7 +467,7 @@ public class NotificationServiceCIC {
                 correspondenceDocumentFilename, correspondenceType);
 
             String serviceToken = authTokenGenerator.generate();
-            String authorizationHeader = userAuthorisation();
+            String authorizationHeader = idamService.retrieveSystemUpdateUserDetails().getAuthToken();
 
             DocumentUploadRequest documentUploadRequest = new DocumentUploadRequest(
                 Classification.RESTRICTED.toString(),

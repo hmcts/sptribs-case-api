@@ -1,10 +1,8 @@
 package uk.gov.hmcts.sptribs.notification;
 
 import feign.FeignException;
-import jakarta.servlet.http.HttpServletRequest;
 import org.apache.commons.io.IOUtils;
 import org.json.JSONObject;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -18,8 +16,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.ResponseEntity;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.client.RestClientException;
-import org.springframework.web.context.request.RequestContextHolder;
-import org.springframework.web.context.request.ServletRequestAttributes;
 import uk.gov.hmcts.ccd.sdk.type.ListValue;
 import uk.gov.hmcts.reform.authorisation.generators.AuthTokenGenerator;
 import uk.gov.hmcts.sptribs.cdam.model.Document;
@@ -58,17 +54,16 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.eq;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
-import static org.springframework.http.HttpHeaders.AUTHORIZATION;
 import static uk.gov.hmcts.sptribs.notification.TemplateName.APPLICATION_RECEIVED;
 import static uk.gov.hmcts.sptribs.notification.TemplateName.CASE_ISSUED_CITIZEN_EMAIL;
 import static uk.gov.hmcts.sptribs.notification.TemplateName.CASE_ISSUED_CITIZEN_POST;
 import static uk.gov.hmcts.sptribs.notification.TemplateName.CASE_ISSUED_RESPONDENT_EMAIL;
-import static uk.gov.hmcts.sptribs.testutil.TestConstants.TEST_AUTHORIZATION_TOKEN;
 import static uk.gov.hmcts.sptribs.testutil.TestConstants.TEST_CASE_ID;
 import static uk.gov.hmcts.sptribs.testutil.TestConstants.TEST_SERVICE_AUTH_TOKEN;
 
@@ -85,9 +80,6 @@ public class NotificationServiceCICTest {
         CommonConstants.CIC_CASE_SUBJECT_NAME, "fullName",
         CommonConstants.CIC_CASE_NUMBER, "1234567891011121",
         CommonConstants.TRIBUNAL_NAME, CommonConstants.CIC));
-
-    @Mock
-    private HttpServletRequest httpServletRequest;
 
     @Mock
     private IdamService idamService;
@@ -137,19 +129,14 @@ public class NotificationServiceCICTest {
         "CaseDocument1", UUID.randomUUID().toString(),
         "CaseDocument2", "");
 
-    @BeforeEach
-    void inRequest() {
-        RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(httpServletRequest));
-    }
-
-    @AfterEach
-    void afterRequest() {
-        RequestContextHolder.resetRequestAttributes();
-    }
-
     private List<CaseworkerCICDocument> singleDocumentAttached() {
         List<ListValue<CaseworkerCICDocument>> documentList = TestDataHelper.getCaseworkerCICDocumentList("test.docx");
         return documentList.stream().map(ListValue::getValue).toList();
+    }
+
+    @BeforeEach
+    void systemUser() {
+        lenient().when(idamService.retrieveSystemUpdateUserDetails()).thenReturn(TestDataHelper.getUser());
     }
 
     @Nested
@@ -595,8 +582,6 @@ public class NotificationServiceCICTest {
 
     //setup stub methods
     private void stubAuth() {
-        when(idamService.retrieveUser(anyString())).thenReturn(TestDataHelper.getUser());
-        when(httpServletRequest.getHeader(AUTHORIZATION)).thenReturn(TEST_AUTHORIZATION_TOKEN);
         when(authTokenGenerator.generate()).thenReturn(TEST_SERVICE_AUTH_TOKEN);
     }
 
