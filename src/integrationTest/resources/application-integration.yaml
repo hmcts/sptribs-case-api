@@ -36,3 +36,7 @@ core_case_data:
 ccd:
   messaging:
     enabled: false
+
+# Tests that run scheduled tasks turn the executor on.
+db-scheduler:
+  executor-enabled: false

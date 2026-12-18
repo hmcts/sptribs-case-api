@@ -60,7 +60,7 @@ public class DocumentsServiceTest {
     private static final DocumentType DSS_SUPPORTING = DocumentType.DSS_SUPPORTING;
     private static final DocumentType ORDER_AND_DECISION_DOCUMENT = DocumentType.TRIBUNAL_DIRECTION;
 
-    private static final List<Long> ORDER_AND_DECISION_TYPE_IDS = List.of(3L, 5L, 6L);
+    private static final List<Long> ORDER_AND_DECISION_TYPE_IDS = List.of(3L, 5L, 6L, 11L);
 
     @Test
      void shouldBuildAndSaveNewCaseworkerDocumentEntity() {
@@ -361,6 +361,7 @@ public class DocumentsServiceTest {
         when(caseDocumentTypesCache.getId(CaseDocumentType.ORDER)).thenReturn(3L);
         when(caseDocumentTypesCache.getId(CaseDocumentType.DECISION)).thenReturn(5L);
         when(caseDocumentTypesCache.getId(CaseDocumentType.FINAL_DECISION)).thenReturn(6L);
+        when(caseDocumentTypesCache.getId(CaseDocumentType.FINAL_DECISION_WITH_GUIDANCE)).thenReturn(11L);
         when(caseDocumentTypesCache.getId(CaseDocumentType.BUNDLE)).thenReturn(9L);
         when(documentsRepository
             .findContactPartyDocuments(TEST_CASE_ID, CasePartyUtil.CITIZEN_CONTACT_PARTIES, ORDER_AND_DECISION_TYPE_IDS))
@@ -394,6 +395,7 @@ public class DocumentsServiceTest {
         when(caseDocumentTypesCache.getId(CaseDocumentType.ORDER)).thenReturn(3L);
         when(caseDocumentTypesCache.getId(CaseDocumentType.DECISION)).thenReturn(5L);
         when(caseDocumentTypesCache.getId(CaseDocumentType.FINAL_DECISION)).thenReturn(6L);
+        when(caseDocumentTypesCache.getId(CaseDocumentType.FINAL_DECISION_WITH_GUIDANCE)).thenReturn(11L);
         when(caseDocumentTypesCache.getId(CaseDocumentType.BUNDLE)).thenReturn(9L);
         when(documentsRepository
             .findContactPartyDocuments(TEST_CASE_ID, CasePartyUtil.CITIZEN_CONTACT_PARTIES, ORDER_AND_DECISION_TYPE_IDS))

@@ -109,6 +109,7 @@ For both emails and letters, a PDF copy is generated and uploaded to CDAM, and t
 | 8 | `CORRESPONDENCE` | Correspondence | Documents sent out as correspondence |
 | 9 | `BUNDLE` | Bundle | Stitched bundle from bundle event |
 | 10 | `OTHER` | Other | Other |
+| 11 | `FINAL_DECISION_WITH_GUIDANCE` | Final Decision With Guidance | Final decision notice joined with its guidance, as sent to the parties |
 
 Older cases have document references only in the case data JSON. `SystemMigrateCaseDocumentsDocumentTableTask` copies those references into `case_documents`. It only runs when `feature.migrate-to-documents-table-task.enabled` (`MIGRATE_CASE_DOCUMENTS_TO_TABLE_ENABLED`) is true. Its cron directory, `sptribs-cron-migrate-case-documents-to-doc-table` (`0 12 * * *`), is still in `cnp-flux-config`, but no environment kustomization references it, so it is a retired one-off. See [documents and bundles](documents-and-bundles.md).
 
