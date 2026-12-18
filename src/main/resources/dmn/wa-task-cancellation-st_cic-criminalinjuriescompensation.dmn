@@ -115,6 +115,29 @@
           <text>"HearingBundle"</text>
         </outputEntry>
       </rule>
+      <rule id="DecisionRule_10q1id4">
+        <inputEntry id="UnaryTests_0opy33i">
+          <text></text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_1sodov3">
+          <text>"caseworker-cancel-hearing"</text>
+        </inputEntry>
+        <inputEntry id="UnaryTests_1np2jk5">
+          <text></text>
+        </inputEntry>
+        <outputEntry id="LiteralExpression_0y3jol7">
+          <text>"Cancel"</text>
+        </outputEntry>
+        <outputEntry id="LiteralExpression_1gc5ipm">
+          <text></text>
+        </outputEntry>
+        <outputEntry id="LiteralExpression_1ujmo0r">
+          <text></text>
+        </outputEntry>
+        <outputEntry id="LiteralExpression_13uu27c">
+          <text>"HearingPostponement"</text>
+        </outputEntry>
+      </rule>
       <rule id="DecisionRule_reconfigure">
         <inputEntry id="UnaryTests_reconfigure_1">
           <text></text>
