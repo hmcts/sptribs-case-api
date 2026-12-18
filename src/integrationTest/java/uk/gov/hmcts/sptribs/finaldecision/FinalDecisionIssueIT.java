@@ -69,7 +69,9 @@ import static uk.gov.hmcts.sptribs.caseworker.util.EventConstants.CASEWORKER_ISS
     "db-scheduler.executor-enabled=true",
     "db-scheduler.polling-interval-seconds=1",
     "db-scheduler.threads=2",
-    "final-decision.backoff-delay=1s"
+    "final-decision.backoff-delay=1s",
+    // Asserts on the emailed attachment, which the citizen dashboard replaces with a link.
+    "feature.citizen-dashboard.enabled=false"
 })
 class FinalDecisionIssueIT extends IntegrationTestBase {
 
