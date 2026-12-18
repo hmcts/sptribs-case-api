@@ -32,6 +32,7 @@ import static uk.gov.hmcts.sptribs.ciccase.search.CaseFieldsConstants.CASE_SUBCA
 import static uk.gov.hmcts.sptribs.ciccase.search.CaseFieldsConstants.COND_ALWAYS_HIDE_STAY_REASON;
 import static uk.gov.hmcts.sptribs.ciccase.search.CaseFieldsConstants.COND_APPLICANT_FULL_NAME_NOT_EMPTY;
 import static uk.gov.hmcts.sptribs.ciccase.search.CaseFieldsConstants.COND_APPLY_ANONYMITY;
+import static uk.gov.hmcts.sptribs.ciccase.search.CaseFieldsConstants.COND_EXISTS_DECISION_WITHOUT_HEARING;
 import static uk.gov.hmcts.sptribs.ciccase.search.CaseFieldsConstants.COND_HEARING_LIST_NOT_ANY_AND_CANCELLATION_REASON_NOT_EMPTY;
 import static uk.gov.hmcts.sptribs.ciccase.search.CaseFieldsConstants.COND_HEARING_LIST_NOT_ANY_AND_CASE_POSTPONE_REASON_NOT_EMPTY;
 import static uk.gov.hmcts.sptribs.ciccase.search.CaseFieldsConstants.COND_HEARING_LIST_NOT_ANY_AND_HEARING_TYPE_NOT_EMPTY;
@@ -260,7 +261,11 @@ public class CaseTypeTab implements CCDConfig<CaseData, State, UserRole> {
             .field("caseIssueDecisionIssueDecisionDraft")
             .label("FinalDecision", null, "### Final Decision")
             .field("caseIssueFinalDecisionDocument")
-            .field("caseIssueFinalDecisionFinalDecisionDraft", "caseIssueFinalDecisionFinalDecisionDraft!=\"\"");
+            .field("caseIssueFinalDecisionFinalDecisionDraft", "caseIssueFinalDecisionFinalDecisionDraft!=\"\"")
+            .label("DecisionWithoutHearing", COND_EXISTS_DECISION_WITHOUT_HEARING, "### Decision issued without a hearing")
+            .field("caseIssueDecisionWithoutHearingDocumentUpload", COND_EXISTS_DECISION_WITHOUT_HEARING)
+            .field("caseIssueDecisionWithoutHearingDraft", COND_EXISTS_DECISION_WITHOUT_HEARING)
+            .field("caseIssueDecisionWithoutHearingOutcome", COND_EXISTS_DECISION_WITHOUT_HEARING);
     }
 
     private void buildCaseDocumentTab(ConfigBuilder<CaseData, State, UserRole> configBuilder) {

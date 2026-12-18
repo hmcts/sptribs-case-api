@@ -24,32 +24,13 @@ import static uk.gov.hmcts.sptribs.document.content.DocmosisTemplateHelper.getMe
 @Component
 public class DecisionTemplateContent {
 
+    public static final String IN_CHAMBERS = "In chambers";
+    public static final String REMOTE = "Remote";
+
     public Map<String, Object> apply(final CaseData caseData, final Long ccdCaseReference) {
-
         Map<String, Object> templateContent = getCommonFields(caseData, ccdCaseReference);
-
-        boolean anonymiseYesOrNoExists = caseData.getCicCase().getAnonymiseYesOrNo() != null;
-        boolean anonymisedAppellantNameNull = caseData.getCicCase().getAnonymisedAppellantName() == null;
-
-        if (anonymiseYesOrNoExists && caseData.getCicCase().getAnonymiseYesOrNo().equals(YesOrNo.YES)
-            && anonymisedAppellantNameNull) {
-            templateContent.put(SUBJECT_FULL_NAME, "");
-        } else if (anonymiseYesOrNoExists && caseData.getCicCase().getAnonymiseYesOrNo().equals(YesOrNo.YES)) {
-            templateContent.put(SUBJECT_FULL_NAME, caseData.getCicCase().getAnonymisedAppellantName());
-        } else if (CicCaseFieldsUtil.useApplicantNameForSubject(
-            caseData.getCicCase().getCaseSubcategory(), caseData.getCicCase().getApplicantFullName()
-        )) {
-            templateContent.put(SUBJECT_FULL_NAME, caseData.getCicCase().getApplicantFullName());
-        } else {
-            templateContent.put(SUBJECT_FULL_NAME, caseData.getLatestCompletedHearing().getSummary().getSubjectName());
-        }
-
-        if (ObjectUtils.isNotEmpty(caseData.getEditCicaCaseDetails().getCicaReferenceNumber())) {
-            templateContent.put(CICA_REFERENCE_NUMBER, "CICA Ref: "
-                    + caseData.getEditCicaCaseDetails().getCicaReferenceNumber());
-        } else {
-            templateContent.put(CICA_REFERENCE_NUMBER, "");
-        }
+        templateContent.put(SUBJECT_FULL_NAME, getSubjectFullName(caseData, false));
+        templateContent.put(CICA_REFERENCE_NUMBER, getCicaNumber(caseData));
 
         templateContent.put(DECISION_SIGNATURE, caseData.getDecisionSignature());
         templateContent.put(MAIN_CONTENT, caseData.getDecisionMainContent());
@@ -57,7 +38,7 @@ public class DecisionTemplateContent {
 
         if (caseData.getLatestCompletedHearing().getHearingFormat().equals(HearingFormat.FACE_TO_FACE)) {
             templateContent.put(HEARING_VENUE_NAME,
-                    caseData.getLatestCompletedHearing().getHearingVenueNameAndAddress());
+                caseData.getLatestCompletedHearing().getHearingVenueNameAndAddress());
         } else {
             templateContent.put(HEARING_VENUE_NAME, "Remote");
         }
@@ -70,4 +51,46 @@ public class DecisionTemplateContent {
         return templateContent;
     }
 
+    public Map<String, Object> applyWithoutHearing(final CaseData caseData, final Long ccdCaseReference) {
+        Map<String, Object> templateContent = getCommonFields(caseData, ccdCaseReference);
+        templateContent.put(SUBJECT_FULL_NAME, getSubjectFullName(caseData, true));
+        templateContent.put(CICA_REFERENCE_NUMBER, getCicaNumber(caseData));
+
+        templateContent.put(DECISION_SIGNATURE, caseData.getCaseIssueDecisionWithoutHearing().getFooter());
+        templateContent.put(MAIN_CONTENT, caseData.getCaseIssueDecisionWithoutHearing().getMainContent());
+        templateContent.put(HEARING_VENUE_NAME, IN_CHAMBERS);
+        templateContent.put(HEARING_DATE, caseData.getCaseIssueDecisionWithoutHearing().getDate() != null
+            ? caseData.getCaseIssueDecisionWithoutHearing().getDate().format(formatter) : "");
+        templateContent.put(MEMBER_LIST, getMembers(caseData.getCaseIssueDecisionWithoutHearing()));
+
+        return templateContent;
+    }
+
+    private String getSubjectFullName(CaseData caseData, boolean withoutHearing) {
+        boolean anonymiseYesOrNoExists = caseData.getCicCase().getAnonymiseYesOrNo() != null;
+        boolean anonymisedAppellantNameNull = caseData.getCicCase().getAnonymisedAppellantName() == null;
+
+        if (anonymiseYesOrNoExists && caseData.getCicCase().getAnonymiseYesOrNo().equals(YesOrNo.YES)
+            && anonymisedAppellantNameNull) {
+            return "";
+        } else if (anonymiseYesOrNoExists && caseData.getCicCase().getAnonymiseYesOrNo().equals(YesOrNo.YES)) {
+            return caseData.getCicCase().getAnonymisedAppellantName();
+        } else if (CicCaseFieldsUtil.useApplicantNameForSubject(
+            caseData.getCicCase().getCaseSubcategory(), caseData.getCicCase().getApplicantFullName()
+        )) {
+            return caseData.getCicCase().getApplicantFullName();
+        } else if (withoutHearing) {
+            return caseData.getCicCase().getFullName();
+        } else {
+            return caseData.getLatestCompletedHearing().getSummary().getSubjectName();
+        }
+    }
+
+    private String getCicaNumber(CaseData caseData) {
+        if (ObjectUtils.isNotEmpty(caseData.getEditCicaCaseDetails().getCicaReferenceNumber())) {
+            return "CICA Ref: " + caseData.getEditCicaCaseDetails().getCicaReferenceNumber();
+        } else {
+            return "";
+        }
+    }
 }

@@ -4,6 +4,7 @@ import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.util.CollectionUtils;
 import uk.gov.hmcts.ccd.sdk.type.ListValue;
+import uk.gov.hmcts.sptribs.caseworker.model.CaseIssueDecisionWithoutHearing;
 import uk.gov.hmcts.sptribs.caseworker.model.HearingSummary;
 import uk.gov.hmcts.sptribs.ciccase.model.CaseData;
 import uk.gov.hmcts.sptribs.ciccase.model.PanelMember;
@@ -26,6 +27,25 @@ public final class DocmosisTemplateHelper {
     private static final String EMPTY = "";
 
     private DocmosisTemplateHelper() {
+    }
+
+    public static String getMembers(CaseIssueDecisionWithoutHearing decisionWithoutHearing) {
+        String tribunalMember1 = decisionWithoutHearing.getTribunalMember1();
+        String tribunalMember2 = decisionWithoutHearing.getTribunalMember2();
+
+        List<String> memberNames = new ArrayList<>();
+        if (StringUtils.isNotBlank(tribunalMember1)) {
+            memberNames.add(tribunalMember1);
+        }
+        if (StringUtils.isNotBlank(tribunalMember2)) {
+            memberNames.add(tribunalMember2);
+        }
+
+        if (memberNames.isEmpty()) {
+            return EMPTY;
+        } else {
+            return "Before: " + StringUtils.join(memberNames, COMMA_SPACE);
+        }
     }
 
     public static String getMembers(HearingSummary hearingSummary) {

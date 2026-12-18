@@ -24,6 +24,7 @@ import uk.gov.hmcts.ccd.sdk.type.YesOrNo;
 import uk.gov.hmcts.sptribs.caseworker.model.CaseBuilt;
 import uk.gov.hmcts.sptribs.caseworker.model.CaseIssue;
 import uk.gov.hmcts.sptribs.caseworker.model.CaseIssueDecision;
+import uk.gov.hmcts.sptribs.caseworker.model.CaseIssueDecisionWithoutHearing;
 import uk.gov.hmcts.sptribs.caseworker.model.CaseIssueFinalDecision;
 import uk.gov.hmcts.sptribs.caseworker.model.CaseManagementLocation;
 import uk.gov.hmcts.sptribs.caseworker.model.CaseNote;
@@ -444,6 +445,11 @@ public class CaseData {
     @Builder.Default
     @CCD(access = {DefaultAccess.class, CaseworkerWithCAAAccess.class})
     private CaseIssueFinalDecision caseIssueFinalDecision = new CaseIssueFinalDecision();
+
+    @JsonUnwrapped(prefix = "caseIssueDecisionWithoutHearing")
+    @Builder.Default
+    @CCD(access = {DefaultAccess.class, CaseworkerWithCAAAccess.class})
+    private CaseIssueDecisionWithoutHearing caseIssueDecisionWithoutHearing = new CaseIssueDecisionWithoutHearing();
 
     @JsonUnwrapped(prefix = "close")
     @Builder.Default

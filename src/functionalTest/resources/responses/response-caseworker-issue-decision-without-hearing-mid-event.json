@@ -1,0 +1,11 @@
+{
+  "data": {
+    "caseIssueDecisionWithoutHearingNoticeOption": "Create from a template",
+    "caseIssueDecisionWithoutHearingTemplate": "CIC1 - Eligibility",
+    "caseIssueDecisionWithoutHearingDraft": {
+      "document_url": "${json-unit.any-string}",
+      "document_filename": "${json-unit.any-string}",
+      "document_binary_url": "${json-unit.any-string}"
+    }
+  }
+}

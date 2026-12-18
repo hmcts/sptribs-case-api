@@ -8,6 +8,7 @@ import org.mockito.InjectMocks;
 import org.mockito.junit.jupiter.MockitoExtension;
 import uk.gov.hmcts.ccd.sdk.type.ListValue;
 import uk.gov.hmcts.ccd.sdk.type.YesOrNo;
+import uk.gov.hmcts.sptribs.caseworker.model.CaseIssueDecisionWithoutHearing;
 import uk.gov.hmcts.sptribs.caseworker.model.EditCicaCaseDetails;
 import uk.gov.hmcts.sptribs.caseworker.model.HearingSummary;
 import uk.gov.hmcts.sptribs.caseworker.model.Listing;
@@ -464,6 +465,36 @@ public class DecisionTemplateContentTest {
             .contains(entry(CICA_REFERENCE_NUMBER, ""))
             .contains(entry(HEARING_VENUE_NAME, "Remote"))
             .contains(entry(MEMBER_LIST, "Before: Jane Doe"));
+    }
+
+    @Test
+    void shouldApplyDecisionContentWithoutHearingWhenNoHearingsInCaseData() {
+        final CaseData caseData = buildCaseData();
+        caseData.getCicCase().setFullName("John Smith");
+        caseData.setHearingList(List.of());
+
+        final LocalDate decisionDate = LocalDate.of(2026, 5, 15);
+        caseData.setCaseIssueDecisionWithoutHearing(
+            CaseIssueDecisionWithoutHearing.builder()
+                .date(decisionDate)
+                .tribunalMember1("Tribunal Judge Farrelly")
+                .tribunalMember2("Medical Member Kent")
+                .footer("M Farrelly")
+                .mainContent("Case Closed")
+                .build()
+        );
+
+        final Map<String, Object> result = templateContent.applyWithoutHearing(caseData, TEST_CASE_ID);
+
+        assertThat(result)
+            .contains(entry("cicCaseSchemeCic", SchemeCic.Year1996.getLabel()))
+            .contains(entry(DECISION_SIGNATURE, "M Farrelly"))
+            .contains(entry(MAIN_CONTENT, "Case Closed"))
+            .contains(entry(SUBJECT_FULL_NAME, "John Smith"))
+            .contains(entry(CICA_REFERENCE_NUMBER, ""))
+            .contains(entry(HEARING_VENUE_NAME, "In chambers"))
+            .contains(entry(HEARING_DATE, decisionDate.format(formatter)))
+            .contains(entry(MEMBER_LIST, "Before: Tribunal Judge Farrelly, Medical Member Kent"));
     }
 
     private CaseData buildCaseData() {
