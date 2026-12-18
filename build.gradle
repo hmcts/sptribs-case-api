@@ -205,6 +205,7 @@ pmd {
 
 jacocoTestReport {
   executionData(test, integration)
+  mustRunAfter integration
   reports {
     xml.getRequired().set(true)
     csv.getRequired().set(false)
@@ -225,10 +226,8 @@ dependencyCheck {
   analyzers.nodeAuditEnabled = false
 }
 
-if (System.getenv("CI") == null) {
-  check.dependsOn integration
-  integration.shouldRunAfter(test)
-}
+check.dependsOn integration
+integration.shouldRunAfter(test)
 project.tasks['sonarqube'].dependsOn jacocoTestReport
 
 def sonarExclusions = [
