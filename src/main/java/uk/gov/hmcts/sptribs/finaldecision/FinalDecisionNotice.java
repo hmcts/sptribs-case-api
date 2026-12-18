@@ -118,7 +118,7 @@ public class FinalDecisionNotice {
                 .data();
             recipients(caseData).forEach(party -> notifications.schedule(key, caseReference, party));
             // Last, as it cannot be rolled back.
-            docToolkit.attach(stored, caseReference);
+            docToolkit.attach(stored);
             return SystemEventResult.withoutStateTransition(JOINED_EVENT, "Final decision notice joined");
         });
         log.info("Final decision {} for case {} saved and its notifications scheduled", key, caseReference);
