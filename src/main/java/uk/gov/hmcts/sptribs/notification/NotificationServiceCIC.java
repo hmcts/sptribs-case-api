@@ -11,7 +11,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClientException;
-import org.springframework.web.context.request.RequestContextHolder;
 import uk.gov.hmcts.ccd.sdk.type.Document;
 import uk.gov.hmcts.reform.authorisation.generators.AuthTokenGenerator;
 import uk.gov.hmcts.reform.ccd.document.am.model.Classification;
@@ -75,6 +74,8 @@ public class NotificationServiceCIC {
     private final CaseDocumentClientApi caseDocumentClientApi;
 
     private final PdfServiceClient pdfServiceClient;
+
+    private final ThreadLocal<String> systemUserAuthorisation = new ThreadLocal<>();
 
     private static final int FIRST_ADDRESS_LINE = 1;
 
@@ -366,14 +367,20 @@ public class NotificationServiceCIC {
     }
 
     /**
-     * The caller's token in a request; the system update user's in the background, such as a
-     * scheduled task, where there is no request.
+     * Runs {@code send} as the system update user, for a scheduled task, which has no caller.
      */
-    private String userAuthorisation() {
-        if (RequestContextHolder.getRequestAttributes() == null) {
-            return idamService.retrieveSystemUpdateUserDetails().getAuthToken();
+    public void asSystemUser(Runnable send) {
+        systemUserAuthorisation.set(idamService.retrieveSystemUpdateUserDetails().getAuthToken());
+        try {
+            send.run();
+        } finally {
+            systemUserAuthorisation.remove();
         }
-        return request.getHeader(AUTHORIZATION);
+    }
+
+    private String userAuthorisation() {
+        String systemUser = systemUserAuthorisation.get();
+        return systemUser != null ? systemUser : request.getHeader(AUTHORIZATION);
     }
 
     private byte[] fetchDocumentBinary(String documentUUID) {

@@ -4,7 +4,6 @@ import feign.FeignException;
 import jakarta.servlet.http.HttpServletRequest;
 import org.apache.commons.io.IOUtils;
 import org.json.JSONObject;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -18,8 +17,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.ResponseEntity;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.client.RestClientException;
-import org.springframework.web.context.request.RequestContextHolder;
-import org.springframework.web.context.request.ServletRequestAttributes;
 import uk.gov.hmcts.ccd.sdk.type.ListValue;
 import uk.gov.hmcts.reform.authorisation.generators.AuthTokenGenerator;
 import uk.gov.hmcts.sptribs.cdam.model.Document;
@@ -136,16 +133,6 @@ public class NotificationServiceCICTest {
         "DocumentAvailable2", "no",
         "CaseDocument1", UUID.randomUUID().toString(),
         "CaseDocument2", "");
-
-    @BeforeEach
-    void inRequest() {
-        RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(httpServletRequest));
-    }
-
-    @AfterEach
-    void afterRequest() {
-        RequestContextHolder.resetRequestAttributes();
-    }
 
     private List<CaseworkerCICDocument> singleDocumentAttached() {
         List<ListValue<CaseworkerCICDocument>> documentList = TestDataHelper.getCaseworkerCICDocumentList("test.docx");

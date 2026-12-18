@@ -14,6 +14,7 @@ import org.springframework.stereotype.Component;
 import uk.gov.hmcts.ccd.sdk.CaseRepository;
 import uk.gov.hmcts.sptribs.ciccase.model.CaseData;
 import uk.gov.hmcts.sptribs.ciccase.model.State;
+import uk.gov.hmcts.sptribs.notification.NotificationServiceCIC;
 import uk.gov.hmcts.sptribs.notification.dispatcher.CaseFinalDecisionIssuedNotification;
 import uk.gov.hmcts.sptribs.notification.model.Party;
 
@@ -43,6 +44,7 @@ public class FinalDecisionNotificationTask {
     private final SchedulerClient schedulerClient;
     private final CaseRepository<CaseData, State> cases;
     private final CaseFinalDecisionIssuedNotification notification;
+    private final NotificationServiceCIC notificationService;
 
     @Value("${final-decision.max-retries}")
     private final int maxRetries;
@@ -96,13 +98,15 @@ public class FinalDecisionNotificationTask {
         }
 
         String caseNumber = caseData.getHyphenatedCaseRef();
-        switch (data.party()) {
-            case SUBJECT -> notification.sendToSubject(caseData, caseNumber);
-            case RESPONDENT -> notification.sendToRespondent(caseData, caseNumber);
-            case REPRESENTATIVE -> notification.sendToRepresentative(caseData, caseNumber);
-            case APPLICANT -> notification.sendToApplicant(caseData, caseNumber);
-            default -> throw new IllegalArgumentException("A final decision is not sent to " + data.party());
-        }
+        notificationService.asSystemUser(() -> {
+            switch (data.party()) {
+                case SUBJECT -> notification.sendToSubject(caseData, caseNumber);
+                case RESPONDENT -> notification.sendToRespondent(caseData, caseNumber);
+                case REPRESENTATIVE -> notification.sendToRepresentative(caseData, caseNumber);
+                case APPLICANT -> notification.sendToApplicant(caseData, caseNumber);
+                default -> throw new IllegalArgumentException("A final decision is not sent to " + data.party());
+            }
+        });
         log.info("Final decision sent to {} for case {}", data.party(), data.caseReference());
     }
 }
