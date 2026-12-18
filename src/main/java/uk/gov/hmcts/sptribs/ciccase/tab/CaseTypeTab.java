@@ -261,7 +261,9 @@ public class CaseTypeTab implements CCDConfig<CaseData, State, UserRole> {
             .label("FinalDecision", null, "### Final Decision")
             .field("caseIssueFinalDecisionDocument")
             .field("caseIssueFinalDecisionFinalDecisionDraft", "caseIssueFinalDecisionFinalDecisionDraft!=\"\"")
-            .field("caseIssueFinalDecisionDecisionOutcome", "caseIssueFinalDecisionDecisionOutcome!=\"\"");
+            .label("FinalDecision", null, "### Decision issued without a hearing")
+            .field("caseIssueDecisionWithoutHearingDocumentUpload")
+            .field("caseIssueDecisionWithoutHearingDraft", "caseIssueDecisionWithoutHearingDraft!=\"\"");
     }
 
     private void buildCaseDocumentTab(ConfigBuilder<CaseData, State, UserRole> configBuilder) {
