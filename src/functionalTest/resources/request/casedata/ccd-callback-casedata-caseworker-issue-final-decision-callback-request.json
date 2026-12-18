@@ -7,5 +7,18 @@
     "document_url": "http://dm-store.service.core-compute.internal/documents/d06c860a-030a-4d23-933b-0d16042e6c45",
     "document_filename": "pdf.pdf",
     "document_binary_url": "http://dm-store.service.core-compute.internal/documents/d06c860a-030a-4d23-933b-0d16042e6c45/binary"
-  }
+  },
+  "hearingList": [
+    {
+      "id": "1",
+      "value": {
+        "date": "2025-02-05",
+        "hearingFormat": "Face to face",
+        "hearingVenueNameAndAddress": "East London Tribunal Hearing Centre-2 Clove Crescent, East India Dock London",
+        "summary": {
+          "subjectName": "Test Name"
+        }
+      }
+    }
+  ]
 }
