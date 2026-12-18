@@ -110,7 +110,6 @@ public class FinalDecisionNotice {
         }
 
         systemEvents.execute(caseReference, key, context -> {
-            docToolkit.attach(stored, caseReference);
             documentsService.buildAndSaveNewDocumentEntity(stored.uploaded().document(), caseReference,
                 DocumentType.TRIBUNAL_DIRECTION, CaseDocumentType.FINAL_DECISION_WITH_GUIDANCE);
 
@@ -118,6 +117,8 @@ public class FinalDecisionNotice {
                 .orElseThrow(() -> new IllegalStateException("Case " + caseReference + " not found"))
                 .data();
             recipients(caseData).forEach(party -> notifications.schedule(key, caseReference, party));
+            // Last, as it cannot be rolled back.
+            docToolkit.attach(stored, caseReference);
             return SystemEventResult.withoutStateTransition(JOINED_EVENT, "Final decision notice joined");
         });
         log.info("Final decision {} for case {} saved and its notifications scheduled", key, caseReference);
