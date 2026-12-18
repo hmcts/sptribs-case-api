@@ -1,13 +1,17 @@
 package uk.gov.hmcts.sptribs.notification;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 import uk.gov.hmcts.reform.authorisation.generators.AuthTokenGenerator;
 import uk.gov.hmcts.reform.idam.client.models.UserInfo;
 import uk.gov.hmcts.sptribs.cdam.model.Document;
@@ -44,6 +48,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.when;
+import static org.springframework.http.HttpHeaders.AUTHORIZATION;
 import static uk.gov.hmcts.sptribs.common.CommonConstants.ADDRESS_LINE_1;
 import static uk.gov.hmcts.sptribs.common.CommonConstants.ADDRESS_LINE_7;
 import static uk.gov.hmcts.sptribs.common.CommonConstants.CIC_CASE_NUMBER;
@@ -108,6 +113,15 @@ public class NotificationServiceCicIT {
         templatesCIC.put("CASE_ISSUED_CITIZEN_POST", "eedc916f-088f-4653-99ed-b954e1dbd58d");
 
         when(emailTemplatesConfig.getTemplatesCIC()).thenReturn(templatesCIC);
+
+        MockHttpServletRequest servletRequest = new MockHttpServletRequest();
+        servletRequest.addHeader(AUTHORIZATION, TEST_AUTHORIZATION_TOKEN);
+        RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(servletRequest));
+    }
+
+    @AfterEach
+    void clearRequest() {
+        RequestContextHolder.resetRequestAttributes();
     }
 
     @Test
@@ -143,7 +157,7 @@ public class NotificationServiceCicIT {
                 .build()
         );
 
-        when(idamService.retrieveSystemUpdateUserDetails())
+        when(idamService.retrieveUser(eq(TEST_AUTHORIZATION_TOKEN)))
             .thenReturn(user);
 
         final byte[] sample = new byte[1];
@@ -237,7 +251,7 @@ public class NotificationServiceCicIT {
                 .build()
         );
 
-        when(idamService.retrieveSystemUpdateUserDetails())
+        when(idamService.retrieveUser(eq(TEST_AUTHORIZATION_TOKEN)))
             .thenReturn(user);
 
         final byte[] sample = new byte[1];
