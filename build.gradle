@@ -157,6 +157,8 @@ task integration(type: Test) {
   maxHeapSize = '2g'
   environment 'SPRING_PROFILES_ACTIVE', 'integration'
   systemProperty 'spring.profiles.active', 'integration'
+  // Beats the pipeline's CASE_API_URL, which Spring would otherwise read as case-api.url.
+  systemProperty 'case-api.url', 'http://manage-case.demo.platform.hmcts.net/'
   include "**/*IT.class"
 }
 

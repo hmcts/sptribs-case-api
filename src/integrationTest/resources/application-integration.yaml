@@ -21,10 +21,6 @@ spring:
 s2s:
   stub: true
 
-# Pinned so tests do not pick up the pipeline's CASE_API_DOCUMENT_DOWNLOAD_URL.
-case-api:
-  url: http://manage-case.demo.platform.hmcts.net/
-
 core_case_data:
   api:
     url: http://localhost:4012
