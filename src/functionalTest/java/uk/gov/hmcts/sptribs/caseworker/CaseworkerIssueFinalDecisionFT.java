@@ -5,15 +5,11 @@ import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 import uk.gov.hmcts.sptribs.document.model.DocumentEntity;
 import uk.gov.hmcts.sptribs.document.model.DocumentType;
-import uk.gov.hmcts.sptribs.notification.persistence.CorrespondenceEntity;
 import uk.gov.hmcts.sptribs.testutil.FunctionalTestSuite;
 
 import java.time.LocalDate;
-import java.util.Arrays;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 import static net.javacrumbs.jsonunit.assertj.JsonAssertions.assertThatJson;
 import static net.javacrumbs.jsonunit.assertj.JsonAssertions.json;
@@ -42,8 +38,6 @@ public class CaseworkerIssueFinalDecisionFT extends FunctionalTestSuite {
         "classpath:request/casedata/ccd-callback-casedata-caseworker-issue-final-decision-upload-document-mid-event.json";
     private static final String REQUEST_SUBMITTED_PATH =
         "classpath:request/casedata/ccd-callback-casedata-caseworker-issue-final-decision-submitted.json";
-    private static final String REQUEST_SUBMITTED_UNHAPPY_PATH =
-        "classpath:request/casedata/ccd-callback-casedata-caseworker-issue-final-decision-unhappy-null-subcategory-submitted.json";
 
     private static final String RESPONSE_MID_EVENT = "classpath:responses/response-caseworker-issue-final-decision-mid-event.json";
 
@@ -158,7 +152,7 @@ public class CaseworkerIssueFinalDecisionFT extends FunctionalTestSuite {
     }
 
     @Test
-    public void shouldSuccessfullySendNotificationWhenSubmittedEventCallbackIsInvoked() throws Exception {
+    public void shouldSayNotificationsWillBeSentWhenSubmittedEventCallbackIsInvoked() throws Exception {
         final Map<String, Object> caseData = caseData(REQUEST_SUBMITTED_PATH);
         final Response response = triggerCallback(caseData, CASEWORKER_ISSUE_FINAL_DECISION, SUBMITTED_URL, false);
 
@@ -166,40 +160,6 @@ public class CaseworkerIssueFinalDecisionFT extends FunctionalTestSuite {
         assertThatJson(response.asString())
             .inPath(CONFIRMATION_HEADER)
             .isString()
-            .isEqualTo("# Final decision notice issued \n## A notification has been sent to: Subject, Respondent");
-
-        long testCaseRef = Long.parseLong(caseData.get("hyphenatedCaseRef").toString().replace("-", ""));
-
-        List<CorrespondenceEntity> correspondenceEntities = caseCorrespondencesFTDataManager.getCorrespondenceEntities(testCaseRef);
-        assertThat(correspondenceEntities).hasSize(2);
-
-        Set<String> receivingParties = new HashSet<>(Arrays.asList("SUBJECT", "RESPONDENT"));
-
-        CorrespondenceEntity firstCorrespondenceEntity = correspondenceEntities.getFirst();
-
-        assertThat(firstCorrespondenceEntity.getId()).isNotNull();
-        assertThat(firstCorrespondenceEntity.getCaseReferenceNumber()).isEqualTo(Long.parseLong(caseData.get("hyphenatedCaseRef")
-            .toString().replace("-", "")));
-        assertThat(firstCorrespondenceEntity.getEventType()).startsWith("FINAL_DECISION_ISSUED_EMAIL");
-        assertThat(firstCorrespondenceEntity.getSentOn()).isNotNull();
-        assertThat(firstCorrespondenceEntity.getSentFrom()).isNotNull();
-        assertThat(firstCorrespondenceEntity.getSentTo()).isNotNull();
-        assertThat(firstCorrespondenceEntity.getCorrespondenceType()).isEqualTo("Email");
-        assertThat(firstCorrespondenceEntity.getDocumentUrl()).isNotNull();
-        assertThat(firstCorrespondenceEntity.getDocumentFilename()).isNotNull();
-        assertThat(firstCorrespondenceEntity.getDocumentBinaryUrl()).isNotNull();
-        assertThat(receivingParties).contains(firstCorrespondenceEntity.getReceivingParty().name());
-    }
-
-    @Test
-    public void shouldUnsuccessfullySendNotificationWhenBadSubmittedEventCallbackIsInvoked() throws Exception {
-        final Map<String, Object> caseData = caseData(REQUEST_SUBMITTED_UNHAPPY_PATH);
-        final Response response = triggerCallback(caseData, CASEWORKER_ISSUE_FINAL_DECISION, SUBMITTED_URL, false);
-
-        assertThat(response.getStatusCode()).isEqualTo(OK.value());
-        assertThatJson(response.asString())
-            .inPath(CONFIRMATION_HEADER)
-            .isString()
-            .isEqualTo("# Issue final decision notification failed \n## Please resend the notification");
+            .isEqualTo("# Final decision notice issued \n## A notification will be sent to: Subject, Respondent");
     }
 }
