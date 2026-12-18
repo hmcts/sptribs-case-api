@@ -81,7 +81,6 @@ public class FinalDecisionNotice implements DocJobHandler {
      */
     @Override
     public void completed(DocJob job, UploadedDoc uploaded) {
-        requireFinalDecision(job);
         documentsService.buildAndSaveNewDocumentEntity(uploaded.document(), job.caseReference(),
             DocumentType.TRIBUNAL_DIRECTION, CaseDocumentType.FINAL_DECISION_WITH_GUIDANCE);
 
@@ -95,8 +94,12 @@ public class FinalDecisionNotice implements DocJobHandler {
     }
 
     @Override
+    public String keyPrefix() {
+        return KEY_PREFIX;
+    }
+
+    @Override
     public void failed(DocJob job, DocJobFailure failure) {
-        requireFinalDecision(job);
         log.error("Final decision {} for case {} could not be made and was not sent: {} {}",
             job.key(), job.caseReference(), failure.reason(), failure.message());
     }
@@ -119,13 +122,6 @@ public class FinalDecisionNotice implements DocJobHandler {
             parties.add(Party.APPLICANT);
         }
         return parties;
-    }
-
-    // The service's only doc job; another needs the handler to tell them apart.
-    private static void requireFinalDecision(DocJob job) {
-        if (!job.key().startsWith(KEY_PREFIX)) {
-            throw new IllegalArgumentException("No handler for document " + job.key());
-        }
     }
 
     private static String fileName(Document notice) {
