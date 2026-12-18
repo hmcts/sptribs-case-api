@@ -54,6 +54,8 @@ public class DocumentManagementSelectDocuments implements CcdPageConfiguration {
         Document selectedDocumentLink = null;
         String selectedDocumentType = null;
 
+        System.out.println("WHY IS THIS NOT WORKING?");
+
         if (!ObjectUtils.isEmpty(documentList.getValue())) {
             String selectedDocumentURL = documentList.getValue().getLabel();
 
