@@ -13,8 +13,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import uk.gov.hmcts.ccd.sdk.type.Document;
 import uk.gov.hmcts.ccd.sdk.type.ListValue;
 import uk.gov.hmcts.reform.authorisation.generators.AuthTokenGenerator;
-import uk.gov.hmcts.reform.pdf.service.client.PDFServiceClient;
 import uk.gov.hmcts.sptribs.cdam.model.UploadResponse;
+import uk.gov.hmcts.sptribs.common.service.PdfServiceClient;
 import uk.gov.hmcts.sptribs.document.bundling.model.AudioVideoEvidenceBundleDocument;
 import uk.gov.hmcts.sptribs.document.bundling.model.BundleDocument;
 import uk.gov.hmcts.sptribs.document.model.DocumentEntity;
@@ -51,7 +51,7 @@ import static org.mockito.Mockito.when;
 class AudioVideoEvidenceBundleServiceTest {
 
     @Mock
-    private PDFServiceClient pdfServiceClient;
+    private PdfServiceClient pdfServiceClient;
 
     @Mock
     private CaseDocumentClientApi caseDocumentClientApi;
