@@ -70,7 +70,7 @@ class IssueDecisionWithoutHearingFooterTest {
 
         final Map<String, Object> content = Map.of("recordHearingVenueName", "In chambers");
         final Document rendered = Document.builder().url("url").filename("decision.pdf").build();
-        when(templateContent.apply(caseData, TEST_CASE_ID, true)).thenReturn(content);
+        when(templateContent.applyWithoutHearing(caseData, TEST_CASE_ID)).thenReturn(content);
         when(caseDataDocumentService.renderDocument(eq(content), eq(TEST_CASE_ID),
             eq(DecisionTemplate.ELIGIBILITY.getId()), eq(LanguagePreference.ENGLISH), anyString(), any()))
             .thenReturn(rendered);

@@ -16,8 +16,8 @@ public class IssueDecisionWithoutHearingPanelMembers implements CcdPageConfigura
             .label("LabelIssueDecisionWithoutHearingPanelMembers", "")
             .pageShowConditions(PageShowConditionsUtil.issueDecisionWithoutHearingShowConditions())
             .complex(CaseData::getCaseIssueDecisionWithoutHearing)
-                .mandatory(CaseIssueDecisionWithoutHearing::getTribunalMember1)
-                .mandatory(CaseIssueDecisionWithoutHearing::getTribunalMember2)
+                .optional(CaseIssueDecisionWithoutHearing::getTribunalMember1)
+                .optional(CaseIssueDecisionWithoutHearing::getTribunalMember2)
             .done();
     }
 

@@ -161,7 +161,7 @@ public class CaseworkerIssueDecisionWithoutHearingIT extends IntegrationTestBase
         assertThat(contentCaptor.getValue())
             .containsEntry(HEARING_DATE, LocalDate.now().format(formatter))
             .containsEntry(HEARING_VENUE_NAME, "In chambers")
-            .containsEntry(HEARING_TIME, "");
+            .doesNotContainKey(HEARING_TIME);
     }
 
     @Test

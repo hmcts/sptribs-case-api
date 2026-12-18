@@ -471,8 +471,6 @@ public class DecisionTemplateContentTest {
     void shouldApplyDecisionContentWithoutHearingWhenNoHearingsInCaseData() {
         final CaseData caseData = buildCaseData();
         caseData.getCicCase().setFullName("John Smith");
-        caseData.setDecisionSignature("M Farrelly");
-        caseData.setDecisionMainContent("Case Closed");
         caseData.setHearingList(List.of());
 
         final LocalDate decisionDate = LocalDate.of(2026, 5, 15);
@@ -481,10 +479,12 @@ public class DecisionTemplateContentTest {
                 .date(decisionDate)
                 .tribunalMember1("Tribunal Judge Farrelly")
                 .tribunalMember2("Medical Member Kent")
+                .footer("M Farrelly")
+                .mainContent("Case Closed")
                 .build()
         );
 
-        final Map<String, Object> result = templateContent.apply(caseData, TEST_CASE_ID, true);
+        final Map<String, Object> result = templateContent.applyWithoutHearing(caseData, TEST_CASE_ID);
 
         assertThat(result)
             .contains(entry("cicCaseSchemeCic", SchemeCic.Year1996.getLabel()))

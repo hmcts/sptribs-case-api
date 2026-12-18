@@ -45,7 +45,6 @@ import static java.lang.String.format;
 import static uk.gov.hmcts.sptribs.caseworker.util.DecisionNoticeDocumentHelper.persistDecisionDocument;
 import static uk.gov.hmcts.sptribs.caseworker.util.DecisionNoticeDocumentHelper.resolveDocumentForPersistence;
 import static uk.gov.hmcts.sptribs.caseworker.util.EventConstants.CASEWORKER_ISSUE_FINAL_DECISION;
-import static uk.gov.hmcts.sptribs.caseworker.util.PageShowConditionsUtil.issueFinalDecisionShowConditions;
 import static uk.gov.hmcts.sptribs.ciccase.model.State.AwaitingOutcome;
 import static uk.gov.hmcts.sptribs.ciccase.model.State.CaseClosed;
 import static uk.gov.hmcts.sptribs.ciccase.model.UserRole.ST_CIC_CASEWORKER;
@@ -67,18 +66,15 @@ public class CaseworkerIssueFinalDecision implements CCDConfig<CaseData, State, 
 
     private static final DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
-    private static final Map<String, String> showConditions = issueFinalDecisionShowConditions();
-
     private static final CcdPageConfiguration issueFinalDecisionNotice = new IssueFinalDecisionNotice();
 
-    private static final IssueFinalDecisionSelectTemplate issueFinalDecisionSelectTemplate =
-        new IssueFinalDecisionSelectTemplate(showConditions);
+    private static final IssueFinalDecisionSelectTemplate issueFinalDecisionSelectTemplate = new IssueFinalDecisionSelectTemplate();
 
-    private static final CcdPageConfiguration issueFinalDecisionPreviewTemplate = new IssueFinalDecisionPreviewTemplate(showConditions);
+    private static final CcdPageConfiguration issueFinalDecisionPreviewTemplate = new IssueFinalDecisionPreviewTemplate();
 
-    private static final CcdPageConfiguration issueFinalDecisionMainContent = new IssueFinalDecisionMainContent(showConditions);
+    private static final CcdPageConfiguration issueFinalDecisionMainContent = new IssueFinalDecisionMainContent();
 
-    private static final CcdPageConfiguration issueFinalDecisionUpload = new IssueFinalDecisionUpload(showConditions);
+    private static final CcdPageConfiguration issueFinalDecisionUpload = new IssueFinalDecisionUpload();
 
     private final CcdPageConfiguration issueFinalDecisionFooter;
 

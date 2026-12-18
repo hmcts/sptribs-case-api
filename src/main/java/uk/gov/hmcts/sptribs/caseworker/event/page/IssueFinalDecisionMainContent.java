@@ -4,23 +4,17 @@ import uk.gov.hmcts.sptribs.ciccase.model.CaseData;
 import uk.gov.hmcts.sptribs.common.ccd.CcdPageConfiguration;
 import uk.gov.hmcts.sptribs.common.ccd.PageBuilder;
 
-import java.util.Map;
+import static uk.gov.hmcts.sptribs.caseworker.util.PageShowConditionsUtil.issueFinalDecisionShowConditions;
 
 
 public class IssueFinalDecisionMainContent implements CcdPageConfiguration {
-
-    private final Map<String, String> showConditions;
-
-    public IssueFinalDecisionMainContent(Map<String, String> showConditions) {
-        this.showConditions = showConditions;
-    }
 
     @Override
     public void addTo(PageBuilder pageBuilder) {
         pageBuilder.page("issueFinalDecisionMainContent")
             .pageLabel("Edit Final Decision")
             .label("LabelIssueFinalDecisionMainContent", "")
-            .pageShowConditions(showConditions)
+            .pageShowConditions(issueFinalDecisionShowConditions())
             .label("LabelIssueFinalDecisionMainContentHeader",
                 """
                     <hr>

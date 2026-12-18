@@ -60,7 +60,7 @@ public class IssueDecisionWithoutHearingFooter implements CcdPageConfiguration {
         decision.setDate(LocalDate.now(clock));
 
         final Document decisionDocument = caseDataDocumentService.renderDocument(
-            templateContent.apply(caseData, caseId, true),
+            templateContent.applyWithoutHearing(caseData, caseId),
             caseId,
             decision.getTemplate().getId(),
             LanguagePreference.ENGLISH,

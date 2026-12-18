@@ -11,23 +11,17 @@ import uk.gov.hmcts.sptribs.ciccase.model.State;
 import uk.gov.hmcts.sptribs.common.ccd.CcdPageConfiguration;
 import uk.gov.hmcts.sptribs.common.ccd.PageBuilder;
 
-import java.util.Map;
+import static uk.gov.hmcts.sptribs.caseworker.util.PageShowConditionsUtil.issueFinalDecisionShowConditions;
 
 
 @Slf4j
 public class IssueFinalDecisionSelectTemplate implements CcdPageConfiguration {
 
-    private final Map<String, String> showConditions;
-
-    public IssueFinalDecisionSelectTemplate(Map<String, String> showConditions) {
-        this.showConditions = showConditions;
-    }
-
     @Override
     public void addTo(PageBuilder pageBuilder) {
         pageBuilder.page("issueFinalDecisionSelectTemplate", this::midEvent)
             .pageLabel("Select a template")
-            .pageShowConditions(showConditions)
+            .pageShowConditions(issueFinalDecisionShowConditions())
             .complex(CaseData::getCaseIssueFinalDecision)
             .mandatoryWithLabel(CaseIssueFinalDecision::getDecisionTemplate, "Final Decision Templates")
             .done();
