@@ -32,11 +32,9 @@ else
       </input>
       <input id="InputClause_092o9nt" label="Is Postponement" camunda:inputVariable="isPostponement">
         <inputExpression id="LiteralExpression_13q2vrd" typeRef="boolean">
-          <text>if (additionalData != null and additionalData.Data != null and additionalData.Data.cicCaseOrderIsPostponement
-            != null and additionalData.Data.cicCaseOrderIsPostponement = "Yes") then
-            true
-else
-            false</text>
+          <text>additionalData != null and
+additionalData.Data != null and
+additionalData.Data.cicCaseOrderIsPostponement = true</text>
         </inputExpression>
       </input>
       <input id="InputClause_11t6k59" label="Has Order Due Date" camunda:inputVariable="firstOrderDueDate">
@@ -2649,7 +2647,7 @@ else
           <text>"create-and-send-order"</text>
         </inputEntry>
         <inputEntry id="UnaryTests_1fei27r">
-          <text></text>
+          <text>"AwaitingHearing"</text>
         </inputEntry>
         <inputEntry id="UnaryTests_12nry8w">
           <text></text>
