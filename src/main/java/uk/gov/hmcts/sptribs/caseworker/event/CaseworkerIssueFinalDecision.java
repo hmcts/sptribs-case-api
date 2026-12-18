@@ -141,9 +141,6 @@ public class CaseworkerIssueFinalDecision implements CCDConfig<CaseData, State, 
 
         finalDecision.setFinalDecisionDate(LocalDate.now(this.clock));
 
-        // In the off-chance that we had a final decision without a hearing in the past, clear out any fields associated to only that.
-        finalDecision.setDecisionOutcome(null);
-
         return AboutToStartOrSubmitResponse.<CaseData, State>builder()
             .data(caseData)
             .state(CaseClosed)

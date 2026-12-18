@@ -10,6 +10,10 @@ public final class PageShowConditionsUtil {
         "caseIssueFinalDecisionFinalDecisionNotice = \"Create from a template\"";
     private static final String ISSUE_FINAL_DECISION_UPLOAD_CONDITION =
         "caseIssueFinalDecisionFinalDecisionNotice = \"Upload from your computer\"";
+    private static final String ISSUE_DECISION_WITHOUT_HEARING_TEMPLATE_CONDITION =
+        "caseIssueDecisionWithoutHearingNoticeOption = \"Create from a template\"";
+    private static final String ISSUE_DECISION_WITHOUT_HEARING_UPLOAD_CONDITION =
+        "caseIssueDecisionWithoutHearingNoticeOption = \"Upload from your computer\"";
 
     private static final String EDIT_SUMMARY_SHOW_WARNING_PAGE = " hearingSummaryExists != \"YES\"";
     private static final String EDIT_SUMMARY = "currentEvent != \"edit-hearing-summary\" OR  hearingSummaryExists = \"YES\"";
@@ -45,11 +49,11 @@ public final class PageShowConditionsUtil {
 
     public static Map<String, String> issueDecisionWithoutHearingShowConditions() {
         Map<String, String> map = new HashMap<>();
-        map.put("issueFinalDecisionSelectTemplate", ISSUE_FINAL_DECISION_TEMPLATE_CONDITION);
-        map.put("issueFinalDecisionMainContent", ISSUE_FINAL_DECISION_TEMPLATE_CONDITION);
-        map.put("issueDecisionWHFooter", ISSUE_FINAL_DECISION_TEMPLATE_CONDITION);
-        map.put("issueFinalDecisionPreviewTemplate", ISSUE_FINAL_DECISION_TEMPLATE_CONDITION);
-        map.put("issueFinalDecisionUpload", ISSUE_FINAL_DECISION_UPLOAD_CONDITION);
+        map.put("issueDecisionWHSelectTemplate", ISSUE_DECISION_WITHOUT_HEARING_TEMPLATE_CONDITION);
+        map.put("issueDecisionWHMainContent", ISSUE_DECISION_WITHOUT_HEARING_TEMPLATE_CONDITION);
+        map.put("issueDecisionWHFooter", ISSUE_DECISION_WITHOUT_HEARING_TEMPLATE_CONDITION);
+        map.put("issueDecisionWHPreviewTemplate", ISSUE_DECISION_WITHOUT_HEARING_TEMPLATE_CONDITION);
+        map.put("issueDecisionWHUpload", ISSUE_DECISION_WITHOUT_HEARING_UPLOAD_CONDITION);
 
         return map;
     }
