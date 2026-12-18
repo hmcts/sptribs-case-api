@@ -161,6 +161,13 @@ public class CaseFinalDecisionIssuedNotification implements PartiesNotification 
 
         final Map<String, String> uploadedDocuments = new HashMap<>();
 
+        if (caseData.getFinalDecisionWithGuidance() != null) {
+            // One document holds the notice and its guidance.
+            uploadedDocuments.put(FINAL_DECISION_NOTICE, DocumentUtil.getUuid(caseData.getFinalDecisionWithGuidance()));
+            uploadedDocuments.put(FINAL_DECISION_GUIDANCE, "");
+            return uploadedDocuments;
+        }
+
         final String finalDecisionNotice = getFinalDecisionNoticeDocument(caseIssueFinalDecision);
         uploadedDocuments.put(FINAL_DECISION_NOTICE, finalDecisionNotice);
 
@@ -186,6 +193,12 @@ public class CaseFinalDecisionIssuedNotification implements PartiesNotification 
     }
 
     private List<CaseworkerCICDocument> getFinalDecisionDocumentsAttachments(CaseData caseData) {
+        if (caseData.getFinalDecisionWithGuidance() != null) {
+            return List.of(CaseworkerCICDocument.builder()
+                .documentLink(caseData.getFinalDecisionWithGuidance())
+                .date(caseData.getCaseIssueFinalDecision().getFinalDecisionDate())
+                .build());
+        }
         CaseIssueFinalDecision caseIssueFinalDecision = caseData.getCaseIssueFinalDecision();
         List<CaseworkerCICDocument> finalDecisionDocuments = DecisionDocumentListUtil.getFinalDecisionDocs(caseData);
         List<String> uuids = new ArrayList<>();

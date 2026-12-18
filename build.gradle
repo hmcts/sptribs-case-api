@@ -325,6 +325,8 @@ dependencies {
   }
 
   implementation 'io.swagger:swagger-annotations:1.6.16'
+  implementation 'com.github.hmcts:doc-toolkit'
+  implementation group: 'com.github.kagkarlsson', name: 'db-scheduler-spring-boot-starter', version: '16.12.0'
   implementation group: 'com.github.hmcts', name: 'core-case-data-store-client', version: '5.4.0'
   implementation(group: 'com.github.hmcts', name:'ccd-case-document-am-client', version: '1.60.0') {
     exclude group: 'org.springframework.boot', module: 'spring-boot-starter-jackson'
@@ -393,6 +395,7 @@ dependencies {
   integrationTestImplementation sourceSets.main.runtimeClasspath
   integrationTestImplementation sourceSets.test.runtimeClasspath
   integrationTestImplementation group: 'org.springframework.boot', name: 'spring-boot-testcontainers'
+  integrationTestImplementation 'com.github.hmcts:ccd-sdk-test-support'
   integrationTestImplementation group: 'org.testcontainers', name: 'junit-jupiter', version: '1.21.4'
   integrationTestImplementation group: 'org.testcontainers', name: 'postgresql', version: '1.21.4'
 

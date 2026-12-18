@@ -11,6 +11,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClientException;
+import org.springframework.web.context.request.RequestContextHolder;
 import uk.gov.hmcts.ccd.sdk.type.Document;
 import uk.gov.hmcts.reform.authorisation.generators.AuthTokenGenerator;
 import uk.gov.hmcts.reform.ccd.document.am.model.Classification;
@@ -364,8 +365,19 @@ public class NotificationServiceCIC {
         templateVars.put(docTemplateVar, documentDetails.toString());
     }
 
+    /**
+     * The caller's token in a request; the system update user's in the background, such as a
+     * scheduled task, where there is no request.
+     */
+    private String userAuthorisation() {
+        if (RequestContextHolder.getRequestAttributes() == null) {
+            return idamService.retrieveSystemUpdateUserDetails().getAuthToken();
+        }
+        return request.getHeader(AUTHORIZATION);
+    }
+
     private byte[] fetchDocumentBinary(String documentUUID) {
-        final CICUser user = idamService.retrieveUser(request.getHeader(AUTHORIZATION));
+        final CICUser user = idamService.retrieveUser(userAuthorisation());
         final String authorisation = user.getAuthToken();
         final String serviceAuthorization = authTokenGenerator.generate();
 
@@ -473,7 +485,7 @@ public class NotificationServiceCIC {
                 correspondenceDocumentFilename, correspondenceType);
 
             String serviceToken = authTokenGenerator.generate();
-            String authorizationHeader = request.getHeader(AUTHORIZATION);
+            String authorizationHeader = userAuthorisation();
 
             DocumentUploadRequest documentUploadRequest = new DocumentUploadRequest(
                 Classification.RESTRICTED.toString(),

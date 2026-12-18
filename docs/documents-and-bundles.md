@@ -68,6 +68,7 @@ Two separate enums classify documents, and they answer different questions.
 | 8 | `CORRESPONDENCE` | Documents sent out as correspondence |
 | 9 | `BUNDLE` | Stitched bundle from bundle event |
 | 10 | `OTHER` | Other |
+| 11 | `FINAL_DECISION_WITH_GUIDANCE` | Final decision notice joined with its guidance, as sent to the parties |
 
 [`DocumentType`](../src/main/java/uk/gov/hmcts/sptribs/document/model/DocumentType.java) is the CIC *document category* that caseworkers pick in ExUI, such as "B - Police evidence". It has 34 values. Each one carries a `label`, a `type` and a short `category` code, and the code becomes the CCD `category_id` on the document link:
 
@@ -105,9 +106,15 @@ The bundle configuration filters on these category codes, not on the `CaseDocume
 
 Rendering is synchronous within the callback, so a slow render can time out the event.
 
+### Issuing a final decision
+
+`caseworker-issue-final-decision` saves the notice as `FINAL_DECISION` and, in the same transaction, submits a join of the notice and its guidance to the SDK doc toolkit (`FinalDecisionNotice`, key `final-decision-<uuid>`). The guidance is `final-decision/Final-decision-guidance.pdf`, rdo-docmosis's `ST-CIC-DEC-ENG-CIC12_Decision_Annex.docx`, which has no fields, converted to PDF once. The toolkit's worker joins it after the notice and stores the PDF in CDAM as the system update user.
+
+`FinalDecisionNotice` is also the doc toolkit's handler: it saves the joined PDF as `FINAL_DECISION_WITH_GUIDANCE`, which `CicCaseView` shows as `finalDecisionWithGuidance`, and schedules one `FinalDecisionNotificationTask` (db-scheduler) for each party. Each task reads the case and sends to its party, attaching the joined PDF alone, with retries. A join that cannot be made, or a notification that fails its last retry, is logged at error.
+
 ### Templates configured in application.yaml
 
-`docmosis.templates.english` in [`application.yaml`](../src/main/resources/application.yaml) holds 18 entries. The key is the template ID the code asks for, and the value is the file name in `hmcts/rdo-docmosis` (all under `Templates/Base/`). There are two families:
+`docmosis.templates.english` in [`application.yaml`](../src/main/resources/application.yaml) holds 17 entries. The key is the template ID the code asks for, and the value is the file name in `hmcts/rdo-docmosis` (all under `Templates/Base/`). There are two families:
 
 | Config key | rdo-docmosis file | Use |
 |---|---|---|
@@ -120,7 +127,6 @@ Rendering is synchronous within the callback, so a slow render can time out the 
 | `ST-CIC-DEC-ENG-CIC8_ME_Joint_Instruction` | `ST-CIC-DEC-ENG-CIC8_ME_Joint_Instruction.docx` | Medical evidence: joint instruction |
 | `ST-CIC-DEC-ENG-CIC10_Strike_Out_Warning` | `ST-CIC-DEC-ENG-CIC10_Strike_Out_Warning.docx` | Strike-out warning |
 | `ST-CIC-DEC-ENG-CIC11_Strike_Out_Decision_Notice` | `ST-CIC-DEC-ENG-CIC11_Strike_Out_Decision_Notice.docx` | Strike-out decision notice |
-| `ST-CIC-DEC-ENG-CIC12_Decision_Annex` | `ST-CIC-DEC-ENG-CIC12_Decision_Annex.docx` | Decision annex |
 | `ST-CIC-DEC-ENG-CIC13_Pro_Forma_Summons` | `ST-CIC-DEC-ENG-CIC13_Pro_Forma_Summons.docx` | Pro forma summons |
 | `CIC3_Rule_27` | `ST-CIC-STD-ENG-CIC3_Rule_27.docx` | Rule 27 (standard order) |
 | `CIC6_General_Directions` | `ST-CIC-STD-ENG-CIC6_General_Directions.docx` | General directions (standard order) |
@@ -130,7 +136,7 @@ Rendering is synchronous within the callback, so a slow render can time out the 
 | `CIC13_Pro_Forma_Summons` | `ST-CIC-STD-ENG-CIC13_Pro_Forma_Summons.docx` | Pro forma summons (standard order) |
 | `CIC14_LO_General_Directions` | `ST-CIC-STD-ENG-CIC14_Legal_Officer_General_Directions.docx` | Legal officer general directions (standard order) |
 
-The `ST-CIC-DEC-ENG-*` keys come from the `DecisionTemplate` enum (decision notices, plus `CIC12_Decision_Annex` through `DocumentConstants`). The `CIC*` keys come from the `OrderTemplate` enum (orders, which use the `ST-CIC-STD-ENG-*` files). rdo-docmosis also holds two bundle cover pages, `ST-CIC-ASS-ENG-Cover-Page.docx` and `ST_CIC_CoverPage.docx`. em-ccd-orchestrator uses these through the bundle YAML, not `DocAssemblyService`.
+The `ST-CIC-DEC-ENG-*` keys come from the `DecisionTemplate` enum (decision notices). The `CIC*` keys come from the `OrderTemplate` enum (orders, which use the `ST-CIC-STD-ENG-*` files). rdo-docmosis also holds two bundle cover pages, `ST-CIC-ASS-ENG-Cover-Page.docx` and `ST_CIC_CoverPage.docx`. em-ccd-orchestrator uses these through the bundle YAML, not `DocAssemblyService`.
 
 The config holds English templates only. No Welsh Docmosis templates are configured, although Notify has Welsh template entries.
 
