@@ -108,9 +108,9 @@ Rendering is synchronous within the callback, so a slow render can time out the 
 
 ### Issuing a final decision
 
-`caseworker-issue-final-decision` saves the notice as `FINAL_DECISION` and, in the same transaction, submits a join of the notice and its guidance to the SDK doc toolkit (`FinalDecisionNotice`, key `final-decision-<uuid>`). The guidance is `final-decision/Final-decision-guidance.pdf`, rdo-docmosis's `ST-CIC-DEC-ENG-CIC12_Decision_Annex.docx`, which has no fields, converted to PDF once. The toolkit's worker joins it after the notice and stores the PDF in CDAM as the system update user.
+`caseworker-issue-final-decision` saves the notice as `FINAL_DECISION` and, in the same transaction, schedules a db-scheduler task to join it with its guidance (`FinalDecisionNotice`). The guidance is `final-decision/Final-decision-guidance.pdf`, rdo-docmosis's `ST-CIC-DEC-ENG-CIC12_Decision_Annex.docx`, which has no fields, converted to PDF once.
 
-`FinalDecisionNotice` is also the doc toolkit's handler: it saves the joined PDF as `FINAL_DECISION_WITH_GUIDANCE`, which `CicCaseView` shows as `finalDecisionWithGuidance`, and schedules one `FinalDecisionNotificationTask` (db-scheduler) for each party. Each task reads the case and sends to its party, attaching the joined PDF alone, with retries. A join that cannot be made, or a notification that fails its last retry, is logged at error.
+The task joins the two with the SDK doc toolkit and stores the PDF in CDAM as the system update user, with no transaction open. It then records one system event, `system-join-final-decision-notice`: the PDF is attached to the case and saved as `FINAL_DECISION_WITH_GUIDANCE`, which `CicCaseView` shows as `finalDecisionWithGuidance`, and one `FinalDecisionNotificationTask` is scheduled for each party. Each of those reads the case and sends to its party, attaching the joined PDF alone. Both tasks retry with a growing delay; a join that cannot be made, or a task that fails its last retry, is logged at error.
 
 ### Templates configured in application.yaml
 

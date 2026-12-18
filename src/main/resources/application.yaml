@@ -81,8 +81,13 @@ ccd:
     system-user:
       username: ${IDAM_SYSTEM_UPDATE_USERNAME:st-test1@mailinator.com}
       password: ${IDAM_SYSTEM_UPDATE_PASSWORD:Pa55w0rd11}
-    jobs:
-      enabled: true
+  decentralised-runtime:
+    # The identity recorded on system events. A fixed label, not an IDAM account.
+    system-user:
+      id: c4cc9bee-42fc-4ad9-ac4c-aa6aeeb80f05
+      username: sptribs-system-event
+      first-name: Special Tribunals
+      last-name: System
 
 db-scheduler:
   executor-enabled: ${DB_SCHEDULER_EXECUTOR_ENABLED:true}
@@ -90,9 +95,8 @@ db-scheduler:
   threads: 10
 
 final-decision:
-  notification:
-    max-retries: 5
-    backoff-delay: 1m
+  max-retries: 5
+  backoff-delay: 1m
 
 pdf:
   api:

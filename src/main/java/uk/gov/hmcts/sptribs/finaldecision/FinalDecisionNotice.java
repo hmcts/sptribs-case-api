@@ -1,19 +1,24 @@
 package uk.gov.hmcts.sptribs.finaldecision;
 
+import com.github.kagkarlsson.scheduler.SchedulerClient;
+import com.github.kagkarlsson.scheduler.task.CompletionHandler;
+import com.github.kagkarlsson.scheduler.task.TaskDescriptor;
+import com.github.kagkarlsson.scheduler.task.helper.CustomTask;
+import com.github.kagkarlsson.scheduler.task.helper.Tasks;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.annotation.Bean;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
 import uk.gov.hmcts.ccd.sdk.CaseRepository;
+import uk.gov.hmcts.ccd.sdk.SystemEventExecutor;
+import uk.gov.hmcts.ccd.sdk.SystemEventResult;
 import uk.gov.hmcts.ccd.sdk.doctoolkit.Classification;
-import uk.gov.hmcts.ccd.sdk.doctoolkit.DocJob;
-import uk.gov.hmcts.ccd.sdk.doctoolkit.DocJobFailure;
-import uk.gov.hmcts.ccd.sdk.doctoolkit.DocJobHandler;
-import uk.gov.hmcts.ccd.sdk.doctoolkit.DocJobs;
 import uk.gov.hmcts.ccd.sdk.doctoolkit.DocSource;
+import uk.gov.hmcts.ccd.sdk.doctoolkit.DocToolkit;
+import uk.gov.hmcts.ccd.sdk.doctoolkit.DocToolkitException;
 import uk.gov.hmcts.ccd.sdk.doctoolkit.PdfPart;
 import uk.gov.hmcts.ccd.sdk.doctoolkit.PdfRequest;
-import uk.gov.hmcts.ccd.sdk.doctoolkit.UploadedDoc;
 import uk.gov.hmcts.ccd.sdk.type.Document;
 import uk.gov.hmcts.sptribs.ciccase.model.CaseData;
 import uk.gov.hmcts.sptribs.ciccase.model.CaseSubcategory;
@@ -28,6 +33,7 @@ import uk.gov.hmcts.sptribs.notification.model.Party;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -35,21 +41,29 @@ import java.util.UUID;
 
 /**
  * The final decision notice the parties are sent: the notice followed by its guidance. The issuing
- * event {@link #submit submits} the join to the doc toolkit, whose worker hands the joined document
- * back to {@link #completed} in the background.
+ * event {@link #submit schedules} a task that joins the two, then puts the joined document on the
+ * case and schedules its notifications in a system event.
  */
 @Component
 @RequiredArgsConstructor
 @Slf4j
-public class FinalDecisionNotice implements DocJobHandler {
+public class FinalDecisionNotice {
 
-    public static final String KEY_PREFIX = "final-decision-";
+    public static final String JOINED_EVENT = "system-join-final-decision-notice";
 
-    private static final String CATEGORY = DocumentType.TRIBUNAL_DIRECTION.getCategory();
+    public static final TaskDescriptor<Join> DESCRIPTOR = TaskDescriptor.of("final-decision-join", Join.class);
+
+    /**
+     * The notice to join, as the issuing event saved it.
+     */
+    public record Join(long caseReference, String noticeUrl, String noticeFilename) {
+    }
 
     private static final String GUIDANCE = "final-decision/Final-decision-guidance.pdf";
 
-    private final DocJobs docJobs;
+    private final SchedulerClient schedulerClient;
+    private final DocToolkit docToolkit;
+    private final SystemEventExecutor systemEvents;
     private final DocumentsService documentsService;
     private final CaseRepository<CaseData, State> cases;
     private final FinalDecisionNotificationTask notifications;
@@ -57,51 +71,56 @@ public class FinalDecisionNotice implements DocJobHandler {
     private final byte[] guidance = readGuidance();
 
     /**
-     * Queues the joining of {@code notice} with the guidance. Called in the issuing event, so nothing
-     * is queued if the event does not save.
+     * Schedules the joining of {@code notice} with the guidance. Called in the issuing event, so
+     * nothing is scheduled if the event does not save.
      */
     public void submit(long caseReference, Document notice) {
-        String key = KEY_PREFIX + UUID.randomUUID();
-        PdfRequest request = PdfRequest.builder("Final decision notice")
-            .fileName(fileName(notice))
-            .document(notice)
-            .document(PdfPart.builder(DocSource.bytes(guidance, "Final-decision-guidance.pdf", "application/pdf"))
-                .title("Final decision guidance")
-                .build())
-            .category(CATEGORY)
-            .classification(Classification.RESTRICTED)
-            .build();
-        docJobs.submit(caseReference, key, request);
-        log.info("Final decision {} queued for case {}", key, caseReference);
+        schedulerClient.scheduleIfNotExists(DESCRIPTOR
+            .instance(UUID.randomUUID().toString())
+            .data(new Join(caseReference, notice.getUrl(), notice.getFilename()))
+            .scheduledTo(Instant.now()));
+    }
+
+    @Bean
+    public CustomTask<Join> finalDecisionJoin() {
+        return Tasks.custom(DESCRIPTOR)
+            .onFailure(notifications.retrying())
+            .execute((taskInstance, executionContext) -> {
+                join(UUID.fromString(taskInstance.getId()), taskInstance.getData());
+                return new CompletionHandler.OnCompleteRemove<>();
+            });
     }
 
     /**
-     * Saves the joined document and schedules its notifications. Runs in the worker's transaction,
-     * holding the case lock: what it saves and schedules commits with the document.
+     * Joins and stores the document with no transaction open, then records it in one system event:
+     * the document on the case and a notification scheduled for each party, or neither. A stored
+     * document that is never attached is deleted by CDAM.
      */
-    @Override
-    public void completed(DocJob job, UploadedDoc uploaded) {
-        documentsService.buildAndSaveNewDocumentEntity(uploaded.document(), job.caseReference(),
-            DocumentType.TRIBUNAL_DIRECTION, CaseDocumentType.FINAL_DECISION_WITH_GUIDANCE);
+    void join(UUID key, Join join) {
+        long caseReference = join.caseReference();
+        DocToolkit.Stored stored;
+        try {
+            stored = docToolkit.renderAndStore(request(join), caseReference);
+        } catch (DocToolkitException e) {
+            if (e.isTransient()) {
+                throw e;
+            }
+            log.error("Final decision {} for case {} could not be made and was not sent", key, caseReference, e);
+            return;
+        }
 
-        CaseData caseData = cases.find(job.caseReference())
-            .orElseThrow(() -> new IllegalStateException("Case " + job.caseReference() + " not found"))
-            .data();
-        List<Party> recipients = recipients(caseData);
-        recipients.forEach(party -> notifications.schedule(job.key(), job.caseReference(), party));
-        log.info("Final decision {} for case {} saved; notifications scheduled for {}",
-            job.key(), job.caseReference(), recipients);
-    }
+        systemEvents.execute(caseReference, key, context -> {
+            docToolkit.attach(stored, caseReference);
+            documentsService.buildAndSaveNewDocumentEntity(stored.uploaded().document(), caseReference,
+                DocumentType.TRIBUNAL_DIRECTION, CaseDocumentType.FINAL_DECISION_WITH_GUIDANCE);
 
-    @Override
-    public String keyPrefix() {
-        return KEY_PREFIX;
-    }
-
-    @Override
-    public void failed(DocJob job, DocJobFailure failure) {
-        log.error("Final decision {} for case {} could not be made and was not sent: {} {}",
-            job.key(), job.caseReference(), failure.reason(), failure.message());
+            CaseData caseData = cases.find(caseReference)
+                .orElseThrow(() -> new IllegalStateException("Case " + caseReference + " not found"))
+                .data();
+            recipients(caseData).forEach(party -> notifications.schedule(key, caseReference, party));
+            return SystemEventResult.withoutStateTransition(JOINED_EVENT, "Final decision notice joined");
+        });
+        log.info("Final decision {} for case {} saved and its notifications scheduled", key, caseReference);
     }
 
     /**
@@ -124,10 +143,18 @@ public class FinalDecisionNotice implements DocJobHandler {
         return parties;
     }
 
-    private static String fileName(Document notice) {
-        String name = Optional.ofNullable(notice.getFilename()).orElse("Final-decision-notice")
+    private PdfRequest request(Join join) {
+        String name = Optional.ofNullable(join.noticeFilename()).orElse("Final-decision-notice")
             .replaceAll("(?i)\\.pdf$", "");
-        return name + "-with-guidance.pdf";
+        return PdfRequest.builder("Final decision notice")
+            .fileName(name + "-with-guidance.pdf")
+            .document(Document.builder().url(join.noticeUrl()).filename(join.noticeFilename()).build())
+            .document(PdfPart.builder(DocSource.bytes(guidance, "Final-decision-guidance.pdf", "application/pdf"))
+                .title("Final decision guidance")
+                .build())
+            .category(DocumentType.TRIBUNAL_DIRECTION.getCategory())
+            .classification(Classification.RESTRICTED)
+            .build();
     }
 
     private static byte[] readGuidance() {

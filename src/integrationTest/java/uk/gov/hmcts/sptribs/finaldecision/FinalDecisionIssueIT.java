@@ -20,9 +20,6 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.TestPropertySource;
-import org.springframework.transaction.support.TransactionTemplate;
-import uk.gov.hmcts.ccd.sdk.doctoolkit.DocJob;
-import uk.gov.hmcts.ccd.sdk.doctoolkit.UploadedDoc;
 import uk.gov.hmcts.ccd.sdk.testing.CcdEventTestSupport;
 import uk.gov.hmcts.ccd.sdk.testing.EnableCcdEventTesting;
 import uk.gov.hmcts.ccd.sdk.type.Document;
@@ -61,8 +58,8 @@ import static org.awaitility.Awaitility.await;
 import static uk.gov.hmcts.sptribs.caseworker.util.EventConstants.CASEWORKER_ISSUE_FINAL_DECISION;
 
 /**
- * Issuing a final decision through the SDK's event runtime, against a real database, with the doc
- * toolkit's worker and the scheduler running. Notify, IDAM's token endpoint and the PDF service
+ * Issuing a final decision through the SDK's event runtime, against a real database, with the
+ * scheduler running. Notify, IDAM's token endpoint and the PDF service
  * are HTTP stubs; CDAM is the SDK test support's.
  */
 @EnableCcdEventTesting
@@ -72,7 +69,7 @@ import static uk.gov.hmcts.sptribs.caseworker.util.EventConstants.CASEWORKER_ISS
     "db-scheduler.executor-enabled=true",
     "db-scheduler.polling-interval-seconds=1",
     "db-scheduler.threads=2",
-    "final-decision.notification.backoff-delay=1s"
+    "final-decision.backoff-delay=1s"
 })
 class FinalDecisionIssueIT extends IntegrationTestBase {
 
@@ -103,12 +100,6 @@ class FinalDecisionIssueIT extends IntegrationTestBase {
 
     @Autowired
     private JdbcTemplate jdbc;
-
-    @Autowired
-    private TransactionTemplate transactions;
-
-    @Autowired
-    private FinalDecisionNotice handler;
 
     @Autowired
     private ObjectMapper objectMapper;
@@ -161,6 +152,8 @@ class FinalDecisionIssueIT extends IntegrationTestBase {
             assertThat(personalisation.path("FinalDecisionGuidance").asText()).isEmpty();
         }
         assertThat(scheduledTasks()).isZero();
+        assertThat(events.history(reference)).extracting(CcdEventTestSupport.Audit::eventId)
+            .contains(FinalDecisionNotice.JOINED_EVENT);
     }
 
     @Test
@@ -201,26 +194,6 @@ class FinalDecisionIssueIT extends IntegrationTestBase {
     }
 
     @Test
-    void schedulesNothingWhenTheJoinedDocumentIsNotSaved() {
-        long reference = events.seed(State.CaseClosed, caseData(CaseSubcategory.OTHER, Set.of()));
-        Document joined = events.documents().store("Final-decision-notice-with-guidance.pdf");
-
-        try {
-            transactions.executeWithoutResult(status -> {
-                handler.completed(new DocJob(reference, FinalDecisionNotice.KEY_PREFIX + UUID.randomUUID(), 1),
-                    new UploadedDoc(joined, 2, List.of()));
-                assertThat(scheduledTasks()).isEqualTo(2);
-                throw new IllegalStateException("after scheduling");
-            });
-        } catch (IllegalStateException expected) {
-            assertThat(expected).hasMessage("after scheduling");
-        }
-
-        assertThat(scheduledTasks()).isZero();
-        assertThat(documentTypes(reference)).isEmpty();
-    }
-
-    @Test
     void sendsNothingWhenTheNoticeCannotBeJoined() {
         CriminalInjuriesCompensationData caseData = caseData(CaseSubcategory.OTHER, Set.of());
         Document missing = Document.builder()
@@ -233,7 +206,7 @@ class FinalDecisionIssueIT extends IntegrationTestBase {
 
         long reference = issue(caseData);
 
-        await().atMost(WAIT).until(() -> pendingJoins(reference), count -> count == 0);
+        await().atMost(WAIT).until(this::scheduledTasks, count -> count == 0);
         assertThat(documentTypes(reference)).containsOnlyKeys("Missing.pdf");
         assertThat(scheduledTasks()).isZero();
         assertThat(STUBS.findAll(postRequestedFor(urlEqualTo(EMAIL)))).isEmpty();
@@ -317,11 +290,6 @@ class FinalDecisionIssueIT extends IntegrationTestBase {
 
     private int scheduledTasks() {
         return jdbc.queryForObject("select count(*) from scheduled_tasks", Integer.class);
-    }
-
-    private int pendingJoins(long reference) {
-        return jdbc.queryForObject("select count(*) from bundling.doc_job where case_reference = ?",
-            Integer.class, reference);
     }
 
     private static String hyphenated(long reference) {

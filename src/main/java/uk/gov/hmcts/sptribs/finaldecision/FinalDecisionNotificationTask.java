@@ -19,6 +19,7 @@ import uk.gov.hmcts.sptribs.notification.model.Party;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.UUID;
 
 /**
  * Sends a final decision, joined with its guidance, to one party. Scheduled by
@@ -43,18 +44,19 @@ public class FinalDecisionNotificationTask {
     private final CaseRepository<CaseData, State> cases;
     private final CaseFinalDecisionIssuedNotification notification;
 
-    @Value("${final-decision.notification.max-retries}")
+    @Value("${final-decision.max-retries}")
     private final int maxRetries;
 
-    @Value("${final-decision.notification.backoff-delay}")
+    @Value("${final-decision.backoff-delay}")
     private final Duration backoffDelay;
 
     /**
-     * Schedules the notification of {@code party}, once for the job, in the caller's transaction.
+     * Schedules the notification of {@code party}, once for the joined document, in the caller's
+     * transaction.
      */
-    public void schedule(String jobKey, long caseReference, Party party) {
+    public void schedule(UUID joinKey, long caseReference, Party party) {
         schedulerClient.scheduleIfNotExists(DESCRIPTOR
-            .instance(jobKey + ":" + party)
+            .instance(joinKey + ":" + party)
             .data(new Data(caseReference, party))
             .scheduledTo(Instant.now()));
     }
@@ -62,19 +64,27 @@ public class FinalDecisionNotificationTask {
     @Bean
     public CustomTask<Data> finalDecisionNotification() {
         return Tasks.custom(DESCRIPTOR)
-            .onFailure(new FailureHandler.MaxRetriesFailureHandler<>(
-                maxRetries,
-                new FailureHandler.ExponentialBackoffFailureHandler<>(backoffDelay),
-                (complete, operations) -> {
-                    log.error("Final decision notification {} failed for the last time and was not sent",
-                        complete.getExecution().taskInstance.getId(), complete.getCause().orElse(null));
-                    operations.stop();
-                }
-            ))
+            .onFailure(retrying())
             .execute((taskInstance, executionContext) -> {
                 send(taskInstance.getData());
                 return new CompletionHandler.OnCompleteRemove<>();
             });
+    }
+
+    /**
+     * Retries with a growing delay, then gives up and logs it.
+     */
+    <T> FailureHandler<T> retrying() {
+        return new FailureHandler.MaxRetriesFailureHandler<>(
+            maxRetries,
+            new FailureHandler.ExponentialBackoffFailureHandler<>(backoffDelay),
+            (complete, operations) -> {
+                log.error("{} {} failed for the last time and was not sent",
+                    complete.getExecution().taskInstance.getTaskName(),
+                    complete.getExecution().taskInstance.getId(), complete.getCause().orElse(null));
+                operations.stop();
+            }
+        );
     }
 
     void send(Data data) {
