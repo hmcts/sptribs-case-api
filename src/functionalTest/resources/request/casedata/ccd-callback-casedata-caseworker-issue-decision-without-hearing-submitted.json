@@ -1,8 +1,8 @@
 {
-  "caseIssueFinalDecisionFinalDecisionNotice": "Create from a template",
-  "caseIssueFinalDecisionDecisionOutcome": "Allowed",
+  "caseIssueDecisionWithoutHearingNoticeOption": "Create from a template",
+  "caseIssueDecisionWithoutHearingOutcome": "Allowed",
   "cicCaseContactPreferenceType": "Email",
-  "caseIssueFinalDecisionFinalDecisionDraft": {
+  "caseIssueDecisionWithoutHearingDraft": {
     "document_url": "",
     "document_filename": "pdf.pdf",
     "document_binary_url": "http://dm-store.service.core-compute.internal/documents/d06c860a-030a-4d23-933b-0d16042e6c45/binary"
@@ -12,7 +12,5 @@
   "cicCaseFullName": "Testing subject",
   "cicCaseEmail": "subject@hmcts.net",
   "cicCaseCaseSubcategory": "other",
-  "cicCasePartiesCIC": [
-    "SubjectCIC"
-  ]
+  "cicCasePartiesCIC": ["SubjectCIC"]
 }

@@ -17,7 +17,7 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 import uk.gov.hmcts.ccd.sdk.type.Document;
 import uk.gov.hmcts.reform.idam.client.models.UserInfo;
 import uk.gov.hmcts.sptribs.IntegrationTestBase;
-import uk.gov.hmcts.sptribs.caseworker.model.CaseIssueFinalDecision;
+import uk.gov.hmcts.sptribs.caseworker.model.CaseIssueDecisionWithoutHearing;
 import uk.gov.hmcts.sptribs.caseworker.model.NoticeOption;
 import uk.gov.hmcts.sptribs.ciccase.model.CaseData;
 import uk.gov.hmcts.sptribs.ciccase.model.CaseSubcategory;
@@ -33,7 +33,6 @@ import uk.gov.hmcts.sptribs.document.model.OrderDecisionUploadCICDocument;
 import uk.gov.hmcts.sptribs.idam.CICUser;
 import uk.gov.hmcts.sptribs.idam.IdamService;
 import uk.gov.hmcts.sptribs.notification.NotificationServiceCIC;
-import uk.gov.hmcts.sptribs.notification.model.Party;
 import uk.gov.hmcts.sptribs.testutil.IdamWireMock;
 import uk.gov.hmcts.sptribs.testutil.TestConstants;
 
@@ -47,7 +46,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyMap;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
@@ -59,7 +60,6 @@ import static uk.gov.hmcts.sptribs.ciccase.model.ContactPreferenceType.EMAIL;
 import static uk.gov.hmcts.sptribs.ciccase.model.RepresentativeCIC.REPRESENTATIVE;
 import static uk.gov.hmcts.sptribs.ciccase.model.RespondentCIC.RESPONDENT;
 import static uk.gov.hmcts.sptribs.ciccase.model.SubjectCIC.SUBJECT;
-import static uk.gov.hmcts.sptribs.document.DocumentConstants.FINAL_DECISION_ANNEX_TEMPLATE_ID;
 import static uk.gov.hmcts.sptribs.document.content.DocmosisTemplateConstants.HEARING_DATE;
 import static uk.gov.hmcts.sptribs.document.content.DocmosisTemplateConstants.HEARING_TIME;
 import static uk.gov.hmcts.sptribs.document.content.DocmosisTemplateConstants.HEARING_VENUE_NAME;
@@ -69,7 +69,6 @@ import static uk.gov.hmcts.sptribs.testutil.TestConstants.ABOUT_TO_SUBMIT_URL;
 import static uk.gov.hmcts.sptribs.testutil.TestConstants.AUTHORIZATION;
 import static uk.gov.hmcts.sptribs.testutil.TestConstants.ISSUE_DECISION_SELECT_RECIPIENTS_MID_EVENT_URL;
 import static uk.gov.hmcts.sptribs.testutil.TestConstants.ISSUE_DECISION_WITHOUT_HEARING_FOOTER_MID_EVENT_URL;
-import static uk.gov.hmcts.sptribs.testutil.TestConstants.ISSUE_FINAL_DECISION_UPLOAD_MID_EVENT_URL;
 import static uk.gov.hmcts.sptribs.testutil.TestConstants.SUBMITTED_URL;
 import static uk.gov.hmcts.sptribs.testutil.TestConstants.TEST_AUTHORIZATION_TOKEN;
 import static uk.gov.hmcts.sptribs.testutil.TestConstants.TEST_CASE_ID_HYPHENATED;
@@ -83,6 +82,8 @@ import static uk.gov.hmcts.sptribs.testutil.TestEventConstants.CASEWORKER_ISSUE_
 public class CaseworkerIssueDecisionWithoutHearingIT extends IntegrationTestBase {
 
     private static final String CONFIRMATION_HEADER = "$.confirmation_header";
+    private static final String ISSUE_DECISION_WITHOUT_HEARING_UPLOAD_MID_EVENT_URL =
+        "/callbacks/mid-event?page=issueDecisionWHUpload";
 
     @Autowired
     private MockMvc mockMvc;
@@ -116,29 +117,27 @@ public class CaseworkerIssueDecisionWithoutHearingIT extends IntegrationTestBase
     }
 
     @Test
-    void shouldClearDecisionSignatureInAboutToStart() throws Exception {
+    void shouldClearWithoutHearingContentInAboutToStart() throws Exception {
         final CaseData caseData = caseData();
-        caseData.setDecisionSignature("Old signature");
+        caseData.setCaseIssueDecisionWithoutHearing(CaseIssueDecisionWithoutHearing.builder()
+            .footer("Old signature")
+            .mainContent("Old content")
+            .build());
 
         final String response = postCallback(ABOUT_TO_START_URL, caseData);
 
-        assertThatJson(response)
-            .inPath("$.data.decisionSignature")
-            .isString()
-            .isEqualTo("");
+        assertThatJson(response).inPath("$.data.caseIssueDecisionWithoutHearingFooter").isEqualTo("");
+        assertThatJson(response).inPath("$.data.caseIssueDecisionWithoutHearingMainContent").isEqualTo("");
     }
 
     @Test
     void shouldRenderDocumentWithNoHearingContentInFooterMidEvent() throws Exception {
-        // No hearing list: the content must not depend on a completed hearing
         final CaseData caseData = CaseData.builder()
             .cicCase(CicCase.builder().fullName("Subject Name").build())
-            .caseIssueFinalDecision(CaseIssueFinalDecision.builder()
-                .finalDecisionNotice(NoticeOption.CREATE_FROM_TEMPLATE)
-                .decisionTemplate(DecisionTemplate.ELIGIBILITY)
+            .caseIssueDecisionWithoutHearing(CaseIssueDecisionWithoutHearing.builder()
+                .noticeOption(NoticeOption.CREATE_FROM_TEMPLATE)
+                .template(DecisionTemplate.ELIGIBILITY)
                 .build())
-            .decisionSignature("Tribunal Judge Farrelly")
-            .decisionMainContent("main content")
             .build();
 
         when(idamService.retrieveUser(eq(TEST_AUTHORIZATION_TOKEN)))
@@ -150,7 +149,7 @@ public class CaseworkerIssueDecisionWithoutHearingIT extends IntegrationTestBase
         final String response = postCallback(ISSUE_DECISION_WITHOUT_HEARING_FOOTER_MID_EVENT_URL, caseData);
 
         assertThatJson(response)
-            .inPath("$.data.caseIssueFinalDecisionFinalDecisionDraft.document_filename")
+            .inPath("$.data.caseIssueDecisionWithoutHearingDraft.document_filename")
             .isString()
             .isEqualTo("decision.pdf");
 
@@ -168,13 +167,13 @@ public class CaseworkerIssueDecisionWithoutHearingIT extends IntegrationTestBase
     @Test
     void shouldValidateUploadedDocumentInUploadMidEvent() throws Exception {
         final CaseData caseData = CaseData.builder()
-            .caseIssueFinalDecision(CaseIssueFinalDecision.builder()
-                .finalDecisionNotice(NoticeOption.UPLOAD_FROM_COMPUTER)
-                .document(uploadedDocument())
+            .caseIssueDecisionWithoutHearing(CaseIssueDecisionWithoutHearing.builder()
+                .noticeOption(NoticeOption.UPLOAD_FROM_COMPUTER)
+                .documentUpload(uploadedDocument())
                 .build())
             .build();
 
-        final String response = postCallback(ISSUE_FINAL_DECISION_UPLOAD_MID_EVENT_URL, caseData);
+        final String response = postCallback(ISSUE_DECISION_WITHOUT_HEARING_UPLOAD_MID_EVENT_URL, caseData);
 
         assertThatJson(response)
             .inPath("$.errors")
@@ -199,20 +198,18 @@ public class CaseworkerIssueDecisionWithoutHearingIT extends IntegrationTestBase
     }
 
     @Test
-    void shouldCloseCaseAndKeepFinalDecisionRecordInAboutToSubmitForTemplateRoute() throws Exception {
+    void shouldCloseCaseAndKeepDecisionRecordInAboutToSubmitForTemplateRoute() throws Exception {
         final CaseData caseData = caseData();
         caseData.setHyphenatedCaseRef(TEST_CASE_ID_HYPHENATED);
-        caseData.setDecisionMainContent("main content");
-        caseData.setDecisionSignature("Tribunal Judge Farrelly");
         caseData.setCicCase(CicCase.builder()
             .notifyPartySubject(Set.of(SUBJECT))
             .notifyPartyRespondent(Set.of(RESPONDENT))
             .build());
-        caseData.setCaseIssueFinalDecision(CaseIssueFinalDecision.builder()
-            .finalDecisionNotice(NoticeOption.CREATE_FROM_TEMPLATE)
-            .decisionTemplate(DecisionTemplate.ELIGIBILITY)
-            .finalDecisionDraft(document("decision.pdf"))
-            .decisionOutcome(DecisionResultWithoutHearing.ALLOWED)
+        caseData.setCaseIssueDecisionWithoutHearing(CaseIssueDecisionWithoutHearing.builder()
+            .noticeOption(NoticeOption.CREATE_FROM_TEMPLATE)
+            .template(DecisionTemplate.ELIGIBILITY)
+            .draft(document("decision.pdf"))
+            .outcome(DecisionResultWithoutHearing.ALLOWED)
             .build());
 
         final String response = postCallback(ABOUT_TO_SUBMIT_URL, caseData);
@@ -221,13 +218,10 @@ public class CaseworkerIssueDecisionWithoutHearingIT extends IntegrationTestBase
         final JsonNode data = root.path("data");
         assertThat(root.path("state").asText()).isEqualTo("CaseClosed");
         assertThat(root.path("errors")).isEmpty();
-        assertThat(data.path("caseIssueFinalDecisionDecisionOutcome").asText()).isEqualTo("Allowed");
-        assertThat(data.path("caseIssueFinalDecisionFinalDecisionDate").asText()).isEqualTo(LocalDate.now().toString());
-        assertThat(data.path("caseIssueFinalDecisionFinalDecisionNotice").asText()).isEqualTo("Create from a template");
-        assertThat(data.path("caseIssueFinalDecisionFinalDecisionDraft").path("document_filename").asText())
+        assertThat(data.path("caseIssueDecisionWithoutHearingOutcome").asText()).isEqualTo("Allowed");
+        assertThat(data.path("caseIssueDecisionWithoutHearingNoticeOption").asText()).isEqualTo("Create from a template");
+        assertThat(data.path("caseIssueDecisionWithoutHearingDraft").path("document_filename").asText())
             .isEqualTo("decision.pdf");
-        assertThat(isAbsentOrNull(data.path("decisionMainContent"))).isTrue();
-        assertThat(isAbsentOrNull(data.path("decisionSignature"))).isTrue();
         assertThat(data.path("cicCaseNotifyPartySubject")).hasSize(1);
         assertThat(data.path("cicCaseNotifyPartyRespondent")).hasSize(1);
 
@@ -239,10 +233,10 @@ public class CaseworkerIssueDecisionWithoutHearingIT extends IntegrationTestBase
     void shouldSetCategoryAndKeepOutcomeInAboutToSubmitForUploadRoute() throws Exception {
         final CaseData caseData = caseData();
         caseData.setHyphenatedCaseRef(TEST_CASE_ID_HYPHENATED);
-        caseData.setCaseIssueFinalDecision(CaseIssueFinalDecision.builder()
-            .finalDecisionNotice(NoticeOption.UPLOAD_FROM_COMPUTER)
-            .document(uploadedDocument())
-            .decisionOutcome(DecisionResultWithoutHearing.REFUSED)
+        caseData.setCaseIssueDecisionWithoutHearing(CaseIssueDecisionWithoutHearing.builder()
+            .noticeOption(NoticeOption.UPLOAD_FROM_COMPUTER)
+            .documentUpload(uploadedDocument())
+            .outcome(DecisionResultWithoutHearing.REFUSED)
             .build());
 
         final String response = postCallback(ABOUT_TO_SUBMIT_URL, caseData);
@@ -250,8 +244,9 @@ public class CaseworkerIssueDecisionWithoutHearingIT extends IntegrationTestBase
         final JsonNode root = objectMapper.readTree(response);
         final JsonNode data = root.path("data");
         assertThat(root.path("state").asText()).isEqualTo("CaseClosed");
-        assertThat(data.path("caseIssueFinalDecisionDecisionOutcome").asText()).isEqualTo("Refused");
-        assertThat(data.path("caseIssueFinalDecisionDocument").path("documentLink").path("category_id").asText())
+        assertThat(data.path("caseIssueDecisionWithoutHearingOutcome").asText()).isEqualTo("Refused");
+        assertThat(data.path("caseIssueDecisionWithoutHearingDocumentUpload")
+            .path("documentLink").path("category_id").asText())
             .isEqualTo("TD");
     }
 
@@ -259,19 +254,10 @@ public class CaseworkerIssueDecisionWithoutHearingIT extends IntegrationTestBase
     void shouldNotifyOnlySelectedPartiesOnSubmitted() throws Exception {
         final CaseData caseData = caseData();
         caseData.setHyphenatedCaseRef(TEST_CASE_ID_HYPHENATED);
-        // Representative and applicant are on the case but not selected, so must not be notified
         caseData.setCicCase(contactableCicCase()
             .notifyPartySubject(Set.of(SUBJECT))
             .notifyPartyRespondent(Set.of(RESPONDENT))
             .build());
-        caseData.setCaseIssueFinalDecision(CaseIssueFinalDecision.builder()
-            .document(uploadedDocument())
-            .decisionOutcome(DecisionResultWithoutHearing.ALLOWED)
-            .build());
-
-        when(caseDataDocumentService.renderDocument(
-            anyMap(), any(), eq(FINAL_DECISION_ANNEX_TEMPLATE_ID), eq(LanguagePreference.ENGLISH), any(), any()
-        )).thenReturn(document("annex.pdf"));
 
         final String response = postCallback(SUBMITTED_URL, caseData);
 
@@ -280,16 +266,12 @@ public class CaseworkerIssueDecisionWithoutHearingIT extends IntegrationTestBase
             .isString()
             .isEqualTo("# Decision notice issued \n## A notification has been sent to: Subject, Respondent");
 
-        verify(caseDataDocumentService).renderDocument(
-            anyMap(), any(), eq(FINAL_DECISION_ANNEX_TEMPLATE_ID), eq(LanguagePreference.ENGLISH), any(), any());
-        verify(notificationServiceCIC).sendEmail(any(), anyList(), eq(TEST_CASE_ID_HYPHENATED), eq(Party.SUBJECT));
-        verify(notificationServiceCIC).sendEmail(any(), anyList(), eq(TEST_CASE_ID_HYPHENATED), eq(Party.RESPONDENT));
+        verify(notificationServiceCIC, times(2)).sendEmail(any(), anyList(), eq(TEST_CASE_ID_HYPHENATED), eq(null));
         verifyNoMoreInteractions(notificationServiceCIC);
     }
 
     @Test
     void shouldReturnErrorBannerIfNotificationsFailOnSubmitted() throws Exception {
-        // The annex is not rendered (mock returns null), so the final decision notification fails
         final CaseData caseData = caseData();
         caseData.setHyphenatedCaseRef(TEST_CASE_ID_HYPHENATED);
         caseData.setCicCase(contactableCicCase()
@@ -299,14 +281,15 @@ public class CaseworkerIssueDecisionWithoutHearingIT extends IntegrationTestBase
             .notifyPartyApplicant(Set.of(APPLICANT_CIC))
             .build());
 
+        when(notificationServiceCIC.sendEmail(any(), anyList(), anyString(), eq(null)))
+            .thenThrow(new RuntimeException("Notification failure"));
+
         final String response = postCallback(SUBMITTED_URL, caseData);
 
         assertThatJson(response)
             .inPath(CONFIRMATION_HEADER)
             .isString()
             .isEqualTo("# Issue decision notification failed \n## Please resend the notification");
-
-        verifyNoMoreInteractions(notificationServiceCIC);
     }
 
     private String postCallback(String url, CaseData caseData) throws Exception {
@@ -320,10 +303,6 @@ public class CaseworkerIssueDecisionWithoutHearingIT extends IntegrationTestBase
             .andReturn()
             .getResponse()
             .getContentAsString();
-    }
-
-    private static boolean isAbsentOrNull(JsonNode node) {
-        return node.isMissingNode() || node.isNull();
     }
 
     private static Document document(String filename) {

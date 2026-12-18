@@ -10,7 +10,6 @@ import uk.gov.hmcts.sptribs.document.model.DocumentType;
 import uk.gov.hmcts.sptribs.notification.persistence.CorrespondenceEntity;
 import uk.gov.hmcts.sptribs.testutil.FunctionalTestSuite;
 
-import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -33,7 +32,7 @@ import static uk.gov.hmcts.sptribs.testutil.TestResourceUtil.expectedResponse;
 @SpringBootTest
 public class CaseworkerIssueDecisionWithoutHearingFT extends FunctionalTestSuite {
     private static final String FOOTER_MID_EVENT_URL = "callbacks/mid-event?page=issueDecisionWHFooter";
-    private static final String UPLOAD_MID_EVENT_URL = "callbacks/mid-event?page=issueFinalDecisionUpload";
+    private static final String UPLOAD_MID_EVENT_URL = "callbacks/mid-event?page=issueDecisionWHUpload";
 
     private static final String REQUEST_ABOUT_TO_START = "classpath:request/casedata/ccd-callback-casedata-general.json";
     private static final String CALLBACK_REQUEST =
@@ -48,21 +47,26 @@ public class CaseworkerIssueDecisionWithoutHearingFT extends FunctionalTestSuite
     private static final String RESPONSE_MID_EVENT =
         "classpath:responses/response-caseworker-issue-decision-without-hearing-mid-event.json";
 
-    private static final String DECISION_SIGNATURE = "$.data.decisionSignature";
+    private static final String WITHOUT_HEARING_FOOTER = "$.data.caseIssueDecisionWithoutHearingFooter";
+    private static final String WITHOUT_HEARING_MAIN_CONTENT = "$.data.caseIssueDecisionWithoutHearingMainContent";
     private static final String STATE = "$.state";
     private static final String CONFIRMATION_HEADER = "$.confirmation_header";
-    private static final long FINAL_DECISION_CASE_DOCUMENT_TYPE_ID = 6L;
+    private static final long DECISION_CASE_DOCUMENT_TYPE_ID = 5L;
 
     private final ObjectMapper jsonMapper = new ObjectMapper();
 
     @Test
-    public void shouldClearDecisionSignatureWhenAboutToStartCallbackIsInvoked() throws Exception {
+    public void shouldClearWithoutHearingFieldsWhenAboutToStartCallbackIsInvoked() throws Exception {
         final Map<String, Object> caseData = caseData(REQUEST_ABOUT_TO_START);
         final Response response = triggerCallback(caseData, CASEWORKER_ISSUE_DECISION_WITHOUT_HEARING, ABOUT_TO_START_URL, false);
 
         assertThat(response.getStatusCode()).isEqualTo(OK.value());
         assertThatJson(response.asString())
-            .inPath(DECISION_SIGNATURE)
+            .inPath(WITHOUT_HEARING_FOOTER)
+            .isString()
+            .isEmpty();
+        assertThatJson(response.asString())
+            .inPath(WITHOUT_HEARING_MAIN_CONTENT)
             .isString()
             .isEmpty();
     }
@@ -106,7 +110,7 @@ public class CaseworkerIssueDecisionWithoutHearingFT extends FunctionalTestSuite
     }
 
     @Test
-    public void shouldCloseCaseAndSaveFinalDecisionDocumentWhenAboutToSubmitIsInvokedForDocumentCreatedFromTemplate()
+    public void shouldCloseCaseAndSaveDecisionDocumentWhenAboutToSubmitIsInvokedForDocumentCreatedFromTemplate()
         throws Exception {
         final Map<String, Object> caseData = caseData(CALLBACK_REQUEST);
         final Response response = triggerCallback(caseData, CASEWORKER_ISSUE_DECISION_WITHOUT_HEARING, ABOUT_TO_SUBMIT_URL, false);
@@ -118,18 +122,15 @@ public class CaseworkerIssueDecisionWithoutHearingFT extends FunctionalTestSuite
             .isEqualTo("CaseClosed");
 
         final JsonNode data = jsonMapper.readTree(response.asString()).path("data");
-        assertThat(data.path("caseIssueFinalDecisionFinalDecisionDate").asText()).isEqualTo(LocalDate.now().toString());
-        assertThat(data.path("caseIssueFinalDecisionDecisionOutcome").asText()).isEqualTo("Allowed");
-        assertThat(isAbsentOrNull(data.path("decisionMainContent"))).isTrue();
-        assertThat(isAbsentOrNull(data.path("decisionSignature"))).isTrue();
+        assertThat(data.path("caseIssueDecisionWithoutHearingOutcome").asText()).isEqualTo("Allowed");
         assertThat(data.path("cicCaseNotifyPartySubject")).hasSize(1);
         assertThat(data.path("cicCaseNotifyPartyRespondent")).hasSize(1);
 
-        assertSingleFinalDecisionDocumentSaved(caseData);
+        assertSingleDecisionDocumentSaved(caseData);
     }
 
     @Test
-    public void shouldCloseCaseAndSaveFinalDecisionDocumentWhenAboutToSubmitIsInvokedForUploadedDocument() throws Exception {
+    public void shouldCloseCaseAndSaveDecisionDocumentWhenAboutToSubmitIsInvokedForUploadedDocument() throws Exception {
         final Map<String, Object> caseData = caseData(UPLOAD_DOCUMENT_CALLBACK_REQUEST);
         final Response response = triggerCallback(caseData, CASEWORKER_ISSUE_DECISION_WITHOUT_HEARING, ABOUT_TO_SUBMIT_URL, false);
 
@@ -140,12 +141,11 @@ public class CaseworkerIssueDecisionWithoutHearingFT extends FunctionalTestSuite
             .isEqualTo("CaseClosed");
 
         final JsonNode data = jsonMapper.readTree(response.asString()).path("data");
-        assertThat(data.path("caseIssueFinalDecisionFinalDecisionDate").asText()).isEqualTo(LocalDate.now().toString());
-        assertThat(data.path("caseIssueFinalDecisionDecisionOutcome").asText()).isEqualTo("Refused");
-        assertThat(data.path("caseIssueFinalDecisionDocument").path("documentLink").path("category_id").asText())
+        assertThat(data.path("caseIssueDecisionWithoutHearingOutcome").asText()).isEqualTo("Refused");
+        assertThat(data.path("caseIssueDecisionWithoutHearingDocumentUpload").path("documentLink").path("category_id").asText())
             .isEqualTo("TD");
 
-        assertSingleFinalDecisionDocumentSaved(caseData);
+        assertSingleDecisionDocumentSaved(caseData);
     }
 
     @Test
@@ -169,7 +169,7 @@ public class CaseworkerIssueDecisionWithoutHearingFT extends FunctionalTestSuite
         for (CorrespondenceEntity correspondenceEntity : correspondenceEntities) {
             assertThat(correspondenceEntity.getId()).isNotNull();
             assertThat(correspondenceEntity.getCaseReferenceNumber()).isEqualTo(testCaseRef);
-            assertThat(correspondenceEntity.getEventType()).startsWith("FINAL_DECISION_ISSUED_EMAIL");
+            assertThat(correspondenceEntity.getEventType()).startsWith("DECISION_ISSUED_EMAIL");
             assertThat(correspondenceEntity.getSentOn()).isNotNull();
             assertThat(correspondenceEntity.getSentFrom()).isNotNull();
             assertThat(correspondenceEntity.getSentTo()).isNotNull();
@@ -193,7 +193,7 @@ public class CaseworkerIssueDecisionWithoutHearingFT extends FunctionalTestSuite
             .isEqualTo("# Issue decision notification failed \n## Please resend the notification");
     }
 
-    private void assertSingleFinalDecisionDocumentSaved(Map<String, Object> caseData) throws Exception {
+    private void assertSingleDecisionDocumentSaved(Map<String, Object> caseData) throws Exception {
         final long testCaseRef = caseReference(caseData);
         final List<DocumentEntity> documentEntities = caseDocumentsFTDataManager.getDocumentEntities(testCaseRef);
         assertThat(documentEntities).hasSize(1);
@@ -202,7 +202,7 @@ public class CaseworkerIssueDecisionWithoutHearingFT extends FunctionalTestSuite
         assertThat(documentEntity.getId()).isNotNull();
         assertThat(documentEntity.getCaseReferenceNumber()).isEqualTo(testCaseRef);
         assertThat(documentEntity.getDocumentTypeName()).isEqualTo(DocumentType.TRIBUNAL_DIRECTION.name());
-        assertThat(documentEntity.getCaseDocumentTypeId()).isEqualTo(FINAL_DECISION_CASE_DOCUMENT_TYPE_ID);
+        assertThat(documentEntity.getCaseDocumentTypeId()).isEqualTo(DECISION_CASE_DOCUMENT_TYPE_ID);
         assertThat(documentEntity.getSavedAt()).isNotNull();
         assertThat(documentEntity.getDocumentUrl()).isNotNull();
         assertThat(documentEntity.getDocumentFilename()).isNotNull();
@@ -211,9 +211,5 @@ public class CaseworkerIssueDecisionWithoutHearingFT extends FunctionalTestSuite
 
     private static long caseReference(Map<String, Object> caseData) {
         return Long.parseLong(caseData.get("hyphenatedCaseRef").toString().replace("-", ""));
-    }
-
-    private static boolean isAbsentOrNull(JsonNode node) {
-        return node.isMissingNode() || node.isNull();
     }
 }

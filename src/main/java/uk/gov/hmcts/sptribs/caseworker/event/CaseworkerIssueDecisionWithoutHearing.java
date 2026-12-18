@@ -83,6 +83,7 @@ public class CaseworkerIssueDecisionWithoutHearing implements CCDConfig<CaseData
                 .name("Decision: Without a hearing")
                 .description("Decision: Issue decision without a hearing")
                 .showSummary()
+                .aboutToStartCallback(this::aboutToStart)
                 .aboutToSubmitCallback(this::aboutToSubmit)
                 .submittedCallback(this::submitted)
                 .grant(CREATE_READ_UPDATE, SUPER_USER,
@@ -100,6 +101,17 @@ public class CaseworkerIssueDecisionWithoutHearing implements CCDConfig<CaseData
         uploadPage.addTo(pageBuilder);
         selectRecipientsPage.addTo(pageBuilder);
         resultPage.addTo(pageBuilder);
+    }
+
+    public AboutToStartOrSubmitResponse<CaseData, State> aboutToStart(CaseDetails<CaseData, State> details) {
+        final CaseData caseData = details.getData();
+
+        caseData.getCaseIssueDecisionWithoutHearing().setFooter("");
+        caseData.getCaseIssueDecisionWithoutHearing().setMainContent("");
+
+        return AboutToStartOrSubmitResponse.<CaseData, State>builder()
+            .data(caseData)
+            .build();
     }
 
     public AboutToStartOrSubmitResponse<CaseData, State> aboutToSubmit(CaseDetails<CaseData, State> details,

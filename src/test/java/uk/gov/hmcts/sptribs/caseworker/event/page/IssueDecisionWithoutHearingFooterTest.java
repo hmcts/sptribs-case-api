@@ -1,22 +1,25 @@
 package uk.gov.hmcts.sptribs.caseworker.event.page;
 
 import jakarta.servlet.http.HttpServletRequest;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import uk.gov.hmcts.ccd.sdk.api.CaseDetails;
 import uk.gov.hmcts.ccd.sdk.api.callback.AboutToStartOrSubmitResponse;
 import uk.gov.hmcts.ccd.sdk.type.Document;
-import uk.gov.hmcts.sptribs.caseworker.model.CaseIssueFinalDecision;
+import uk.gov.hmcts.sptribs.caseworker.model.CaseIssueDecisionWithoutHearing;
 import uk.gov.hmcts.sptribs.ciccase.model.CaseData;
 import uk.gov.hmcts.sptribs.ciccase.model.DecisionTemplate;
 import uk.gov.hmcts.sptribs.ciccase.model.LanguagePreference;
 import uk.gov.hmcts.sptribs.ciccase.model.State;
 import uk.gov.hmcts.sptribs.document.CaseDataDocumentService;
-import uk.gov.hmcts.sptribs.document.content.DecisionWithoutHearingTemplateContent;
+import uk.gov.hmcts.sptribs.document.content.DecisionTemplateContent;
 
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -28,32 +31,46 @@ import static uk.gov.hmcts.sptribs.caseworker.util.PageShowConditionsUtil.issueD
 import static uk.gov.hmcts.sptribs.testutil.TestConstants.TEST_CASE_ID;
 
 @ExtendWith(MockitoExtension.class)
+
 class IssueDecisionWithoutHearingFooterTest {
 
-    @InjectMocks
+    private static final LocalDate TODAY = LocalDate.of(2026, 5, 15);
+
     private IssueDecisionWithoutHearingFooter footer;
 
     @Mock
     private CaseDataDocumentService caseDataDocumentService;
-
     @Mock
-    private DecisionWithoutHearingTemplateContent decisionWithoutHearingTemplateContent;
-
+    private DecisionTemplateContent templateContent;
     @Mock
     private HttpServletRequest request;
 
+    @BeforeEach
+    void setUp() {
+        Clock fixedClock = Clock.fixed(
+            TODAY.atStartOfDay(ZoneId.systemDefault()).toInstant(),
+            ZoneId.systemDefault()
+        );
+        footer = new IssueDecisionWithoutHearingFooter(
+            fixedClock,
+            caseDataDocumentService,
+            templateContent,
+            request
+        );
+    }
+
     @Test
-    void shouldRenderNoHearingContentIntoFinalDecisionDraft() {
-        final CaseIssueFinalDecision finalDecision = new CaseIssueFinalDecision();
-        finalDecision.setDecisionTemplate(DecisionTemplate.ELIGIBILITY);
-        final CaseData caseData = CaseData.builder().caseIssueFinalDecision(finalDecision).build();
+    void shouldRenderNoHearingContentIntoDecisionDraft() {
+        final CaseIssueDecisionWithoutHearing decision = new CaseIssueDecisionWithoutHearing();
+        decision.setTemplate(DecisionTemplate.ELIGIBILITY);
+        final CaseData caseData = CaseData.builder().caseIssueDecisionWithoutHearing(decision).build();
         final CaseDetails<CaseData, State> details = new CaseDetails<>();
         details.setId(TEST_CASE_ID);
         details.setData(caseData);
 
         final Map<String, Object> content = Map.of("recordHearingVenueName", "In chambers");
         final Document rendered = Document.builder().url("url").filename("decision.pdf").build();
-        when(decisionWithoutHearingTemplateContent.apply(caseData, TEST_CASE_ID)).thenReturn(content);
+        when(templateContent.apply(caseData, TEST_CASE_ID, true)).thenReturn(content);
         when(caseDataDocumentService.renderDocument(eq(content), eq(TEST_CASE_ID),
             eq(DecisionTemplate.ELIGIBILITY.getId()), eq(LanguagePreference.ENGLISH), anyString(), any()))
             .thenReturn(rendered);
@@ -61,13 +78,13 @@ class IssueDecisionWithoutHearingFooterTest {
         final AboutToStartOrSubmitResponse<CaseData, State> response = footer.midEvent(details, details);
 
         assertThat(response.getErrors()).isNull();
-        assertThat(response.getData().getCaseIssueFinalDecision().getFinalDecisionDraft()).isEqualTo(rendered);
+        assertThat(response.getData().getCaseIssueDecisionWithoutHearing().getDraft()).isEqualTo(rendered);
     }
 
     @Test
     void shouldShowFooterOnlyOnTemplateRoute() {
         assertThat(issueDecisionWithoutHearingShowConditions())
             .containsEntry("issueDecisionWHFooter",
-                "caseIssueFinalDecisionFinalDecisionNotice = \"Create from a template\"");
+                "caseIssueDecisionWithoutHearingNoticeOption = \"Create from a template\"");
     }
 }

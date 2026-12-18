@@ -13,14 +13,12 @@ import uk.gov.hmcts.ccd.sdk.api.callback.AboutToStartOrSubmitResponse;
 import uk.gov.hmcts.ccd.sdk.type.Document;
 import uk.gov.hmcts.reform.ccd.client.model.SubmittedCallbackResponse;
 import uk.gov.hmcts.sptribs.caseworker.event.page.IssueDecisionWithoutHearingFooter;
-import uk.gov.hmcts.sptribs.caseworker.model.CaseIssueFinalDecision;
+import uk.gov.hmcts.sptribs.caseworker.model.CaseIssueDecisionWithoutHearing;
 import uk.gov.hmcts.sptribs.caseworker.model.NoticeOption;
-import uk.gov.hmcts.sptribs.ciccase.model.ApplicantCIC;
 import uk.gov.hmcts.sptribs.ciccase.model.CaseData;
 import uk.gov.hmcts.sptribs.ciccase.model.CicCase;
 import uk.gov.hmcts.sptribs.ciccase.model.DecisionResultWithoutHearing;
 import uk.gov.hmcts.sptribs.ciccase.model.DecisionTemplate;
-import uk.gov.hmcts.sptribs.ciccase.model.RepresentativeCIC;
 import uk.gov.hmcts.sptribs.ciccase.model.RespondentCIC;
 import uk.gov.hmcts.sptribs.ciccase.model.State;
 import uk.gov.hmcts.sptribs.ciccase.model.SubjectCIC;
@@ -31,7 +29,7 @@ import uk.gov.hmcts.sptribs.document.model.CaseDocumentType;
 import uk.gov.hmcts.sptribs.document.model.DocumentType;
 import uk.gov.hmcts.sptribs.document.model.OrderDecisionUploadCICDocument;
 import uk.gov.hmcts.sptribs.document.service.DocumentsService;
-import uk.gov.hmcts.sptribs.notification.dispatcher.CaseFinalDecisionIssuedNotification;
+import uk.gov.hmcts.sptribs.notification.dispatcher.DecisionIssuedNotification;
 
 import java.time.Clock;
 import java.time.LocalDate;
@@ -40,13 +38,10 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.when;
 import static uk.gov.hmcts.sptribs.ciccase.model.State.AwaitingHearing;
 import static uk.gov.hmcts.sptribs.ciccase.model.State.CaseClosed;
 import static uk.gov.hmcts.sptribs.ciccase.model.State.CaseManagement;
@@ -60,7 +55,6 @@ import static uk.gov.hmcts.sptribs.ciccase.model.UserRole.ST_CIC_SENIOR_CASEWORK
 import static uk.gov.hmcts.sptribs.ciccase.model.UserRole.ST_CIC_SENIOR_JUDGE;
 import static uk.gov.hmcts.sptribs.ciccase.model.UserRole.ST_CIC_WA_CONFIG_USER;
 import static uk.gov.hmcts.sptribs.ciccase.model.UserRole.SUPER_USER;
-import static uk.gov.hmcts.sptribs.document.DocumentConstants.FINAL_DECISION_ANNEX_TEMPLATE_ID;
 import static uk.gov.hmcts.sptribs.testutil.ConfigTestUtil.createCaseDataConfigBuilder;
 import static uk.gov.hmcts.sptribs.testutil.ConfigTestUtil.getEventsFrom;
 import static uk.gov.hmcts.sptribs.testutil.TestConstants.TEST_CASE_ID;
@@ -83,7 +77,7 @@ class CaseworkerIssueDecisionWithoutHearingTest {
     private CaseDataDocumentService caseDataDocumentService;
 
     @Mock
-    private CaseFinalDecisionIssuedNotification caseFinalDecisionIssuedNotification;
+    private DecisionIssuedNotification decisionIssuedNotification;
 
     @Mock
     private DocumentsService documentsService;
@@ -95,10 +89,7 @@ class CaseworkerIssueDecisionWithoutHearingTest {
         final Clock fixedClock = Clock.fixed(TODAY.atStartOfDay(ZoneId.systemDefault()).toInstant(), ZoneId.systemDefault());
         event = new CaseworkerIssueDecisionWithoutHearing(
             issueDecisionWithoutHearingFooter,
-            request,
-            caseDataDocumentService,
-            caseFinalDecisionIssuedNotification,
-            fixedClock,
+            decisionIssuedNotification,
             documentsService
         );
     }
@@ -126,65 +117,65 @@ class CaseworkerIssueDecisionWithoutHearingTest {
 
     @Test
     void shouldResetSignatureOnAboutToStart() {
-        final CaseDetails<CaseData, State> details = new CaseDetails<>();
+        final CaseDetails<CaseData, State> details = detailsWith(new CaseIssueDecisionWithoutHearing());
         final CaseData caseData = caseData();
-        caseData.setDecisionSignature("Old signature");
+        caseData.getCaseIssueDecisionWithoutHearing().setFooter("Old signature");
         details.setData(caseData);
 
         final AboutToStartOrSubmitResponse<CaseData, State> response = event.aboutToStart(details);
 
-        assertThat(response.getData().getDecisionSignature()).isEmpty();
+        assertThat(response.getData().getCaseIssueDecisionWithoutHearing().getFooter()).isEmpty();
     }
 
     @Test
-    void shouldPersistTemplateDocumentAsFinalDecisionAndCloseCase() {
+    void shouldPersistTemplateDocumentAsDecisionAndCloseCase() {
         final Document draft = Document.builder().url("url").binaryUrl("url").filename("decision.pdf").build();
-        final CaseIssueFinalDecision finalDecision = CaseIssueFinalDecision.builder()
-            .finalDecisionNotice(NoticeOption.CREATE_FROM_TEMPLATE)
-            .decisionTemplate(DecisionTemplate.ELIGIBILITY)
-            .finalDecisionDraft(draft)
-            .decisionOutcome(DecisionResultWithoutHearing.ALLOWED)
+        final CaseIssueDecisionWithoutHearing decision = CaseIssueDecisionWithoutHearing.builder()
+            .noticeOption(NoticeOption.CREATE_FROM_TEMPLATE)
+            .template(DecisionTemplate.ELIGIBILITY)
+            .draft(draft)
+            .outcome(DecisionResultWithoutHearing.ALLOWED)
             .build();
-        final CaseDetails<CaseData, State> details = detailsWith(finalDecision);
+        final CaseDetails<CaseData, State> details = detailsWith(decision);
 
         final AboutToStartOrSubmitResponse<CaseData, State> response = event.aboutToSubmit(details, details);
 
         verify(documentsService).buildAndSaveNewDocumentEntity(
-            draft, TEST_CASE_ID, DocumentType.TRIBUNAL_DIRECTION, CaseDocumentType.FINAL_DECISION);
+            draft, TEST_CASE_ID, DocumentType.TRIBUNAL_DIRECTION, CaseDocumentType.DECISION);
         assertThat(response.getState()).isEqualTo(CaseClosed);
         assertThat(response.getErrors()).isEmpty();
 
-        final CaseIssueFinalDecision result = response.getData().getCaseIssueFinalDecision();
-        assertThat(result.getFinalDecisionDate()).isEqualTo(TODAY);
-        assertThat(result.getDecisionOutcome()).isEqualTo(DecisionResultWithoutHearing.ALLOWED);
-        assertThat(result.getFinalDecisionDraft()).isEqualTo(draft);
-        assertThat(result.getFinalDecisionNotice()).isEqualTo(NoticeOption.CREATE_FROM_TEMPLATE);
-        assertThat(result.getDecisionTemplate()).isEqualTo(DecisionTemplate.ELIGIBILITY);
+        // And the decision details are kept
+        final CaseIssueDecisionWithoutHearing result = response.getData().getCaseIssueDecisionWithoutHearing();
+        assertThat(result.getOutcome()).isEqualTo(DecisionResultWithoutHearing.ALLOWED);
+        assertThat(result.getDraft()).isEqualTo(draft);
+        assertThat(result.getNoticeOption()).isEqualTo(NoticeOption.CREATE_FROM_TEMPLATE);
+        assertThat(result.getTemplate()).isEqualTo(DecisionTemplate.ELIGIBILITY);
     }
 
     @Test
-    void shouldPersistUploadedDocumentAsFinalDecisionAndCloseCase() {
+    void shouldPersistUploadedDocumentAsDecisionAndCloseCase() {
         final Document uploadedLink = Document.builder().url("url").binaryUrl("url").filename("uploaded.pdf").build();
-        final CaseIssueFinalDecision finalDecision = CaseIssueFinalDecision.builder()
-            .finalDecisionNotice(NoticeOption.UPLOAD_FROM_COMPUTER)
-            .document(OrderDecisionUploadCICDocument.builder().documentLink(uploadedLink).build())
-            .decisionOutcome(DecisionResultWithoutHearing.REFUSED)
+        final CaseIssueDecisionWithoutHearing decision = CaseIssueDecisionWithoutHearing.builder()
+            .noticeOption(NoticeOption.UPLOAD_FROM_COMPUTER)
+            .documentUpload(OrderDecisionUploadCICDocument.builder().documentLink(uploadedLink).build())
+            .outcome(DecisionResultWithoutHearing.REFUSED)
             .build();
-        final CaseDetails<CaseData, State> details = detailsWith(finalDecision);
+        final CaseDetails<CaseData, State> details = detailsWith(decision);
 
         final AboutToStartOrSubmitResponse<CaseData, State> response = event.aboutToSubmit(details, details);
 
         verify(documentsService).buildAndSaveNewDocumentEntity(
-            uploadedLink, TEST_CASE_ID, DocumentType.TRIBUNAL_DIRECTION, CaseDocumentType.FINAL_DECISION);
+            uploadedLink, TEST_CASE_ID, DocumentType.TRIBUNAL_DIRECTION, CaseDocumentType.DECISION);
         assertThat(uploadedLink.getCategoryId()).isEqualTo(DocumentType.TRIBUNAL_DIRECTION.getCategory());
         assertThat(response.getState()).isEqualTo(CaseClosed);
-        assertThat(response.getData().getCaseIssueFinalDecision().getDecisionOutcome())
+        assertThat(response.getData().getCaseIssueDecisionWithoutHearing().getOutcome())
             .isEqualTo(DecisionResultWithoutHearing.REFUSED);
     }
 
     @Test
     void shouldNotPersistWhenThereIsNoDocument() {
-        final CaseDetails<CaseData, State> details = detailsWith(new CaseIssueFinalDecision());
+        final CaseDetails<CaseData, State> details = detailsWith(new CaseIssueDecisionWithoutHearing());
 
         final AboutToStartOrSubmitResponse<CaseData, State> response = event.aboutToSubmit(details, details);
 
@@ -193,57 +184,31 @@ class CaseworkerIssueDecisionWithoutHearingTest {
     }
 
     @Test
-    void shouldClearWorkflowOnlyFieldsButKeepNotifyParties() {
-        final CaseIssueFinalDecision finalDecision = CaseIssueFinalDecision.builder()
-            .finalDecisionDraft(Document.builder().url("url").filename("decision.pdf").build())
-            .build();
-        final CaseDetails<CaseData, State> details = detailsWith(finalDecision);
-        final CaseData caseData = details.getData();
-        caseData.setDecisionMainContent("main content");
-        caseData.setDecisionSignature("Tribunal Judge Farrelly");
-        caseData.setCicCase(allPartiesSelected());
-
-        final AboutToStartOrSubmitResponse<CaseData, State> response = event.aboutToSubmit(details, details);
-
-        assertThat(response.getData().getDecisionMainContent()).isNull();
-        assertThat(response.getData().getDecisionSignature()).isNull();
-        final CicCase cicCase = response.getData().getCicCase();
-        assertThat(cicCase.getNotifyPartySubject()).containsExactly(SubjectCIC.SUBJECT);
-        assertThat(cicCase.getNotifyPartyRespondent()).containsExactly(RespondentCIC.RESPONDENT);
-        assertThat(cicCase.getNotifyPartyRepresentative()).containsExactly(RepresentativeCIC.REPRESENTATIVE);
-        assertThat(cicCase.getNotifyPartyApplicant()).containsExactly(ApplicantCIC.APPLICANT_CIC);
-    }
-
-    @Test
     void shouldNotifySelectedPartiesOnSubmitted() {
-        final CaseDetails<CaseData, State> details = detailsWith(new CaseIssueFinalDecision());
+        final CaseDetails<CaseData, State> details = detailsWith(new CaseIssueDecisionWithoutHearing());
         final CaseData caseData = details.getData();
         caseData.setCicCase(CicCase.builder()
             .notifyPartySubject(Set.of(SubjectCIC.SUBJECT))
             .notifyPartyRespondent(Set.of(RespondentCIC.RESPONDENT))
             .build());
-        final Document guidance = Document.builder().url("annex").build();
-        when(caseDataDocumentService.renderDocument(any(), eq(TEST_CASE_ID), eq(FINAL_DECISION_ANNEX_TEMPLATE_ID),
-            any(), anyString(), any())).thenReturn(guidance);
 
         final SubmittedCallbackResponse response = event.submitted(details, details);
 
-        assertThat(caseData.getCaseIssueFinalDecision().getFinalDecisionGuidance()).isEqualTo(guidance);
-        verify(caseFinalDecisionIssuedNotification).sendToSubject(caseData, TEST_CASE_ID_HYPHENATED);
-        verify(caseFinalDecisionIssuedNotification).sendToRespondent(caseData, TEST_CASE_ID_HYPHENATED);
-        verify(caseFinalDecisionIssuedNotification, never()).sendToRepresentative((CaseData) any(), any());
-        verify(caseFinalDecisionIssuedNotification, never()).sendToApplicant(any(), any());
+        verify(decisionIssuedNotification).sendToSubject(caseData, TEST_CASE_ID_HYPHENATED);
+        verify(decisionIssuedNotification).sendToRespondent(caseData, TEST_CASE_ID_HYPHENATED);
+        verify(decisionIssuedNotification, never()).sendToRepresentative((CaseData) any(), any());
+        verify(decisionIssuedNotification, never()).sendToApplicant(any(), any());
         assertThat(response.getConfirmationHeader())
             .isEqualTo("# Decision notice issued \n## A notification has been sent to: Subject, Respondent");
     }
 
     @Test
     void shouldShowFailureBannerWhenNotificationFails() {
-        final CaseDetails<CaseData, State> details = detailsWith(new CaseIssueFinalDecision());
+        final CaseDetails<CaseData, State> details = detailsWith(new CaseIssueDecisionWithoutHearing());
         final CaseData caseData = details.getData();
         caseData.setCicCase(CicCase.builder().notifyPartySubject(Set.of(SubjectCIC.SUBJECT)).build());
         doThrow(new RuntimeException("boom"))
-            .when(caseFinalDecisionIssuedNotification).sendToSubject(caseData, TEST_CASE_ID_HYPHENATED);
+            .when(decisionIssuedNotification).sendToSubject(caseData, TEST_CASE_ID_HYPHENATED);
 
         final SubmittedCallbackResponse response = event.submitted(details, details);
 
@@ -251,22 +216,13 @@ class CaseworkerIssueDecisionWithoutHearingTest {
             .isEqualTo("# Issue decision notification failed \n## Please resend the notification");
     }
 
-    private CaseDetails<CaseData, State> detailsWith(CaseIssueFinalDecision finalDecision) {
+    private CaseDetails<CaseData, State> detailsWith(CaseIssueDecisionWithoutHearing decision) {
         final CaseData caseData = caseData();
-        caseData.setCaseIssueFinalDecision(finalDecision);
+        caseData.setCaseIssueDecisionWithoutHearing(decision);
         caseData.setHyphenatedCaseRef(TEST_CASE_ID_HYPHENATED);
         final CaseDetails<CaseData, State> details = new CaseDetails<>();
         details.setId(TEST_CASE_ID);
         details.setData(caseData);
         return details;
-    }
-
-    private CicCase allPartiesSelected() {
-        return CicCase.builder()
-            .notifyPartySubject(Set.of(SubjectCIC.SUBJECT))
-            .notifyPartyRespondent(Set.of(RespondentCIC.RESPONDENT))
-            .notifyPartyRepresentative(Set.of(RepresentativeCIC.REPRESENTATIVE))
-            .notifyPartyApplicant(Set.of(ApplicantCIC.APPLICANT_CIC))
-            .build();
     }
 }
