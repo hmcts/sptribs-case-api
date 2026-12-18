@@ -6,7 +6,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
@@ -21,7 +21,7 @@ import uk.gov.hmcts.sptribs.caseworker.model.Order;
 import uk.gov.hmcts.sptribs.ciccase.model.CaseData;
 import uk.gov.hmcts.sptribs.ciccase.model.CicCase;
 import uk.gov.hmcts.sptribs.common.config.WebMvcConfig;
-import uk.gov.hmcts.sptribs.document.model.CICDocument;
+import uk.gov.hmcts.sptribs.document.model.OrderDecisionUploadCICDocument;
 import uk.gov.hmcts.sptribs.testutil.IdamWireMock;
 
 import java.util.ArrayList;
@@ -88,7 +88,7 @@ public class CaseworkerDocumentManagementRemoveIT extends IntegrationTestBase {
             .build();
         final ListValue<Order> orderListValue = new ListValue<>();
         orderListValue.setValue(order);
-        final CICDocument doc = CICDocument.builder()
+        final OrderDecisionUploadCICDocument doc = OrderDecisionUploadCICDocument.builder()
             .documentLink(Document.builder()
                 .url("url1")
                 .binaryUrl("url1")

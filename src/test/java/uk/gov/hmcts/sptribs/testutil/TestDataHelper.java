@@ -41,6 +41,7 @@ import uk.gov.hmcts.sptribs.document.model.CaseworkerCICDocument;
 import uk.gov.hmcts.sptribs.document.model.CaseworkerCICDocumentUpload;
 import uk.gov.hmcts.sptribs.document.model.CitizenCICDocument;
 import uk.gov.hmcts.sptribs.document.model.DocumentType;
+import uk.gov.hmcts.sptribs.document.model.OrderDecisionUploadCICDocument;
 import uk.gov.hmcts.sptribs.idam.CICUser;
 
 import java.time.LocalDate;
@@ -517,6 +518,23 @@ public class TestDataHelper {
         return documentListValue;
     }
 
+
+    public static List<ListValue<OrderDecisionUploadCICDocument>> getOrderDecisionUploadCICDocumentList(String... fileNames) {
+        List<ListValue<OrderDecisionUploadCICDocument>> documentList = new ArrayList<>();
+        for (String fileName : fileNames) {
+            Document document = getDocumentWithBinary(fileName);
+            OrderDecisionUploadCICDocument cicDocument = OrderDecisionUploadCICDocument.builder()
+                .documentLink(document)
+                .documentEmailContent("some email content")
+                .build();
+            ListValue<OrderDecisionUploadCICDocument> documentListValue = new ListValue<>();
+            documentListValue.setValue(cicDocument);
+            documentList.add(documentListValue);
+        }
+        return documentList;
+    }
+
+
     public static List<ListValue<CICDocument>> getCICDocumentList(String... fileNames) {
         List<ListValue<CICDocument>> documentList = new ArrayList<>();
         for (String fileName : fileNames) {
@@ -794,6 +812,16 @@ public class TestDataHelper {
         documentList.setValue(listItems);
 
         return documentList;
+    }
+
+    public static void addAvailableContactPartiesDocument(CaseData data) {
+        CaseworkerCICDocument document = CaseworkerCICDocument.builder()
+            .documentLink(Document.builder()
+                .url("http://exui.net/documents/5e32a0d2-9b37-4548-b007-b9b2eb580d0a")
+                .filename("Document 1.pdf")
+                .build())
+            .build();
+        data.getCicCase().setApplicantDocumentsUploaded(List.of(new ListValue<>("1", document)));
     }
 
     public static Map<String, String> getDocumentUploadMap() {

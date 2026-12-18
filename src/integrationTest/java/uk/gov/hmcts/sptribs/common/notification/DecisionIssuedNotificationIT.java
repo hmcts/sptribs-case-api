@@ -6,9 +6,10 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Captor;
+import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.core.env.Environment;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
@@ -17,7 +18,7 @@ import uk.gov.hmcts.ccd.sdk.type.Document;
 import uk.gov.hmcts.sptribs.caseworker.model.CaseIssueDecision;
 import uk.gov.hmcts.sptribs.ciccase.model.CaseData;
 import uk.gov.hmcts.sptribs.ciccase.model.CicCase;
-import uk.gov.hmcts.sptribs.document.model.CICDocument;
+import uk.gov.hmcts.sptribs.document.model.OrderDecisionUploadCICDocument;
 import uk.gov.hmcts.sptribs.notification.NotificationServiceCIC;
 import uk.gov.hmcts.sptribs.notification.dispatcher.DecisionIssuedNotification;
 import uk.gov.hmcts.sptribs.notification.model.NotificationRequest;
@@ -49,7 +50,7 @@ import static uk.gov.hmcts.sptribs.notification.TemplateName.DECISION_ISSUED_EMA
 import static uk.gov.hmcts.sptribs.notification.TemplateName.DECISION_ISSUED_POST;
 import static uk.gov.hmcts.sptribs.testutil.TestConstants.TEST_CASE_ID;
 
-@ExtendWith(SpringExtension.class)
+@ExtendWith({SpringExtension.class, MockitoExtension.class})
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureMockMvc
 public class DecisionIssuedNotificationIT {
@@ -96,7 +97,7 @@ public class DecisionIssuedNotificationIT {
                     .build())
                 .caseIssueDecision(CaseIssueDecision.builder()
                     .decisionNotice(UPLOAD_FROM_COMPUTER)
-                    .decisionDocument(CICDocument.builder()
+                    .decisionDocument(OrderDecisionUploadCICDocument.builder()
                         .documentLink(Document.builder()
                             .url("http://dm-store-aat.service.core-compute-aat.internal/documents/0ebad3a7-223e-4185-b8ce-ccb50a87e982")
                             .filename("DRAFT :Order--[null]--09-05-2024 15:11:08.pdf")
@@ -181,7 +182,7 @@ public class DecisionIssuedNotificationIT {
                     .build())
                 .caseIssueDecision(CaseIssueDecision.builder()
                     .decisionNotice(UPLOAD_FROM_COMPUTER)
-                    .decisionDocument(CICDocument.builder()
+                    .decisionDocument(OrderDecisionUploadCICDocument.builder()
                         .documentLink(Document.builder()
                             .url("http://dm-store-aat.service.core-compute-aat.internal/documents/0ebad3a7-223e-4185-b8ce-ccb50a87e982")
                             .filename("DRAFT :Order--[null]--09-05-2024 15:11:08.pdf")
@@ -267,7 +268,7 @@ public class DecisionIssuedNotificationIT {
                     .build())
                 .caseIssueDecision(CaseIssueDecision.builder()
                     .decisionNotice(UPLOAD_FROM_COMPUTER)
-                    .decisionDocument(CICDocument.builder()
+                    .decisionDocument(OrderDecisionUploadCICDocument.builder()
                         .documentLink(Document.builder()
                             .url("http://dm-store-aat.service.core-compute-aat.internal/documents/0ebad3a7-223e-4185-b8ce-ccb50a87e982")
                             .filename("DRAFT :Order--[null]--09-05-2024 15:11:08.pdf")
@@ -319,7 +320,7 @@ public class DecisionIssuedNotificationIT {
                     .build())
                 .caseIssueDecision(CaseIssueDecision.builder()
                     .decisionNotice(UPLOAD_FROM_COMPUTER)
-                    .decisionDocument(CICDocument.builder()
+                    .decisionDocument(OrderDecisionUploadCICDocument.builder()
                         .documentLink(Document.builder()
                             .url("http://dm-store-aat.service.core-compute-aat.internal/documents/0ebad3a7-223e-4185-b8ce-ccb50a87e982")
                             .filename("DRAFT :Order--[null]--09-05-2024 15:11:08.pdf")
@@ -418,7 +419,7 @@ public class DecisionIssuedNotificationIT {
                     .build())
                 .caseIssueDecision(CaseIssueDecision.builder()
                     .decisionNotice(UPLOAD_FROM_COMPUTER)
-                    .decisionDocument(CICDocument.builder()
+                    .decisionDocument(OrderDecisionUploadCICDocument.builder()
                         .documentLink(Document.builder()
                             .url("http://dm-store-aat.service.core-compute-aat.internal/documents/0ebad3a7-223e-4185-b8ce-ccb50a87e982")
                             .filename("DRAFT :Order--[null]--09-05-2024 15:11:08.pdf")
@@ -469,7 +470,7 @@ public class DecisionIssuedNotificationIT {
                     .build())
                 .caseIssueDecision(CaseIssueDecision.builder()
                     .decisionNotice(UPLOAD_FROM_COMPUTER)
-                    .decisionDocument(CICDocument.builder()
+                    .decisionDocument(OrderDecisionUploadCICDocument.builder()
                         .documentLink(Document.builder()
                             .url("http://dm-store-aat.service.core-compute-aat.internal/documents/0ebad3a7-223e-4185-b8ce-ccb50a87e982")
                             .filename("DRAFT :Order--[null]--09-05-2024 15:11:08.pdf")
@@ -519,7 +520,7 @@ public class DecisionIssuedNotificationIT {
                     .build())
                 .caseIssueDecision(CaseIssueDecision.builder()
                     .decisionNotice(UPLOAD_FROM_COMPUTER)
-                    .decisionDocument(CICDocument.builder()
+                    .decisionDocument(OrderDecisionUploadCICDocument.builder()
                         .documentLink(Document.builder()
                             .url("http://dm-store-aat.service.core-compute-aat.internal/documents/0ebad3a7-223e-4185-b8ce-ccb50a87e982")
                             .filename("DRAFT :Order--[null]--09-05-2024 15:11:08.pdf")
@@ -570,7 +571,7 @@ public class DecisionIssuedNotificationIT {
                     .build())
                 .caseIssueDecision(CaseIssueDecision.builder()
                     .decisionNotice(UPLOAD_FROM_COMPUTER)
-                    .decisionDocument(CICDocument.builder()
+                    .decisionDocument(OrderDecisionUploadCICDocument.builder()
                         .documentLink(Document.builder()
                             .url("http://dm-store-aat.service.core-compute-aat.internal/documents/0ebad3a7-223e-4185-b8ce-ccb50a87e982")
                             .filename("DRAFT :Order--[null]--09-05-2024 15:11:08.pdf")

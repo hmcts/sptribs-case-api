@@ -6,7 +6,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
@@ -29,6 +29,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static uk.gov.hmcts.ccd.sdk.type.YesOrNo.YES;
 import static uk.gov.hmcts.sptribs.ciccase.model.HearingFormat.FACE_TO_FACE;
+import static uk.gov.hmcts.sptribs.ciccase.model.State.AwaitingOutcome;
 import static uk.gov.hmcts.sptribs.testutil.IdamWireMock.ST_CIC_CASEWORKER;
 import static uk.gov.hmcts.sptribs.testutil.IdamWireMock.stubForIdamDetails;
 import static uk.gov.hmcts.sptribs.testutil.TestConstants.ABOUT_TO_START_URL;
@@ -115,7 +116,8 @@ public class CaseworkerEditHearingSummaryIT extends IntegrationTestBase {
                 .content(objectMapper.writeValueAsString(
                     callbackRequest(
                         caseData,
-                        CASEWORKER_EDIT_HEARING_SUMMARY)))
+                        CASEWORKER_EDIT_HEARING_SUMMARY,
+                        AwaitingOutcome.getName())))
                 .accept(APPLICATION_JSON))
             .andExpect(
                 status().isOk())
@@ -162,7 +164,8 @@ public class CaseworkerEditHearingSummaryIT extends IntegrationTestBase {
                 .content(objectMapper.writeValueAsString(
                     callbackRequest(
                         caseData,
-                        CASEWORKER_EDIT_HEARING_SUMMARY)))
+                        CASEWORKER_EDIT_HEARING_SUMMARY,
+                        AwaitingOutcome.getName())))
                 .accept(APPLICATION_JSON))
             .andExpect(
                 status().isOk())

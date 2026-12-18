@@ -7,15 +7,17 @@ import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 import uk.gov.hmcts.ccd.sdk.type.Document;
+import uk.gov.hmcts.ccd.sdk.type.ListValue;
 import uk.gov.hmcts.reform.authorisation.generators.AuthTokenGenerator;
 import uk.gov.hmcts.reform.ccd.document.am.model.Classification;
 import uk.gov.hmcts.reform.ccd.document.am.model.DocumentUploadRequest;
 import uk.gov.hmcts.reform.ccd.document.am.util.InMemoryMultipartFile;
-import uk.gov.hmcts.reform.pdf.service.client.PDFServiceClient;
 import uk.gov.hmcts.sptribs.cdam.model.UploadResponse;
 import uk.gov.hmcts.sptribs.common.ccd.CcdCaseType;
 import uk.gov.hmcts.sptribs.common.ccd.CcdJurisdiction;
+import uk.gov.hmcts.sptribs.common.service.PdfServiceClient;
 import uk.gov.hmcts.sptribs.document.bundling.model.AudioVideoEvidenceBundleDocument;
+import uk.gov.hmcts.sptribs.document.bundling.model.BundleDocument;
 import uk.gov.hmcts.sptribs.document.model.DocumentEntity;
 import uk.gov.hmcts.sptribs.document.model.DocumentType;
 import uk.gov.hmcts.sptribs.document.service.DocumentsService;
@@ -27,6 +29,7 @@ import java.net.URI;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -46,7 +49,7 @@ public class AudioVideoEvidenceBundleService {
     private static final String AUDIO_VIDEO_EVIDENCE_TEMPLATE = "/templates/audio_video_evidence.html";
     private static final String TABLE_CELL_SEPARATOR = "</td><td>";
 
-    private final PDFServiceClient pdfServiceClient;
+    private final PdfServiceClient pdfServiceClient;
     private final CaseDocumentClientApi caseDocumentClientApi;
     private final DocumentsService documentsService;
     private final AuthTokenGenerator authTokenGenerator;
@@ -67,6 +70,52 @@ public class AudioVideoEvidenceBundleService {
         } catch (RuntimeException exception) {
             throw new AudioVideoEvidenceBundleException(caseId, exception);
         }
+    }
+
+    public List<ListValue<BundleDocument>> createAudioVideoBundleDocuments(Long caseId) {
+        try {
+            List<DocumentEntity> entities = documentsService.getAudioVideoDocuments(caseId);
+            if (entities == null || entities.isEmpty()) {
+                return Collections.emptyList();
+            }
+
+            List<ListValue<BundleDocument>> bundleDocuments = new ArrayList<>();
+            int index = 1;
+            for (DocumentEntity entity : entities) {
+                String binaryUrl = entity.getDocumentBinaryUrl();
+                String documentUrl = resolveDocumentUrl(entity.getDocumentUrl(), binaryUrl);
+
+                BundleDocument bundleDocument = BundleDocument.builder()
+                    .name(entity.getDocumentFilename())
+                    .description(resolveDocumentType(entity.getDocumentTypeName()))
+                    .sortIndex(index)
+                    .sourceDocument(Document.builder()
+                        .filename(entity.getDocumentFilename())
+                        .binaryUrl(binaryUrl)
+                        .url(documentUrl)
+                        .build())
+                    .build();
+
+                bundleDocuments.add(ListValue.<BundleDocument>builder()
+                    .id(String.valueOf(index))
+                    .value(bundleDocument)
+                    .build());
+                index++;
+            }
+            return bundleDocuments;
+        } catch (RuntimeException exception) {
+            throw new AudioVideoEvidenceBundleException(caseId, exception);
+        }
+    }
+
+    private String resolveDocumentUrl(String documentUrl, String binaryUrl) {
+        if (documentUrl != null) {
+            return documentUrl;
+        }
+        if (binaryUrl != null) {
+            return StringUtils.substringBeforeLast(binaryUrl, "/binary");
+        }
+        return null;
     }
 
     public void deleteAudioVideoEvidenceBundleDocument(Document generatedPdf) {
