@@ -3,6 +3,7 @@ package uk.gov.hmcts.sptribs.finaldecision;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.tomakehurst.wiremock.WireMockServer;
+import com.github.tomakehurst.wiremock.client.ResponseDefinitionBuilder;
 import com.github.tomakehurst.wiremock.verification.LoggedRequest;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
@@ -40,6 +41,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.time.Duration;
 import java.util.Base64;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -304,7 +306,7 @@ class FinalDecisionIssueIT extends IntegrationTestBase {
                 where d.case_reference_number = ?
                 """,
             rs -> {
-                Map<String, String> types = new java.util.HashMap<>();
+                Map<String, String> types = new HashMap<>();
                 while (rs.next()) {
                     types.put(rs.getString(1), rs.getString(2));
                 }
@@ -326,7 +328,7 @@ class FinalDecisionIssueIT extends IntegrationTestBase {
         return String.valueOf(reference).replaceAll("(\\d{4})(?=\\d)", "$1-");
     }
 
-    private static com.github.tomakehurst.wiremock.client.ResponseDefinitionBuilder notifyResponse() {
+    private static ResponseDefinitionBuilder notifyResponse() {
         return aResponse().withStatus(201).withHeader("Content-Type", "application/json").withBody("""
             {
               "id": "{{randomValue type='UUID'}}",

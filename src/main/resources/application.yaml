@@ -83,19 +83,16 @@ ccd:
       password: ${IDAM_SYSTEM_UPDATE_PASSWORD:Pa55w0rd11}
     jobs:
       enabled: true
-      worker:
-        enabled: ${DOC_JOBS_WORKER_ENABLED:true}
 
 db-scheduler:
-  enabled: false # Turns off the starter's autoconfiguration; SchedulingConfig sets up the scheduler.
   executor-enabled: ${DB_SCHEDULER_EXECUTOR_ENABLED:true}
-  polling-interval-seconds: ${DB_SCHEDULER_POLLING_INTERVAL_SECONDS:10}
-  threads: ${DB_SCHEDULER_THREADS:10}
+  polling-interval-seconds: 10
+  threads: 10
 
 final-decision:
   notification:
-    max-retries: ${FINAL_DECISION_NOTIFICATION_MAX_RETRIES:5}
-    backoff-delay: ${FINAL_DECISION_NOTIFICATION_BACKOFF_DELAY:1m}
+    max-retries: 5
+    backoff-delay: 1m
 
 pdf:
   api:
