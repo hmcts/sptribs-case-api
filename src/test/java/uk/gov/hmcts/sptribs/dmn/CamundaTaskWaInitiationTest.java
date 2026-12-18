@@ -1414,8 +1414,8 @@ class CamundaTaskWaInitiationTest extends DmnDecisionTableBaseUnitTest {
             ),
             Arguments.of(
                 "create-and-send-order",
-                "*",
-                Map.of("Data", Map.of("cicCaseOrderIsPostponement", "Yes")),
+                "AwaitingHearing",
+                Map.of("Data", Map.of("cicCaseOrderIsPostponement", true)),
                 List.of(
                     Map.of(
                         "taskId", POSTPONEMENT_GRANTED_TASK,
