@@ -14,6 +14,7 @@ import uk.gov.hmcts.sptribs.caseworker.event.page.IssueDecisionSelectRecipients;
 import uk.gov.hmcts.sptribs.caseworker.event.page.IssueDecisionWithoutHearingFooter;
 import uk.gov.hmcts.sptribs.caseworker.event.page.IssueDecisionWithoutHearingMainContent;
 import uk.gov.hmcts.sptribs.caseworker.event.page.IssueDecisionWithoutHearingNotice;
+import uk.gov.hmcts.sptribs.caseworker.event.page.IssueDecisionWithoutHearingPanelMembers;
 import uk.gov.hmcts.sptribs.caseworker.event.page.IssueDecisionWithoutHearingPreviewTemplate;
 import uk.gov.hmcts.sptribs.caseworker.event.page.IssueDecisionWithoutHearingResult;
 import uk.gov.hmcts.sptribs.caseworker.event.page.IssueDecisionWithoutHearingSelectTemplate;
@@ -64,6 +65,7 @@ public class CaseworkerIssueDecisionWithoutHearing implements CCDConfig<CaseData
     private static final CcdPageConfiguration noticePage = new IssueDecisionWithoutHearingNotice();
     private static final CcdPageConfiguration selectTemplatePage = new IssueDecisionWithoutHearingSelectTemplate();
     private static final CcdPageConfiguration mainContentPage = new IssueDecisionWithoutHearingMainContent();
+    private static final CcdPageConfiguration panelMembersPage = new IssueDecisionWithoutHearingPanelMembers();
     private static final CcdPageConfiguration previewTemplatePage = new IssueDecisionWithoutHearingPreviewTemplate();
     private static final CcdPageConfiguration uploadPage = new IssueDecisionWithoutHearingUpload();
     private static final CcdPageConfiguration selectRecipientsPage =
@@ -95,7 +97,7 @@ public class CaseworkerIssueDecisionWithoutHearing implements CCDConfig<CaseData
         noticePage.addTo(pageBuilder);
         selectTemplatePage.addTo(pageBuilder);
         mainContentPage.addTo(pageBuilder);
-        // TODO DTSSTCI-1973: panel members page (template route) - requirement to be clarified
+        panelMembersPage.addTo(pageBuilder);
         footer.addTo(pageBuilder);
         previewTemplatePage.addTo(pageBuilder);
         uploadPage.addTo(pageBuilder);

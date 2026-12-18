@@ -51,10 +51,10 @@ public final class PageShowConditionsUtil {
         Map<String, String> map = new HashMap<>();
         map.put("issueDecisionWHSelectTemplate", ISSUE_DECISION_WITHOUT_HEARING_TEMPLATE_CONDITION);
         map.put("issueDecisionWHMainContent", ISSUE_DECISION_WITHOUT_HEARING_TEMPLATE_CONDITION);
+        map.put("issueDecisionWHPanelMembers", ISSUE_DECISION_WITHOUT_HEARING_TEMPLATE_CONDITION);
         map.put("issueDecisionWHFooter", ISSUE_DECISION_WITHOUT_HEARING_TEMPLATE_CONDITION);
         map.put("issueDecisionWHPreviewTemplate", ISSUE_DECISION_WITHOUT_HEARING_TEMPLATE_CONDITION);
         map.put("issueDecisionWHUpload", ISSUE_DECISION_WITHOUT_HEARING_UPLOAD_CONDITION);
-
         return map;
     }
 
