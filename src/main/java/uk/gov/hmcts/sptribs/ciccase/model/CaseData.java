@@ -15,6 +15,7 @@ import uk.gov.hmcts.ccd.sdk.External;
 import uk.gov.hmcts.ccd.sdk.api.CCD;
 import uk.gov.hmcts.ccd.sdk.type.CaseLink;
 import uk.gov.hmcts.ccd.sdk.type.ComponentLauncher;
+import uk.gov.hmcts.ccd.sdk.type.Document;
 import uk.gov.hmcts.ccd.sdk.type.DynamicList;
 import uk.gov.hmcts.ccd.sdk.type.FlagLauncher;
 import uk.gov.hmcts.ccd.sdk.type.Flags;
@@ -444,6 +445,14 @@ public class CaseData {
     @Builder.Default
     @CCD(access = {DefaultAccess.class, CaseworkerWithCAAAccess.class})
     private CaseIssueFinalDecision caseIssueFinalDecision = new CaseIssueFinalDecision();
+
+    @CCD(
+        label = "Final decision notice and guidance",
+        categoryID = "TD",
+        access = {DefaultAccess.class, CaseworkerWithCAAAccess.class}
+    )
+    @External
+    private Document finalDecisionWithGuidance;
 
     @JsonUnwrapped(prefix = "close")
     @Builder.Default

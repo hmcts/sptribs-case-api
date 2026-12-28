@@ -11,8 +11,6 @@ public final class DocumentConstants {
     public static final String HEARING_SUMMARY_TYPE = "HEARING-SUMM";
 
     public static final String FINAL_DECISION_FILE = "Final-decision-notice";
-    public static final String FINAL_DECISION_ANNEX_FILE = "Final-decision-annex";
-    public static final String FINAL_DECISION_ANNEX_TEMPLATE_ID = "ST-CIC-DEC-ENG-CIC12_Decision_Annex";
     public static final String DECISION_FILE = "Decision-notice";
 
     public static final String SPTRIBS_DRAFT_APPLICATION = "SPTRIBS_DRAFT_APPLICATION";

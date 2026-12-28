@@ -194,7 +194,8 @@ public class DocumentsService {
         final List<Long> orderAndDecisionTypeIds = Stream.of(
                 CaseDocumentType.ORDER,
                 CaseDocumentType.DECISION,
-                CaseDocumentType.FINAL_DECISION
+                CaseDocumentType.FINAL_DECISION,
+                CaseDocumentType.FINAL_DECISION_WITH_GUIDANCE
             )
             .map(caseDocumentTypesCache::getId)
             .toList();

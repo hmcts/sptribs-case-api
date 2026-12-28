@@ -1,6 +1,5 @@
 package uk.gov.hmcts.sptribs.caseworker.event;
 
-import jakarta.servlet.http.HttpServletRequest;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -35,7 +34,7 @@ import uk.gov.hmcts.sptribs.document.model.CaseDocumentType;
 import uk.gov.hmcts.sptribs.document.model.DocumentType;
 import uk.gov.hmcts.sptribs.document.model.OrderDecisionUploadCICDocument;
 import uk.gov.hmcts.sptribs.document.service.DocumentsService;
-import uk.gov.hmcts.sptribs.notification.dispatcher.CaseFinalDecisionIssuedNotification;
+import uk.gov.hmcts.sptribs.finaldecision.FinalDecisionNotice;
 
 import java.time.Clock;
 import java.time.LocalDate;
@@ -68,7 +67,7 @@ class CaseworkerIssueFinalDecisionTest {
     private FinalDecisionTemplateContent finalDecisionTemplateContent;
 
     @Mock
-    private CaseFinalDecisionIssuedNotification caseFinalDecisionIssuedNotification;
+    private FinalDecisionNotice finalDecisionNotice;
 
     @Mock
     private DocumentsService documentsService;
@@ -81,9 +80,6 @@ class CaseworkerIssueFinalDecisionTest {
 
     @Mock
     private IssueFinalDecisionUpload issueFinalDecisionUpload;
-
-    @Mock
-    private HttpServletRequest httpServletRequest;
 
     private final Clock fixedClock = Clock.fixed(
         LocalDate.of(2026, 5, 15)
@@ -98,9 +94,7 @@ class CaseworkerIssueFinalDecisionTest {
     void setUp() {
         issueFinalDecision = new CaseworkerIssueFinalDecision(
             issueFinalDecisionFooter,
-            httpServletRequest,
-            caseDataDocumentService,
-            caseFinalDecisionIssuedNotification,
+            finalDecisionNotice,
             fixedClock,
             documentsService
         );
@@ -152,7 +146,7 @@ class CaseworkerIssueFinalDecisionTest {
         //Then
         assertThat(response.getConfirmationHeader())
             .contains("# Final decision notice issued \n"
-                + "## A notification has been sent to: Subject, Respondent, Representative, Applicant");
+                + "## A notification will be sent to: Subject, Respondent, Representative, Applicant");
     }
 
     @Test
@@ -175,7 +169,7 @@ class CaseworkerIssueFinalDecisionTest {
         //Then
         assertThat(responseWithoutApplicant.getConfirmationHeader())
             .isEqualTo("# Final decision notice issued \n"
-                + "## A notification has been sent to: Subject, Respondent, Representative");
+                + "## A notification will be sent to: Subject, Respondent, Representative");
 
         cicCase.setPartiesCIC(Set.of(PartiesCIC.SUBJECT, PartiesCIC.APPLICANT));
 
@@ -185,7 +179,7 @@ class CaseworkerIssueFinalDecisionTest {
         //Then
         assertThat(responseWithoutRepresentative.getConfirmationHeader())
             .isEqualTo("# Final decision notice issued \n"
-                + "## A notification has been sent to: Subject, Respondent, Applicant");
+                + "## A notification will be sent to: Subject, Respondent, Applicant");
     }
 
     @Test
@@ -208,7 +202,7 @@ class CaseworkerIssueFinalDecisionTest {
         //Then
         assertThat(responseWithFatalSubcategory.getConfirmationHeader())
             .isEqualTo("# Final decision notice issued \n"
-                + "## A notification has been sent to: Respondent, Representative, Applicant");
+                + "## A notification will be sent to: Respondent, Representative, Applicant");
 
         cicCase.setCaseSubcategory(CaseSubcategory.MINOR);
         //When
@@ -217,30 +211,7 @@ class CaseworkerIssueFinalDecisionTest {
         //Then
         assertThat(responseWithMinorSubcategory.getConfirmationHeader())
             .isEqualTo("# Final decision notice issued \n"
-                + "## A notification has been sent to: Respondent, Representative, Applicant");
-    }
-
-    @Test
-    void shouldShowCorrectErrorMessageWhenSubmittedCatchesExceptionFromNoSetCaseSubcategory() {
-        //Given
-        final CaseDetails<CaseData, State> details = new CaseDetails<>();
-        final CaseDetails<CaseData, State> beforeDetails = new CaseDetails<>();
-
-        final CicCase cicCase = CicCase.builder()
-            .partiesCIC(Set.of(PartiesCIC.SUBJECT, PartiesCIC.APPLICANT, PartiesCIC.REPRESENTATIVE))
-            .build();
-        final CaseData caseData = caseData();
-        caseData.setCicCase(cicCase);
-        caseData.setHyphenatedCaseRef(TEST_CASE_ID_HYPHENATED);
-        details.setData(caseData);
-
-        //When
-        SubmittedCallbackResponse response = issueFinalDecision.submitted(details, beforeDetails);
-
-        //Then
-        assertThat(response.getConfirmationHeader())
-            .isEqualTo("# Issue final decision notification failed \n"
-                + "## Please resend the notification");
+                + "## A notification will be sent to: Respondent, Representative, Applicant");
     }
 
     @Test
@@ -271,6 +242,7 @@ class CaseworkerIssueFinalDecisionTest {
         verify(documentsService, times(1)).buildAndSaveNewDocumentEntity(
             eq(document.getDocumentLink()), eq(TEST_CASE_ID), eq(DocumentType.TRIBUNAL_DIRECTION), eq(CaseDocumentType.FINAL_DECISION)
         );
+        verify(finalDecisionNotice).submit(TEST_CASE_ID, document.getDocumentLink());
 
         assertThat(response.getState())
             .isEqualTo(CaseClosed);
@@ -299,6 +271,7 @@ class CaseworkerIssueFinalDecisionTest {
         verify(documentsService, times(1)).buildAndSaveNewDocumentEntity(
             eq(document), eq(TEST_CASE_ID), eq(DocumentType.TRIBUNAL_DIRECTION), eq(CaseDocumentType.FINAL_DECISION)
         );
+        verify(finalDecisionNotice).submit(TEST_CASE_ID, document);
 
         assertThat(response.getState())
             .isEqualTo(CaseClosed);
@@ -392,6 +365,7 @@ class CaseworkerIssueFinalDecisionTest {
 
         assertThat(emptyFilenameResponse.getErrors()).hasSize(1);
         assertThat(emptyFilenameResponse.getErrors()).contains("Error saving document with no filename");
+        verifyNoInteractions(finalDecisionNotice);
     }
 
     @Test
@@ -416,6 +390,6 @@ class CaseworkerIssueFinalDecisionTest {
 
         issueFinalDecision.aboutToSubmit(details, beforeDetails);
 
-        verifyNoInteractions(documentsService);
+        verifyNoInteractions(documentsService, finalDecisionNotice);
     }
 }

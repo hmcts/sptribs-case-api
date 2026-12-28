@@ -75,6 +75,29 @@ ccd:
     batch-size: ${SPTRIBS_SERVICEBUS_BATCH_SIZE:50}
     published-retention-days: ${SPTRIBS_SERVICEBUS_PUBLISHED_RETENTION_DAYS:7}
     schedule: ${SPTRIBS_SERVICEBUS_SCHEDULE:*/10 * * * * *}
+  doc-toolkit:
+    # The final decision notice is joined with its guidance in the background, fetching and
+    # storing documents in CDAM as the system update user.
+    system-user:
+      username: ${IDAM_SYSTEM_UPDATE_USERNAME:st-test1@mailinator.com}
+      password: ${IDAM_SYSTEM_UPDATE_PASSWORD:Pa55w0rd11}
+  decentralised-runtime:
+    # The identity recorded on system events. A fixed label, not an IDAM account.
+    system-user:
+      id: c4cc9bee-42fc-4ad9-ac4c-aa6aeeb80f05
+      username: sptribs-system-event
+      first-name: Special Tribunals
+      last-name: System
+
+db-scheduler:
+  executor-enabled: ${DB_SCHEDULER_EXECUTOR_ENABLED:true}
+  polling-interval-seconds: 10
+  threads: 10
+
+final-decision:
+  max-retries: 5
+  backoff-delay: 1m
+
 pdf:
   api:
     url: ${PDF_API_URL:http://localhost:5500}
@@ -202,7 +225,6 @@ docmosis:
       ST-CIC-DEC-ENG-CIC3_Rule_27: ST-CIC-DEC-ENG-CIC3_Rule_27.docx
       ST-CIC-DEC-ENG-CIC4_Blank_Decision_Notice: ST-CIC-DEC-ENG-CIC4_Blank_Decision_Notice.docx
       ST-CIC-DEC-ENG-CIC11_Strike_Out_Decision_Notice: ST-CIC-DEC-ENG-CIC11_Strike_Out_Decision_Notice.docx
-      ST-CIC-DEC-ENG-CIC12_Decision_Annex: ST-CIC-DEC-ENG-CIC12_Decision_Annex.docx
       ST-CIC-DEC-ENG-CIC6_General_Directions: ST-CIC-DEC-ENG-CIC6_General_Directions.docx
       ST-CIC-DEC-ENG-CIC7_ME_Dmi_Reports: ST-CIC-DEC-ENG-CIC7_ME_Dmi_Reports.docx
       ST-CIC-DEC-ENG-CIC8_ME_Joint_Instruction: ST-CIC-DEC-ENG-CIC8_ME_Joint_Instruction.docx

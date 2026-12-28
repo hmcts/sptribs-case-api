@@ -75,6 +75,8 @@ public class NotificationServiceCIC {
 
     private final PdfServiceClient pdfServiceClient;
 
+    private final ThreadLocal<String> systemUserAuthorisation = new ThreadLocal<>();
+
     private static final int FIRST_ADDRESS_LINE = 1;
 
     private static final int LAST_ADDRESS_LINE = 7;
@@ -364,8 +366,25 @@ public class NotificationServiceCIC {
         templateVars.put(docTemplateVar, documentDetails.toString());
     }
 
+    /**
+     * Runs {@code send} as the system update user, for a scheduled task, which has no caller.
+     */
+    public void asSystemUser(Runnable send) {
+        systemUserAuthorisation.set(idamService.retrieveSystemUpdateUserDetails().getAuthToken());
+        try {
+            send.run();
+        } finally {
+            systemUserAuthorisation.remove();
+        }
+    }
+
+    private String userAuthorisation() {
+        String systemUser = systemUserAuthorisation.get();
+        return systemUser != null ? systemUser : request.getHeader(AUTHORIZATION);
+    }
+
     private byte[] fetchDocumentBinary(String documentUUID) {
-        final CICUser user = idamService.retrieveUser(request.getHeader(AUTHORIZATION));
+        final CICUser user = idamService.retrieveUser(userAuthorisation());
         final String authorisation = user.getAuthToken();
         final String serviceAuthorization = authTokenGenerator.generate();
 
@@ -473,7 +492,7 @@ public class NotificationServiceCIC {
                 correspondenceDocumentFilename, correspondenceType);
 
             String serviceToken = authTokenGenerator.generate();
-            String authorizationHeader = request.getHeader(AUTHORIZATION);
+            String authorizationHeader = userAuthorisation();
 
             DocumentUploadRequest documentUploadRequest = new DocumentUploadRequest(
                 Classification.RESTRICTED.toString(),

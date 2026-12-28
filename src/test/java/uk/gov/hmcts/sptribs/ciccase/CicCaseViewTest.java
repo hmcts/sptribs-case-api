@@ -7,6 +7,8 @@ import uk.gov.hmcts.ccd.sdk.type.ListValue;
 import uk.gov.hmcts.sptribs.ciccase.model.State;
 import uk.gov.hmcts.sptribs.ciccase.model.casetype.CriminalInjuriesCompensationData;
 import uk.gov.hmcts.sptribs.common.repositories.CorrespondenceRepository;
+import uk.gov.hmcts.sptribs.common.repositories.DocumentsRepository;
+import uk.gov.hmcts.sptribs.document.service.CaseDocumentTypesCache;
 import uk.gov.hmcts.sptribs.notification.model.Correspondence;
 import uk.gov.hmcts.sptribs.notification.persistence.CorrespondenceEntity;
 
@@ -23,7 +25,8 @@ import static org.mockito.Mockito.when;
 class CicCaseViewTest {
 
     private final CorrespondenceRepository correspondenceRepository = mock(CorrespondenceRepository.class);
-    private final CicCaseView cicCaseView = new CicCaseView(correspondenceRepository);
+    private final CicCaseView cicCaseView = new CicCaseView(correspondenceRepository,
+        mock(DocumentsRepository.class), mock(CaseDocumentTypesCache.class));
 
     @Test
     void shouldReturnProvidedCaseDataUnchanged() {

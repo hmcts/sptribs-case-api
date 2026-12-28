@@ -33,7 +33,7 @@ plugins {
   id 'org.sonarqube' version '6.3.1.5724'
   id 'io.spring.dependency-management' version '1.1.7'
   id 'org.springframework.boot' version '4.1.1'
-  id 'hmcts.ccd.sdk' version '8.21.0'
+  id 'hmcts.ccd.sdk' version '8.23.0'
   id "au.com.dius.pact" version "4.3.10"
   id 'com.github.hmcts.rse-cft-lib' version '0.19.2486'
 }
@@ -157,6 +157,8 @@ task integration(type: Test) {
   maxHeapSize = '2g'
   environment 'SPRING_PROFILES_ACTIVE', 'integration'
   systemProperty 'spring.profiles.active', 'integration'
+  // Beats the pipeline's CASE_API_URL, which Spring would otherwise read as case-api.url.
+  systemProperty 'case-api.url', 'http://manage-case.demo.platform.hmcts.net/'
   include "**/*IT.class"
 }
 
@@ -205,6 +207,7 @@ pmd {
 
 jacocoTestReport {
   executionData(test, integration)
+  mustRunAfter integration
   reports {
     xml.getRequired().set(true)
     csv.getRequired().set(false)
@@ -225,10 +228,8 @@ dependencyCheck {
   analyzers.nodeAuditEnabled = false
 }
 
-if (System.getenv("CI") == null) {
-  check.dependsOn integration
-  integration.shouldRunAfter(test)
-}
+check.dependsOn integration
+integration.shouldRunAfter(test)
 project.tasks['sonarqube'].dependsOn jacocoTestReport
 
 def sonarExclusions = [
@@ -325,6 +326,8 @@ dependencies {
   }
 
   implementation 'io.swagger:swagger-annotations:1.6.16'
+  implementation 'com.github.hmcts:doc-toolkit'
+  implementation group: 'com.github.kagkarlsson', name: 'db-scheduler', version: '16.12.0'
   implementation group: 'com.github.hmcts', name: 'core-case-data-store-client', version: '5.4.0'
   implementation(group: 'com.github.hmcts', name:'ccd-case-document-am-client', version: '1.60.0') {
     exclude group: 'org.springframework.boot', module: 'spring-boot-starter-jackson'
@@ -393,6 +396,7 @@ dependencies {
   integrationTestImplementation sourceSets.main.runtimeClasspath
   integrationTestImplementation sourceSets.test.runtimeClasspath
   integrationTestImplementation group: 'org.springframework.boot', name: 'spring-boot-testcontainers'
+  integrationTestImplementation 'com.github.hmcts:ccd-sdk-test-support'
   integrationTestImplementation group: 'org.testcontainers', name: 'junit-jupiter', version: '1.21.4'
   integrationTestImplementation group: 'org.testcontainers', name: 'postgresql', version: '1.21.4'
 
