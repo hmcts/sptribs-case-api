@@ -317,7 +317,7 @@ dependencies {
 // implementation group: 'com.github.hmcts', name: 'ccd-config-generator', version: 'DEV-SNAPSHOT'
 
   implementation 'org.springframework.boot:spring-boot-jackson2'
-  implementation (group: 'com.github.hmcts', name: 'befta-fw', version: '9.2.11') {
+  implementation (group: 'com.github.hmcts', name: 'befta-fw', version: '9.2.13_CCD-7762') {
     exclude group: 'org.apache.commons', module: 'commons-compress'
     exclude group: 'com.google.guava', module: 'guava'
     exclude group: 'org.apache.poi', module: 'poi-ooxml'
