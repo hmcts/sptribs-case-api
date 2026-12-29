@@ -14,12 +14,6 @@ public class IssueDecisionWithoutHearingNotice implements CcdPageConfiguration {
             .pageLabel("Create a decision notice for a decision without a hearing")
             .complex(CaseData::getCaseIssueDecisionWithoutHearing)
             .mandatory(CaseIssueDecisionWithoutHearing::getNoticeOption)
-            .label("selectIssueNoticeOptionMessage", """
-               The decision annex is automatically included via the
-               notification  – you do not need to attach it.
-
-
-               """)
             .done();
     }
 }
