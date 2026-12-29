@@ -2,6 +2,7 @@ package uk.gov.hmcts.sptribs.testutil.data;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
@@ -33,7 +34,12 @@ public class FunctionalTestDataManager {
 
     private static final List<Long> testReferences = Collections.synchronizedList(new ArrayList<>());
 
+    private static final List<Long> pendingSearchCleanupReferences = Collections.synchronizedList(new ArrayList<>());
+
     protected static Connection connection;
+
+    @Autowired
+    private CcdCaseCleanup ccdCaseCleanup;
 
     @Value("${postgres.host}")
     private String host;
@@ -53,6 +59,7 @@ public class FunctionalTestDataManager {
 
 
     public void connectToDB() {
+        ccdCaseCleanup.validateConfiguration();
         if (connection != null) {
             try {
                 if (!connection.isClosed()) {
@@ -76,15 +83,59 @@ public class FunctionalTestDataManager {
     }
 
     public void clearDown(long reference) throws SQLException {
+        clearDownDatabase(reference);
+        clearDownSearchProjections();
+    }
+
+    public void clearDownDatabase(long reference) throws SQLException {
         log.info("Starting clearDown for reference: {}", reference);
 
-        deleteCaseEvent(reference);
-        deleteCaseData(reference);
-        deleteCaseCorrespondences(reference);
-        deleteCaseDocuments(reference);
+        if (ccdCaseCleanup.isEnabled()) {
+            ccdCaseCleanup.deleteCcdPointer(reference);
+        }
 
-        //are we doing the same ref many times?? as we dont clear the list
-        log.info("Clear down completed for reference: {}", reference);
+        connection.setAutoCommit(false);
+        try {
+            if (ccdCaseCleanup.isEnabled()) {
+                CcdCaseCleanup.execute(connection, "DELETE FROM ccd.es_queue WHERE reference = ?", reference);
+            }
+            // Remove document links before their parents; failed cleanup rolls the whole local deletion back.
+            CcdCaseCleanup.execute(connection, "DELETE FROM public.correspondence_document WHERE correspondence_id IN "
+                + "(SELECT id FROM public.case_correspondences WHERE case_reference_number = ?) OR document_id IN "
+                + "(SELECT id FROM public.case_documents WHERE case_reference_number = ?)", reference, reference);
+            deleteCaseDocuments(reference);
+            deleteCaseCorrespondences(reference);
+            deleteCaseEvent(reference);
+            deleteCaseData(reference);
+            connection.commit();
+        } catch (SQLException | RuntimeException exception) {
+            connection.rollback();
+            throw exception;
+        } finally {
+            connection.setAutoCommit(true);
+        }
+
+        testReferences.remove(reference);
+        if (ccdCaseCleanup.isEnabled()) {
+            addPendingSearchCleanupReference(reference);
+        }
+        log.info("Database clear down completed for reference: {}; CCD cleanup enabled: {}",
+            reference, ccdCaseCleanup.isEnabled());
+    }
+
+    public void clearDownSearchProjections() {
+        if (!ccdCaseCleanup.isEnabled()) {
+            return;
+        }
+        List<Long> references = getPendingSearchCleanupReferences();
+        if (references.isEmpty()) {
+            return;
+        }
+        ccdCaseCleanup.deleteSearchProjections(references);
+        synchronized (pendingSearchCleanupReferences) {
+            pendingSearchCleanupReferences.removeAll(references);
+        }
+        log.info("Elasticsearch clear down completed for {} reference(s)", references.size());
     }
 
     public void deleteCaseDocConstants(long[] references) {
@@ -141,11 +192,37 @@ public class FunctionalTestDataManager {
     }
 
     public void addReference(Long id) {
-        testReferences.add(id);
+        synchronized (testReferences) {
+            if (!testReferences.contains(id)) {
+                testReferences.add(id);
+            }
+        }
     }
 
     public List<Long> getTestReferences() {
-        return Collections.unmodifiableList(testReferences);
+        synchronized (testReferences) {
+            return List.copyOf(testReferences);
+        }
+    }
+
+    private void addPendingSearchCleanupReference(Long id) {
+        synchronized (pendingSearchCleanupReferences) {
+            if (!pendingSearchCleanupReferences.contains(id)) {
+                pendingSearchCleanupReferences.add(id);
+            }
+        }
+    }
+
+    public List<Long> getPendingSearchCleanupReferences() {
+        synchronized (pendingSearchCleanupReferences) {
+            return List.copyOf(pendingSearchCleanupReferences);
+        }
+    }
+
+    void clearPendingSearchCleanupReferences() {
+        synchronized (pendingSearchCleanupReferences) {
+            pendingSearchCleanupReferences.clear();
+        }
     }
 
     public void closeAll() {
