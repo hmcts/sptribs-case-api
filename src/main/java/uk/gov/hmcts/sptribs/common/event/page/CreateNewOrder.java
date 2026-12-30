@@ -36,7 +36,7 @@ public class CreateNewOrder implements CcdPageConfiguration {
     @Override
     public void addTo(PageBuilder pageBuilder) {
         String label = "LabelCreateNewOrder";
-        if (eventId.equals(CASEWORKER_CREATE_AND_SEND_ORDER)) {
+        if (eventId.equals(CASEWORKER_CREATE_DRAFT_ORDER)) {
             label = "LabelCreateDraftOrder";
         }
         FieldCollection
