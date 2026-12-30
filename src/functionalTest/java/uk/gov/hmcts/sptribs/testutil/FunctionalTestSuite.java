@@ -42,7 +42,6 @@ import uk.gov.hmcts.sptribs.testutil.data.CaseDocumentsFTDataManager;
 import uk.gov.hmcts.sptribs.testutil.data.CorrespondenceDocumentFTDataManager;
 import uk.gov.hmcts.sptribs.testutil.data.FunctionalTestDataManager;
 import uk.gov.hmcts.sptribs.util.AppsUtil;
-import wiremock.org.eclipse.jetty.util.ajax.JSON;
 
 import java.io.IOException;
 import java.sql.SQLException;
@@ -116,10 +115,20 @@ public abstract class FunctionalTestSuite {
     protected CaseDocumentsFTDataManager caseDocumentsFTDataManager;
 
     protected CaseDetails createCaseInCcd(boolean createCaseWithIdamAccessEmail) {
+        return createCaseInCcd(createCaseWithIdamAccessEmail, Map.of());
+    }
+
+    protected CaseDetails createCaseInCcd(boolean createCaseWithIdamAccessEmail, Map<String, Object> additionalCaseData) {
         String caseworkerToken = idamTokenGenerator.generateIdamTokenForCaseworker();
         String s2sTokenForCaseApi = serviceAuthenticationGenerator.generate();
         String caseworkerUserId = idamTokenGenerator.getUserInfoFor(caseworkerToken).getUid();
         StartEventResponse startEventResponse = startEventForCreateCase(caseworkerToken, s2sTokenForCaseApi, caseworkerUserId);
+
+        Map<String, Object> caseData = new HashMap<>(additionalCaseData);
+        if (createCaseWithIdamAccessEmail) {
+            caseData.put("cicCaseEmail", "sptribsauto-citizen@mailinator.com");
+            caseData.put("cicCaseAddress", Map.of("PostCode", "SW1A 1AA"));
+        }
 
         CaseDataContent caseDataContent = CaseDataContent.builder()
             .eventToken(startEventResponse.getToken())
@@ -128,15 +137,8 @@ public abstract class FunctionalTestSuite {
                 .summary("Create draft case")
                 .description("Create draft case for functional tests")
                 .build())
-            .data(Map.of())
+            .data(caseData)
             .build();
-
-        if (createCaseWithIdamAccessEmail) {
-            caseDataContent.setData(Map.of(
-                "cicCaseEmail", "sptribsauto-citizen@mailinator.com",
-                "cicCaseAddress", Map.of("PostCode", "SW1A 1AA")
-            ));
-        }
 
         CaseDetails createdCase = submitNewCase(caseDataContent, caseworkerToken, s2sTokenForCaseApi, caseworkerUserId);
         functionalTestDataManager.addReference(createdCase.getId());
@@ -519,7 +521,7 @@ public abstract class FunctionalTestSuite {
 
     private void generateAndSetUuidInCaseDataAndDB(Map<String, Object> caseData, Long testCaseRef,
                                                    String caseDocumentTypeId) throws SQLException, IOException {
-        String caseDataJsonString = JSON.getDefault().toJSON(caseData);
+        String caseDataJsonString = objectMapper.writeValueAsString(caseData);
         final String env = getenv().getOrDefault("S2S_URL_BASE", "aat");
         if (env.equals("demo") || env.equals("ithc")) {
             caseDataJsonString = caseDataJsonString.replace("aat", env);

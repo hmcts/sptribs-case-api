@@ -21,6 +21,9 @@ management:
 spring:
   application:
     name: sptribs Case API
+  http:
+    converters:
+      preferred-json-mapper: jackson2
   config:
     import: "optional:configtree:/mnt/secrets/sptribs/"
   main:
@@ -48,7 +51,8 @@ spring:
         managed-identity-enabled: true
         client-id: 34df67df-77f4-4c8d-9e89-d59a86ef9ffe
   autoconfigure:
-    exclude: com.azure.spring.cloud.autoconfigure.implementation.context.AzureTokenCredentialAutoConfiguration
+    exclude:
+      - com.azure.spring.cloud.autoconfigure.implementation.context.AzureTokenCredentialAutoConfiguration
   flyway:
     out-of-order: true
 logging:
@@ -250,6 +254,11 @@ feature:
   migrate-global-search-task:
     enabled: ${GLOBAL_SEARCH_MIGRATION_ENABLED:false}
     caseReference: ${GLOBAL_SEARCH_MIGRATION_TEST_CASE_REF:}
+  remove-first-hearing-date-task:
+    enabled: ${REMOVE_FIRST_HEARING_DATE_ENABLED:false}
+    caseReference: ${REMOVE_FIRST_HEARING_DATE_CASE_REFERENCE:}
+    batchSize: ${REMOVE_FIRST_HEARING_DATE_BATCH_SIZE:100}
+    batchPauseMs: ${REMOVE_FIRST_HEARING_DATE_BATCH_PAUSE_MS:5000}
   clean-deleted-documents-task:
     enabled: ${CLEAN_DELETED_DOCUMENTS_ENABLED:false}
     caseReference: ${CLEAN_DELETED_DOCUMENTS_TEST_CASE_REF:}

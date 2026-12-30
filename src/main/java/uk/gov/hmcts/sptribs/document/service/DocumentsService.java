@@ -2,7 +2,7 @@ package uk.gov.hmcts.sptribs.document.service;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang.StringUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -224,6 +224,10 @@ public class DocumentsService {
             .latestCaseBundleDocument(latestBundle.orElse(null))
             .orderAndDecisionDocuments(orderDecisionDocuments)
             .build();
+    }
+
+    public boolean isDocumentOnCase(Long ccdReference, String documentId) {
+        return documentsRepository.findOnCaseByDocumentId(ccdReference, documentId).isPresent();
     }
 
     public List<DocumentEntity> getAudioVideoDocuments(Long caseReferenceNumber) {
