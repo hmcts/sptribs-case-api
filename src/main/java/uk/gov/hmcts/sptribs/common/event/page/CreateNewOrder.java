@@ -18,11 +18,12 @@ import uk.gov.hmcts.sptribs.common.ccd.PageBuilder;
 
 import static org.apache.commons.lang3.StringUtils.isEmpty;
 import static uk.gov.hmcts.sptribs.caseworker.util.EventConstants.CASEWORKER_CREATE_AND_SEND_ORDER;
+import static uk.gov.hmcts.sptribs.caseworker.util.EventConstants.CASEWORKER_CREATE_DRAFT_ORDER;
 
 public class CreateNewOrder implements CcdPageConfiguration {
 
     public static final String HIDDEN = "LabelCreateNewOrder=\"HIDDEN\"";
-
+    private static final String NEVER_SHOW = "orderContentOrderTemplate=\"NEVER_SHOW\"";
 
     private final String pageId;
     private final String eventId;
@@ -34,27 +35,35 @@ public class CreateNewOrder implements CcdPageConfiguration {
 
     @Override
     public void addTo(PageBuilder pageBuilder) {
+        String label = "LabelCreateNewOrder";
+        if (eventId.equals(CASEWORKER_CREATE_AND_SEND_ORDER)) {
+            label = "LabelCreateDraftOrder";
+        }
         FieldCollection
             .FieldCollectionBuilder<CaseData, State, Event.EventBuilder<CaseData, UserRole, State>>
             fieldCollectionBuilder =
                 pageBuilder
                 .page(pageId, this::midEvent)
                 .pageLabel("Create order")
-                .label("LabelCreateNewOrder", "")
+                .label(label, "")
                 .label("createDraftOrder", "Draft to be created")
-                // Readonly fields do not need retainHiddenValue - their data is not dropped even when hidden.
-                // However, in CCD/XUI, if a page is hidden by PageShowCondition, the display context (e.g. readonly) is not read.
-                // Therefore, we need to add retainHiddenValue anyway.
                 .complex(CaseData::getDraftOrderContentCIC)
                     .readonly(DraftOrderContentCIC::getOrderTemplate, HIDDEN, true)
-                    .done()
-                .complex(CaseData::getCicCase)
-                    .mandatory(CicCase::getTemplateDynamicList)
-                    .readonly(CicCase::getReferralTypeForWA, HIDDEN, true)
                     .done();
 
         if (eventId.equals(CASEWORKER_CREATE_AND_SEND_ORDER)) {
-            fieldCollectionBuilder.pageShowConditions(PageShowConditionsUtil.createAndSendOrderConditions()).done();
+            fieldCollectionBuilder.pageShowConditions(PageShowConditionsUtil.createAndSendOrderConditions())
+                .complex(CaseData::getCicCase)
+                    .mandatory(CicCase::getTemplateDynamicList)
+                    .readonly(CicCase::getReferralTypeForWA, HIDDEN, true)
+                    .done()
+                .done();
+        } else if (eventId.equals(CASEWORKER_CREATE_DRAFT_ORDER)) {
+            fieldCollectionBuilder
+                .complex(CaseData::getCicCase)
+                    .readonly(CicCase::getReferralTypeForWA, NEVER_SHOW)
+                    .done()
+                .done();
         }
     }
 
