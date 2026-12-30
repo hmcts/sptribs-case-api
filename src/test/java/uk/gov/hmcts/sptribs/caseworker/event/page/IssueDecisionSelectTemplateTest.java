@@ -3,7 +3,6 @@ package uk.gov.hmcts.sptribs.caseworker.event.page;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
-import org.mockito.Mock;
 import org.mockito.MockedStatic;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -22,7 +21,6 @@ import java.util.EnumSet;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class IssueDecisionSelectTemplateTest {
@@ -62,17 +60,12 @@ class IssueDecisionSelectTemplateTest {
         caseIssueDecision.setIssueDecisionTemplate(DecisionTemplate.ELIGIBILITY);
 
         final CaseDetails<CaseData, State> caseDetails = new CaseDetails<>();
-        final CaseData caseData = CaseData.builder()
-            .caseIssueDecision(caseIssueDecision)
-            .build();
+        final CaseData caseData = CaseData.builder().caseIssueDecision(caseIssueDecision).build();
         final CicCase cicCase = CicCase.builder().build();
-        cicCase.setTemplateDynamicList(
-            DynamicListUtil.createDynamicListFromDecisionTemplateEnumSet(
-                EnumSet.allOf(DecisionTemplate.class),
-                DecisionTemplate::getLabel,
-                caseIssueDecision.getIssueDecisionTemplate()
-            )
-        );
+        cicCase.setTemplateDynamicList(DynamicListUtil.createDynamicListFromDecisionTemplateEnumSet(
+            EnumSet.allOf(DecisionTemplate.class),
+            DecisionTemplate::getLabel,
+            caseIssueDecision.getIssueDecisionTemplate()));
         caseData.setCicCase(cicCase);
         caseDetails.setData(caseData);
 

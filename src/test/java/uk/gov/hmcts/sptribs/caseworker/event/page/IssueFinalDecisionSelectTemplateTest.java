@@ -3,7 +3,6 @@ package uk.gov.hmcts.sptribs.caseworker.event.page;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
-import org.mockito.Mock;
 import org.mockito.MockedStatic;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -22,7 +21,6 @@ import java.util.EnumSet;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class IssueFinalDecisionSelectTemplateTest {
@@ -37,7 +35,8 @@ class IssueFinalDecisionSelectTemplateTest {
         final CaseIssueFinalDecision caseIssueFinalDecision = new CaseIssueFinalDecision();
         final CaseDetails<CaseData, State> caseDetails = new CaseDetails<>();
 
-        caseIssueFinalDecision.setDecisionTemplate(DecisionTemplate.ELIGIBILITY);        final CaseData caseData = CaseData.builder()
+        caseIssueFinalDecision.setDecisionTemplate(DecisionTemplate.ELIGIBILITY);
+        final CaseData caseData = CaseData.builder()
             .caseIssueFinalDecision(caseIssueFinalDecision)
             .build();
         final CicCase cicCase = CicCase.builder().build();
@@ -60,7 +59,8 @@ class IssueFinalDecisionSelectTemplateTest {
         final CaseIssueFinalDecision caseIssueFinalDecision = new CaseIssueFinalDecision();
         final CaseDetails<CaseData, State> caseDetails = new CaseDetails<>();
 
-        caseIssueFinalDecision.setDecisionTemplate(DecisionTemplate.ELIGIBILITY);        final CaseData caseData = CaseData.builder()
+        caseIssueFinalDecision.setDecisionTemplate(DecisionTemplate.ELIGIBILITY);
+        final CaseData caseData = CaseData.builder()
             .caseIssueFinalDecision(caseIssueFinalDecision)
             .build();
         final CicCase cicCase = CicCase.builder().build();
