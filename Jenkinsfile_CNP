@@ -1,6 +1,6 @@
 #!groovy
 
-@Library("Infrastructure@2.19.0")
+@Library("Infrastructure@2.19.1")
 //@Library("Infrastructure@highleveldatasetupstaging")
 
 import uk.gov.hmcts.contino.AppPipelineConfig
