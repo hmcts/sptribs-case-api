@@ -1,6 +1,8 @@
 package uk.gov.hmcts.sptribs.common.event.page;
 
 import uk.gov.hmcts.ccd.sdk.api.CaseDetails;
+import uk.gov.hmcts.ccd.sdk.api.Event;
+import uk.gov.hmcts.ccd.sdk.api.FieldCollection;
 import uk.gov.hmcts.ccd.sdk.api.callback.AboutToStartOrSubmitResponse;
 import uk.gov.hmcts.sptribs.caseworker.model.DraftOrderContentCIC;
 import uk.gov.hmcts.sptribs.caseworker.util.DynamicListUtil;
@@ -10,21 +12,34 @@ import uk.gov.hmcts.sptribs.ciccase.model.CaseData;
 import uk.gov.hmcts.sptribs.ciccase.model.CicCase;
 import uk.gov.hmcts.sptribs.ciccase.model.OrderTemplate;
 import uk.gov.hmcts.sptribs.ciccase.model.State;
+import uk.gov.hmcts.sptribs.ciccase.model.UserRole;
 import uk.gov.hmcts.sptribs.common.ccd.CcdPageConfiguration;
 import uk.gov.hmcts.sptribs.common.ccd.PageBuilder;
 
 import static org.apache.commons.lang3.StringUtils.isEmpty;
+import static uk.gov.hmcts.sptribs.caseworker.util.EventConstants.CASEWORKER_CREATE_AND_SEND_ORDER;
 
 public class CreateNewOrder implements CcdPageConfiguration {
 
     public static final String HIDDEN = "LabelCreateNewOrder=\"HIDDEN\"";
 
+
+    private final String pageId;
+    private final String eventId;
+
+    public CreateNewOrder(String pageId, String eventId) {
+        this.pageId = pageId;
+        this.eventId = eventId;
+    }
+
     @Override
     public void addTo(PageBuilder pageBuilder) {
-        pageBuilder
-                .page("createNewOrder", this::midEvent)
+        FieldCollection
+            .FieldCollectionBuilder<CaseData, State, Event.EventBuilder<CaseData, UserRole, State>>
+            fieldCollectionBuilder =
+                pageBuilder
+                .page(pageId, this::midEvent)
                 .pageLabel("Create order")
-                .pageShowConditions(PageShowConditionsUtil.createAndSendOrderConditions())
                 .label("LabelCreateNewOrder", "")
                 .label("createDraftOrder", "Draft to be created")
                 // Readonly fields do not need retainHiddenValue - their data is not dropped even when hidden.
@@ -36,8 +51,12 @@ public class CreateNewOrder implements CcdPageConfiguration {
                 .complex(CaseData::getCicCase)
                     .mandatory(CicCase::getTemplateDynamicList)
                     .readonly(CicCase::getReferralTypeForWA, HIDDEN, true)
-                    .done()
-                .done();
+                    .done();
+
+        if (eventId.equals(CASEWORKER_CREATE_AND_SEND_ORDER)) {
+            fieldCollectionBuilder.pageShowConditions(PageShowConditionsUtil.createAndSendOrderConditions())
+            .done();
+        }
     }
 
     public AboutToStartOrSubmitResponse<CaseData, State> midEvent(CaseDetails<CaseData, State> details,

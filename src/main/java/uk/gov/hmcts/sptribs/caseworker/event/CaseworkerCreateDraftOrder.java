@@ -66,9 +66,11 @@ public class CaseworkerCreateDraftOrder implements CCDConfig<CaseData, State, Us
 
     private final SimpleDateFormat simpleDateFormat = new SimpleDateFormat("dd-MM-yyyy HH:mm:ss", Locale.ENGLISH);
 
-    private static final CcdPageConfiguration createDraftOrder = new CreateNewOrder();
+    private static final CcdPageConfiguration createDraftOrder =
+        new CreateNewOrder("createDraftOrder", CASEWORKER_CREATE_DRAFT_ORDER);
     private static final CcdPageConfiguration draftOrderMainContentPage = new DraftOrderMainContentPage();
-    private static final CcdPageConfiguration previewOrder = new PreviewDraftOrder("previewDraftOrderPage", CASEWORKER_CREATE_DRAFT_ORDER);
+    private static final CcdPageConfiguration previewOrder =
+        new PreviewDraftOrder("previewDraftOrderPage", CASEWORKER_CREATE_DRAFT_ORDER);
 
     private final OrderService orderService;
     private final DocumentsService documentsService;
