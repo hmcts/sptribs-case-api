@@ -510,9 +510,10 @@ class CaseworkerSendOrderTest {
                 ISSUE_AND_SEND_AN_EXISTING_DRAFT
         );
 
-        DynamicList expectedDynamicList = DynamicListUtil.createDynamicListFromEnumSet(expectedOrderIssuingTypes,
-                OrderIssuingType::getLabel,
-                caseDetails.getData().getCicCase().getOrderIssuingType());
+        DynamicList expectedDynamicList = DynamicListUtil.createDynamicListFromEnumSet(
+            expectedOrderIssuingTypes,
+            OrderIssuingType::getLabel,
+            caseDetails.getData().getCicCase().getOrderIssuingType());
         assertThat(response).isNotNull();
         assertThat(response.getData().getCicCase().getOrderIssuingDynamicRadioList()).isEqualTo(expectedDynamicList);
     }

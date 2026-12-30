@@ -61,6 +61,8 @@ class ApplyAnonymityTest {
         assertThat(response).isNotNull();
         assertThat(response.getData().getCicCase().getAnonymisedAppellantName()).isEqualTo("AC");
         assertThat(response.getData().getCicCase().getAnonymityAlreadyApplied()).isNull();
+        assertThat(response.getData().getCicCase().getTemplateDynamicList().getListItems().toString())
+            .doesNotContain(OrderTemplate.CIC3_RULE_27.getLabel());
     }
 
     @Test
@@ -81,6 +83,8 @@ class ApplyAnonymityTest {
 
         assertThat(response).isNotNull();
         assertThat(response.getData().getCicCase().getAnonymisedAppellantName()).isEqualTo("AC");
+        assertThat(response.getData().getCicCase().getTemplateDynamicList().getListItems().toString())
+            .doesNotContain(OrderTemplate.CIC3_RULE_27.getLabel());
     }
 
     @Test
@@ -99,6 +103,8 @@ class ApplyAnonymityTest {
 
         assertThat(response).isNotNull();
         assertThat(response.getData().getCicCase().getAnonymisedAppellantName()).isNull();
+        assertThat(response.getData().getCicCase().getTemplateDynamicList().getListItems().toString())
+            .doesNotContain(OrderTemplate.CIC3_RULE_27.getLabel());
     }
 
     @Test
@@ -122,6 +128,8 @@ class ApplyAnonymityTest {
         assertThat(response.getData().getCicCase().getAnonymisedAppellantName()).isEqualTo("AC");
         assertThat(response.getData().getCicCase().getAnonymisationDate()).isNull();
         assertThat(response.getData().getCicCase().getAnonymityAlreadyApplied()).isEqualTo(YesOrNo.NO);
+        assertThat(response.getData().getCicCase().getTemplateDynamicList().getListItems().toString())
+            .doesNotContain(OrderTemplate.CIC3_RULE_27.getLabel());
     }
 
     @Test
@@ -148,5 +156,7 @@ class ApplyAnonymityTest {
             .extracting(item -> item.getLabel())
             .containsExactly(OrderTemplate.CIC6_GENERAL_DIRECTIONS.getLabel());
         assertThat(response.getData().getCicCase().getAnonymityAlreadyApplied()).isEqualTo(YesOrNo.NO);
+        assertThat(response.getData().getCicCase().getTemplateDynamicList().getListItems().toString())
+            .doesNotContain(OrderTemplate.CIC3_RULE_27.getLabel());
     }
 }

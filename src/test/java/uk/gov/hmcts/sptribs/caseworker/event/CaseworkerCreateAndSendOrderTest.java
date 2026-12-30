@@ -127,6 +127,8 @@ class CaseworkerCreateAndSendOrderTest {
         final var response = caseworkerCreateAndSendOrder.aboutToStart(details);
 
         assertThat(response.getData().getCicCase().getAnonymityAlreadyApplied()).isEqualTo(YesOrNo.YES);
+        assertThat(response.getData().getCicCase().getTemplateDynamicList().getListItems().toString())
+            .doesNotContain(OrderTemplate.CIC3_RULE_27.getLabel());
     }
 
     @Test
@@ -144,6 +146,8 @@ class CaseworkerCreateAndSendOrderTest {
         final var response = caseworkerCreateAndSendOrder.aboutToStart(details);
 
         assertThat(response.getData().getCicCase().getAnonymityAlreadyApplied()).isEqualTo(YesOrNo.YES);
+        assertThat(response.getData().getCicCase().getTemplateDynamicList().getListItems().toString())
+            .doesNotContain(OrderTemplate.CIC3_RULE_27.getLabel());
     }
 
     @Test
@@ -161,6 +165,8 @@ class CaseworkerCreateAndSendOrderTest {
         final var response = caseworkerCreateAndSendOrder.aboutToStart(details);
 
         assertThat(response.getData().getCicCase().getAnonymityAlreadyApplied()).isEqualTo(YesOrNo.YES);
+        assertThat(response.getData().getCicCase().getTemplateDynamicList().getListItems().toString())
+            .doesNotContain(OrderTemplate.CIC3_RULE_27.getLabel());
     }
 
     @Test
@@ -178,6 +184,8 @@ class CaseworkerCreateAndSendOrderTest {
         final var response = caseworkerCreateAndSendOrder.aboutToStart(details);
 
         assertThat(response.getData().getCicCase().getAnonymityAlreadyApplied()).isEqualTo(YesOrNo.NO);
+        assertThat(response.getData().getCicCase().getTemplateDynamicList().getListItems().toString())
+            .doesNotContain(OrderTemplate.CIC3_RULE_27.getLabel());
     }
 
     @Test

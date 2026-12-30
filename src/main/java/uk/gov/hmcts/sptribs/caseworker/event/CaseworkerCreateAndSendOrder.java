@@ -142,7 +142,7 @@ public class CaseworkerCreateAndSendOrder implements CCDConfig<CaseData, State, 
             cicCase.getOrderIssuingType());
         caseData.getCicCase().setOrderIssuingDynamicRadioList(orderIssueTypeOptions);
 
-        DynamicList orderTemplateOptions = DynamicListUtil.createDynamicListFromEnumSet(
+        DynamicList orderTemplateOptions = DynamicListUtil.createDynamicListFromOrderTemplateEnumSet(
             EnumSet.allOf(OrderTemplate.class),
             OrderTemplate::getLabel,
             caseData.getDraftOrderContentCIC().getOrderTemplate());

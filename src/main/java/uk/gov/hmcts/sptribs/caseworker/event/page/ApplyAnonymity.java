@@ -78,7 +78,7 @@ public class ApplyAnonymity implements CcdPageConfiguration {
                 CREATE_AND_SEND_NEW_ORDER);
             cicCase.setOrderIssuingDynamicRadioList(restrictedIssueOptions);
 
-            DynamicList restrictedTemplateOptions = DynamicListUtil.createDynamicListFromEnumSet(
+            DynamicList restrictedTemplateOptions = DynamicListUtil.createDynamicListFromOrderTemplateEnumSet(
                 EnumSet.of(OrderTemplate.CIC6_GENERAL_DIRECTIONS),
                 OrderTemplate::getLabel,
                 OrderTemplate.CIC6_GENERAL_DIRECTIONS);
@@ -92,7 +92,7 @@ public class ApplyAnonymity implements CcdPageConfiguration {
             cicCase.getOrderIssuingType());
         cicCase.setOrderIssuingDynamicRadioList(allIssueOptions);
 
-        DynamicList allTemplateOptions = DynamicListUtil.createDynamicListFromEnumSet(
+        DynamicList allTemplateOptions = DynamicListUtil.createDynamicListFromOrderTemplateEnumSet(
             EnumSet.allOf(OrderTemplate.class),
             OrderTemplate::getLabel,
             caseData.getDraftOrderContentCIC().getOrderTemplate());
