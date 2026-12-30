@@ -14,6 +14,7 @@ import uk.gov.hmcts.ccd.sdk.type.ListValue;
 import uk.gov.hmcts.reform.ccd.client.model.SubmittedCallbackResponse;
 import uk.gov.hmcts.sptribs.caseworker.model.DraftOrderCIC;
 import uk.gov.hmcts.sptribs.caseworker.model.DraftOrderContentCIC;
+import uk.gov.hmcts.sptribs.caseworker.model.OrderIssuingType;
 import uk.gov.hmcts.sptribs.caseworker.service.OrderService;
 import uk.gov.hmcts.sptribs.caseworker.util.DynamicListUtil;
 import uk.gov.hmcts.sptribs.ciccase.model.CaseData;
@@ -103,6 +104,7 @@ public class CaseworkerCreateDraftOrder implements CCDConfig<CaseData, State, Us
             OrderTemplate::getLabel,
             caseData.getDraftOrderContentCIC().getOrderTemplate());
         caseData.getCicCase().setTemplateDynamicList(orderTemplateOptions);
+        caseData.getCicCase().setOrderIssuingType(OrderIssuingType.CREATE_AND_SEND_NEW_ORDER);
 
         return AboutToStartOrSubmitResponse.<CaseData, State>builder()
             .data(caseData)
@@ -179,6 +181,7 @@ public class CaseworkerCreateDraftOrder implements CCDConfig<CaseData, State, Us
         }
 
         caseData.getCicCase().setOrderTemplateIssued(null);
+        caseData.getCicCase().setOrderIssuingType(null);
 
         return AboutToStartOrSubmitResponse.<CaseData, State>builder()
             .state(details.getState())
