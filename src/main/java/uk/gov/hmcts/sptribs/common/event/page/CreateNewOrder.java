@@ -54,8 +54,7 @@ public class CreateNewOrder implements CcdPageConfiguration {
                     .done();
 
         if (eventId.equals(CASEWORKER_CREATE_AND_SEND_ORDER)) {
-            fieldCollectionBuilder.pageShowConditions(PageShowConditionsUtil.createAndSendOrderConditions())
-            .done();
+            fieldCollectionBuilder.pageShowConditions(PageShowConditionsUtil.createAndSendOrderConditions()).done();
         }
     }
 

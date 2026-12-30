@@ -6,7 +6,8 @@ import java.util.EnumSet;
 
 public final class OrderTemplateHelper {
 
-    private OrderTemplateHelper() {}
+    private OrderTemplateHelper() {
+    }
 
     private static final EnumSet<OrderTemplate> RETIRED_ORDER_TEMPLATES = EnumSet.of(OrderTemplate.CIC3_RULE_27);
 
