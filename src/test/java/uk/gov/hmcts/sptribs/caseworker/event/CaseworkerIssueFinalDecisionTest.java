@@ -19,6 +19,7 @@ import uk.gov.hmcts.sptribs.caseworker.event.page.IssueFinalDecisionFooter;
 import uk.gov.hmcts.sptribs.caseworker.event.page.IssueFinalDecisionSelectTemplate;
 import uk.gov.hmcts.sptribs.caseworker.event.page.IssueFinalDecisionUpload;
 import uk.gov.hmcts.sptribs.caseworker.model.CaseIssueFinalDecision;
+import uk.gov.hmcts.sptribs.caseworker.util.DynamicListUtil;
 import uk.gov.hmcts.sptribs.ciccase.model.ApplicantCIC;
 import uk.gov.hmcts.sptribs.ciccase.model.CaseData;
 import uk.gov.hmcts.sptribs.ciccase.model.CicCase;
@@ -42,6 +43,7 @@ import uk.gov.hmcts.sptribs.notification.dispatcher.CaseFinalDecisionIssuedNotif
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.EnumSet;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -223,11 +225,21 @@ class CaseworkerIssueFinalDecisionTest {
     void shouldReturnMainContentOnMidEvent() {
         //Given
         final CaseIssueFinalDecision caseIssueFinalDecision = new CaseIssueFinalDecision();
-        caseIssueFinalDecision.setDecisionTemplate(DecisionTemplate.ELIGIBILITY);
         final CaseDetails<CaseData, State> caseDetails = new CaseDetails<>();
+
+        caseIssueFinalDecision.setDecisionTemplate(DecisionTemplate.ELIGIBILITY);
         final CaseData caseData = CaseData.builder()
             .caseIssueFinalDecision(caseIssueFinalDecision)
             .build();
+        final CicCase cicCase = CicCase.builder().build();
+        cicCase.setTemplateDynamicList(
+            DynamicListUtil.createDynamicListFromDecisionTemplateEnumSet(
+                EnumSet.allOf(DecisionTemplate.class),
+                DecisionTemplate::getLabel,
+                caseIssueFinalDecision.getDecisionTemplate()
+            )
+        );
+        caseData.setCicCase(cicCase);
         caseDetails.setData(caseData);
 
         //When

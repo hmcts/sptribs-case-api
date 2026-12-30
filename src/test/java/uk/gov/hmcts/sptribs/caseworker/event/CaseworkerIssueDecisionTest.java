@@ -21,6 +21,7 @@ import uk.gov.hmcts.sptribs.caseworker.event.page.IssueDecisionFooter;
 import uk.gov.hmcts.sptribs.caseworker.event.page.IssueDecisionSelectTemplate;
 import uk.gov.hmcts.sptribs.caseworker.model.CaseIssueDecision;
 import uk.gov.hmcts.sptribs.caseworker.model.NoticeOption;
+import uk.gov.hmcts.sptribs.caseworker.util.DynamicListUtil;
 import uk.gov.hmcts.sptribs.ciccase.model.ApplicantCIC;
 import uk.gov.hmcts.sptribs.ciccase.model.CaseData;
 import uk.gov.hmcts.sptribs.ciccase.model.CicCase;
@@ -44,6 +45,7 @@ import uk.gov.hmcts.sptribs.notification.dispatcher.DecisionIssuedNotification;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.EnumSet;
 import java.util.Set;
 import java.util.stream.Stream;
 
@@ -277,6 +279,15 @@ class CaseworkerIssueDecisionTest {
         final CaseData caseData = CaseData.builder()
             .caseIssueDecision(caseIssueDecision)
             .build();
+        final CicCase cicCase = CicCase.builder().build();
+        cicCase.setTemplateDynamicList(
+            DynamicListUtil.createDynamicListFromDecisionTemplateEnumSet(
+                EnumSet.allOf(DecisionTemplate.class),
+                DecisionTemplate::getLabel,
+                caseIssueDecision.getIssueDecisionTemplate()
+            )
+        );
+        caseData.setCicCase(cicCase);
         caseDetails.setData(caseData);
 
         //When
