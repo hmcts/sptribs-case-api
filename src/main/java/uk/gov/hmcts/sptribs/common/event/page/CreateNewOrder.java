@@ -49,12 +49,14 @@ public class CreateNewOrder implements CcdPageConfiguration {
                 .label("createDraftOrder", "Draft to be created")
                 .complex(CaseData::getDraftOrderContentCIC)
                     .readonly(DraftOrderContentCIC::getOrderTemplate, HIDDEN, true)
+                    .done()
+                .complex(CaseData::getCicCase)
+                    .readonly(CicCase::getTemplateDynamicList)
                     .done();
 
         if (eventId.equals(CASEWORKER_CREATE_AND_SEND_ORDER)) {
             fieldCollectionBuilder.pageShowConditions(PageShowConditionsUtil.createAndSendOrderConditions())
                 .complex(CaseData::getCicCase)
-                    .mandatory(CicCase::getTemplateDynamicList)
                     .readonly(CicCase::getReferralTypeForWA, HIDDEN, true)
                     .done()
                 .done();
