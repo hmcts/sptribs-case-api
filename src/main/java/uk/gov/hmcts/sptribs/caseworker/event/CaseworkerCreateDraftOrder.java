@@ -182,7 +182,6 @@ public class CaseworkerCreateDraftOrder implements CCDConfig<CaseData, State, Us
         }
 
         caseData.getCicCase().setOrderTemplateIssued(null);
-        caseData.getCicCase().setOrderIssuingType(null);
 
         return AboutToStartOrSubmitResponse.<CaseData, State>builder()
             .state(details.getState())
