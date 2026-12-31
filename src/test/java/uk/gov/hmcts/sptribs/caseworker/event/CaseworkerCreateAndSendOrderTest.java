@@ -127,6 +127,8 @@ class CaseworkerCreateAndSendOrderTest {
         final var response = caseworkerCreateAndSendOrder.aboutToStart(details);
 
         assertThat(response.getData().getCicCase().getAnonymityAlreadyApplied()).isEqualTo(YesOrNo.YES);
+        assertThat(response.getData().getCicCase().getTemplateDynamicList().getListItems().toString())
+            .doesNotContain(OrderTemplate.CIC3_RULE_27.getLabel());
     }
 
     @Test
@@ -144,6 +146,8 @@ class CaseworkerCreateAndSendOrderTest {
         final var response = caseworkerCreateAndSendOrder.aboutToStart(details);
 
         assertThat(response.getData().getCicCase().getAnonymityAlreadyApplied()).isEqualTo(YesOrNo.YES);
+        assertThat(response.getData().getCicCase().getTemplateDynamicList().getListItems().toString())
+            .doesNotContain(OrderTemplate.CIC3_RULE_27.getLabel());
     }
 
     @Test
@@ -161,6 +165,8 @@ class CaseworkerCreateAndSendOrderTest {
         final var response = caseworkerCreateAndSendOrder.aboutToStart(details);
 
         assertThat(response.getData().getCicCase().getAnonymityAlreadyApplied()).isEqualTo(YesOrNo.YES);
+        assertThat(response.getData().getCicCase().getTemplateDynamicList().getListItems().toString())
+            .doesNotContain(OrderTemplate.CIC3_RULE_27.getLabel());
     }
 
     @Test
@@ -178,12 +184,14 @@ class CaseworkerCreateAndSendOrderTest {
         final var response = caseworkerCreateAndSendOrder.aboutToStart(details);
 
         assertThat(response.getData().getCicCase().getAnonymityAlreadyApplied()).isEqualTo(YesOrNo.NO);
+        assertThat(response.getData().getCicCase().getTemplateDynamicList().getListItems().toString())
+            .doesNotContain(OrderTemplate.CIC3_RULE_27.getLabel());
     }
 
     @Test
     void shouldSuccessfullyCreateAndSendNewAnonymisedOrder() {
         DraftOrderContentCIC draftOrderContentCIC = DraftOrderContentCIC.builder()
-                .orderTemplate(OrderTemplate.CIC3_RULE_27)
+                .orderTemplate(OrderTemplate.CIC6_GENERAL_DIRECTIONS)
                 .mainContent("Main order content sample")
                 .orderSignature("Supreme Judge Fudge")
                 .build();
@@ -252,7 +260,7 @@ class CaseworkerCreateAndSendOrderTest {
                 .build();
 
         DraftOrderContentCIC draftOrderContentCIC = DraftOrderContentCIC.builder()
-                .orderTemplate(OrderTemplate.CIC3_RULE_27)
+                .orderTemplate(OrderTemplate.CIC6_GENERAL_DIRECTIONS)
                 .mainContent("Main order content sample")
                 .orderSignature("Supreme Judge Fudge")
                 .build();
@@ -299,7 +307,7 @@ class CaseworkerCreateAndSendOrderTest {
     @Test
     void shouldApplyAnonymisationCaseFlagWhenAnonymityIsApplied() {
         DraftOrderContentCIC draftOrderContentCIC = DraftOrderContentCIC.builder()
-                .orderTemplate(OrderTemplate.CIC3_RULE_27)
+                .orderTemplate(OrderTemplate.CIC6_GENERAL_DIRECTIONS)
                 .mainContent("Main order content sample")
                 .orderSignature("Supreme Judge Fudge")
                 .build();
@@ -365,7 +373,7 @@ class CaseworkerCreateAndSendOrderTest {
     @Test
     void shouldNotApplyAnonymisationCaseFlagWhenAnonymityFlagExists() {
         DraftOrderContentCIC draftOrderContentCIC = DraftOrderContentCIC.builder()
-                .orderTemplate(OrderTemplate.CIC3_RULE_27)
+                .orderTemplate(OrderTemplate.CIC6_GENERAL_DIRECTIONS)
                 .mainContent("Main order content sample")
                 .orderSignature("Supreme Judge Fudge")
                 .build();
@@ -694,7 +702,7 @@ class CaseworkerCreateAndSendOrderTest {
     @Test
     void shouldStoreErrorsWhenBuildAndSaveNewDocumentEntityThrowsRuntimeExceptionForNewOrder() {
         DraftOrderContentCIC draftOrderContentCIC = DraftOrderContentCIC.builder()
-            .orderTemplate(OrderTemplate.CIC3_RULE_27)
+            .orderTemplate(OrderTemplate.CIC6_GENERAL_DIRECTIONS)
             .mainContent("Main order content sample")
             .orderSignature("Supreme Judge Fudge")
             .build();

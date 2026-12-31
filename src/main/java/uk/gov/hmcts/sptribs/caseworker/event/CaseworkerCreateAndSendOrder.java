@@ -83,7 +83,8 @@ import static uk.gov.hmcts.sptribs.document.DocumentUtil.updateCategoryToDocumen
 public class CaseworkerCreateAndSendOrder implements CCDConfig<CaseData, State, UserRole> {
 
     private static final CcdPageConfiguration orderIssueSelect = new SendOrderOrderIssuingSelect();
-    private static final CcdPageConfiguration createNewOrder = new CreateNewOrder();
+    private static final CcdPageConfiguration createNewOrder =
+        new CreateNewOrder("createNewOrder", CASEWORKER_CREATE_AND_SEND_ORDER);
     private static final CcdPageConfiguration editNewOrderContent = new EditNewOrderContentPage();
     private static final CcdPageConfiguration uploadOrder = new SendUploadOrder();
     private static final CcdPageConfiguration previewOrder =
@@ -142,7 +143,7 @@ public class CaseworkerCreateAndSendOrder implements CCDConfig<CaseData, State, 
             cicCase.getOrderIssuingType());
         caseData.getCicCase().setOrderIssuingDynamicRadioList(orderIssueTypeOptions);
 
-        DynamicList orderTemplateOptions = DynamicListUtil.createDynamicListFromEnumSet(
+        DynamicList orderTemplateOptions = DynamicListUtil.createDynamicListFromOrderTemplateEnumSet(
             EnumSet.allOf(OrderTemplate.class),
             OrderTemplate::getLabel,
             caseData.getDraftOrderContentCIC().getOrderTemplate());

@@ -119,7 +119,8 @@ public class CaseworkerSendOrder implements CCDConfig<CaseData, State, UserRole>
         CicCase cicCase = data.getCicCase();
 
         DynamicList availableOptions = DynamicListUtil.createDynamicListFromEnumSet(
-            EnumSet.of(OrderIssuingType.ISSUE_AND_SEND_AN_EXISTING_DRAFT, OrderIssuingType.UPLOAD_A_NEW_ORDER_FROM_YOUR_COMPUTER),
+            EnumSet.of(OrderIssuingType.ISSUE_AND_SEND_AN_EXISTING_DRAFT,
+                OrderIssuingType.UPLOAD_A_NEW_ORDER_FROM_YOUR_COMPUTER),
             OrderIssuingType::getLabel,
             cicCase.getOrderIssuingType());
 

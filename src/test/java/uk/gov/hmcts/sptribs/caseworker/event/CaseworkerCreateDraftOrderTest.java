@@ -86,6 +86,20 @@ class CaseworkerCreateDraftOrderTest {
     }
 
     @Test
+    void shouldSuccessfullySetTemplateDynamicListWithoutRetiredFields() {
+        final CaseData caseData = CaseData.builder().build();
+        final CaseDetails<CaseData, State> details = new CaseDetails<>();
+        final CicCase cicCase = CicCase.builder().build();
+        caseData.setCicCase(cicCase);
+        details.setData(caseData);
+
+        final AboutToStartOrSubmitResponse<CaseData, State> response = caseworkerCreateDraftOrder.aboutToStart(details);
+
+        assertThat(response.getData().getCicCase().getTemplateDynamicList().getListItems().toString())
+            .doesNotContain(OrderTemplate.CIC3_RULE_27.getLabel());
+    }
+
+    @Test
     void shouldSuccessfullySaveDraftOrder() {
 
         //Given

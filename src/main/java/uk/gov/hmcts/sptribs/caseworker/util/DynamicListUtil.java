@@ -2,6 +2,8 @@ package uk.gov.hmcts.sptribs.caseworker.util;
 
 import uk.gov.hmcts.ccd.sdk.type.DynamicList;
 import uk.gov.hmcts.ccd.sdk.type.DynamicListElement;
+import uk.gov.hmcts.sptribs.caseworker.helper.OrderTemplateHelper;
+import uk.gov.hmcts.sptribs.ciccase.model.OrderTemplate;
 
 import java.util.ArrayList;
 import java.util.EnumSet;
@@ -40,6 +42,14 @@ public final class DynamicListUtil {
             .builder()
             .listItems(dynamicListElements)
             .build();
+    }
+
+    public static DynamicList createDynamicListFromOrderTemplateEnumSet(
+            EnumSet<OrderTemplate> availableOptions,
+            Function<OrderTemplate, String> labelFetcher,
+            OrderTemplate selectedOption) {
+        OrderTemplateHelper.removeRetiredOrderTemplates(availableOptions);
+        return createDynamicListFromEnumSet(availableOptions, labelFetcher, selectedOption);
     }
 
     public static <T extends Enum<T>> DynamicList createDynamicListFromEnumSet(EnumSet<T> availableOptions,
