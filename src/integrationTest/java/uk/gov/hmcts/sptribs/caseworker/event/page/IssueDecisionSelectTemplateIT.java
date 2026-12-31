@@ -13,10 +13,14 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 import org.springframework.test.web.servlet.MockMvc;
 import uk.gov.hmcts.sptribs.caseworker.model.CaseIssueDecision;
+import uk.gov.hmcts.sptribs.caseworker.util.DynamicListUtil;
 import uk.gov.hmcts.sptribs.ciccase.model.CaseData;
+import uk.gov.hmcts.sptribs.ciccase.model.CicCase;
 import uk.gov.hmcts.sptribs.ciccase.model.DecisionTemplate;
 import uk.gov.hmcts.sptribs.common.config.WebMvcConfig;
 import uk.gov.hmcts.sptribs.testutil.IdamWireMock;
+
+import java.util.EnumSet;
 
 import static org.springframework.http.MediaType.APPLICATION_JSON;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -64,9 +68,13 @@ public class IssueDecisionSelectTemplateIT {
             .issueDecisionTemplate(DecisionTemplate.ELIGIBILITY)
             .build();
 
-        CaseData caseData = CaseData.builder()
-            .caseIssueDecision(caseIssueDecision)
-            .build();
+        final CaseData caseData = CaseData.builder().caseIssueDecision(caseIssueDecision).build();
+        final CicCase cicCase = CicCase.builder().build();
+        cicCase.setTemplateDynamicList(DynamicListUtil.createDynamicListFromDecisionTemplateEnumSet(
+            EnumSet.allOf(DecisionTemplate.class),
+            DecisionTemplate::getLabel,
+            caseIssueDecision.getIssueDecisionTemplate()));
+        caseData.setCicCase(cicCase);
 
         mockMvc.perform(post(ISSUE_DECISION_SELECT_TEMPLATE_MID_EVENT_URL)
                 .contentType(APPLICATION_JSON)

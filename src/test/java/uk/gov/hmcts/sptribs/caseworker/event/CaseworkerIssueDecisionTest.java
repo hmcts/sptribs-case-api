@@ -21,6 +21,7 @@ import uk.gov.hmcts.sptribs.caseworker.event.page.IssueDecisionFooter;
 import uk.gov.hmcts.sptribs.caseworker.event.page.IssueDecisionSelectTemplate;
 import uk.gov.hmcts.sptribs.caseworker.model.CaseIssueDecision;
 import uk.gov.hmcts.sptribs.caseworker.model.NoticeOption;
+import uk.gov.hmcts.sptribs.caseworker.util.DynamicListUtil;
 import uk.gov.hmcts.sptribs.ciccase.model.ApplicantCIC;
 import uk.gov.hmcts.sptribs.ciccase.model.CaseData;
 import uk.gov.hmcts.sptribs.ciccase.model.CicCase;
@@ -44,6 +45,7 @@ import uk.gov.hmcts.sptribs.notification.dispatcher.DecisionIssuedNotification;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.EnumSet;
 import java.util.Set;
 import java.util.stream.Stream;
 
@@ -233,13 +235,13 @@ class CaseworkerIssueDecisionTest {
     private static Stream<Arguments> decisionStates() {
         return Stream.of(
             Arguments.of(NoticeOption.CREATE_FROM_TEMPLATE, DecisionTemplate.RULE_27, CaseClosed),
-            Arguments.of(NoticeOption.CREATE_FROM_TEMPLATE, DecisionTemplate.STRIKE_OUT_DECISION_NOTICE, CaseClosed),
+            Arguments.of(NoticeOption.CREATE_FROM_TEMPLATE, DecisionTemplate.STRIKE_OUT_APPEAL, CaseClosed),
             Arguments.of(NoticeOption.CREATE_FROM_TEMPLATE, DecisionTemplate.STRIKE_OUT_WARNING, CaseManagement),
             Arguments.of(NoticeOption.CREATE_FROM_TEMPLATE, DecisionTemplate.ELIGIBILITY, CaseManagement),
             Arguments.of(NoticeOption.CREATE_FROM_TEMPLATE, DecisionTemplate.BLANK_DECISION_NOTICE, CaseManagement),
             Arguments.of(NoticeOption.UPLOAD_FROM_COMPUTER, null, CaseManagement),
             Arguments.of(NoticeOption.UPLOAD_FROM_COMPUTER, DecisionTemplate.RULE_27, CaseManagement),
-            Arguments.of(NoticeOption.UPLOAD_FROM_COMPUTER, DecisionTemplate.STRIKE_OUT_DECISION_NOTICE, CaseManagement)
+            Arguments.of(NoticeOption.UPLOAD_FROM_COMPUTER, DecisionTemplate.STRIKE_OUT_APPEAL, CaseManagement)
         );
     }
 
@@ -277,6 +279,15 @@ class CaseworkerIssueDecisionTest {
         final CaseData caseData = CaseData.builder()
             .caseIssueDecision(caseIssueDecision)
             .build();
+        final CicCase cicCase = CicCase.builder().build();
+        cicCase.setTemplateDynamicList(
+            DynamicListUtil.createDynamicListFromDecisionTemplateEnumSet(
+                EnumSet.allOf(DecisionTemplate.class),
+                DecisionTemplate::getLabel,
+                caseIssueDecision.getIssueDecisionTemplate()
+            )
+        );
+        caseData.setCicCase(cicCase);
         caseDetails.setData(caseData);
 
         //When

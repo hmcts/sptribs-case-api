@@ -10,6 +10,7 @@ import uk.gov.hmcts.ccd.sdk.api.ConfigBuilder;
 import uk.gov.hmcts.ccd.sdk.api.Event;
 import uk.gov.hmcts.ccd.sdk.api.callback.AboutToStartOrSubmitResponse;
 import uk.gov.hmcts.ccd.sdk.type.Document;
+import uk.gov.hmcts.ccd.sdk.type.DynamicList;
 import uk.gov.hmcts.reform.ccd.client.model.SubmittedCallbackResponse;
 import uk.gov.hmcts.sptribs.caseworker.event.page.IssueDecisionMainContent;
 import uk.gov.hmcts.sptribs.caseworker.event.page.IssueDecisionNotice;
@@ -19,6 +20,7 @@ import uk.gov.hmcts.sptribs.caseworker.event.page.IssueDecisionSelectTemplate;
 import uk.gov.hmcts.sptribs.caseworker.event.page.IssueDecisionUploadNotice;
 import uk.gov.hmcts.sptribs.caseworker.model.CaseIssueDecision;
 import uk.gov.hmcts.sptribs.caseworker.model.NoticeOption;
+import uk.gov.hmcts.sptribs.caseworker.util.DynamicListUtil;
 import uk.gov.hmcts.sptribs.caseworker.util.MessageUtil;
 import uk.gov.hmcts.sptribs.ciccase.model.CaseData;
 import uk.gov.hmcts.sptribs.ciccase.model.DecisionTemplate;
@@ -36,6 +38,7 @@ import uk.gov.hmcts.sptribs.notification.dispatcher.DecisionIssuedNotification;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
 
 import static java.lang.String.format;
@@ -103,6 +106,12 @@ public class CaseworkerIssueDecision implements CCDConfig<CaseData, State, UserR
     public AboutToStartOrSubmitResponse<CaseData, State> aboutToStart(CaseDetails<CaseData, State> details) {
         final CaseData caseData = details.getData();
 
+        DynamicList decisionTemplateOptions = DynamicListUtil.createDynamicListFromDecisionTemplateEnumSet(
+            EnumSet.allOf(DecisionTemplate.class),
+            DecisionTemplate::getLabel,
+            caseData.getCaseIssueDecision().getIssueDecisionTemplate());
+        caseData.getCicCase().setTemplateDynamicList(decisionTemplateOptions);
+
         caseData.setDecisionSignature("");
 
         return AboutToStartOrSubmitResponse.<CaseData, State>builder()
@@ -141,7 +150,7 @@ public class CaseworkerIssueDecision implements CCDConfig<CaseData, State, UserR
         return decision != null
             && decision.getDecisionNotice() == NoticeOption.CREATE_FROM_TEMPLATE
             && (decision.getIssueDecisionTemplate() == DecisionTemplate.RULE_27
-                || decision.getIssueDecisionTemplate() == DecisionTemplate.STRIKE_OUT_DECISION_NOTICE);
+                || decision.getIssueDecisionTemplate() == DecisionTemplate.STRIKE_OUT_APPEAL);
     }
 
     public SubmittedCallbackResponse submitted(CaseDetails<CaseData, State> details,
