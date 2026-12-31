@@ -80,6 +80,7 @@ public final class CaseFieldsConstants {
     public static final String COND_HEARING_LIST_NOT_ANY_AND_HEARING_TYPE_NOT_EMPTY = "hearingList!=\"*\" AND hearingType!=\"\"";
     public static final String COND_REPRESENTATIVE_FULL_NAME_NOT_EMPTY = "cicCaseRepresentativeFullName!=\"\"";
     public static final String COND_APPLY_ANONYMITY = "cicCaseAnonymiseYesOrNo=\"Yes\" AND cicCaseAnonymisedAppellantName!=\"\"";
+    public static final String COND_EXISTS_DECISION_WITHOUT_HEARING = "caseIssueDecisionWithoutHearingOutcome!=\"\"";
 
     // required for Checkstyle
     private CaseFieldsConstants() {
