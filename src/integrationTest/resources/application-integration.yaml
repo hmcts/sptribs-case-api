@@ -31,3 +31,8 @@ core_case_data:
 #feature:
 #  citizen-dashboard:
 #    enabled: false
+
+# SDK 8 throws on publish without definition snapshots; no IT asserts on the message queue.
+ccd:
+  messaging:
+    enabled: false

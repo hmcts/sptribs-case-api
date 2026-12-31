@@ -12,10 +12,10 @@ import uk.gov.hmcts.reform.authorisation.generators.AuthTokenGenerator;
 import uk.gov.hmcts.reform.ccd.document.am.model.Classification;
 import uk.gov.hmcts.reform.ccd.document.am.model.DocumentUploadRequest;
 import uk.gov.hmcts.reform.ccd.document.am.util.InMemoryMultipartFile;
-import uk.gov.hmcts.reform.pdf.service.client.PDFServiceClient;
 import uk.gov.hmcts.sptribs.cdam.model.UploadResponse;
 import uk.gov.hmcts.sptribs.common.ccd.CcdCaseType;
 import uk.gov.hmcts.sptribs.common.ccd.CcdJurisdiction;
+import uk.gov.hmcts.sptribs.common.service.PdfServiceClient;
 import uk.gov.hmcts.sptribs.document.bundling.model.AudioVideoEvidenceBundleDocument;
 import uk.gov.hmcts.sptribs.document.bundling.model.BundleDocument;
 import uk.gov.hmcts.sptribs.document.model.DocumentEntity;
@@ -49,7 +49,7 @@ public class AudioVideoEvidenceBundleService {
     private static final String AUDIO_VIDEO_EVIDENCE_TEMPLATE = "/templates/audio_video_evidence.html";
     private static final String TABLE_CELL_SEPARATOR = "</td><td>";
 
-    private final PDFServiceClient pdfServiceClient;
+    private final PdfServiceClient pdfServiceClient;
     private final CaseDocumentClientApi caseDocumentClientApi;
     private final DocumentsService documentsService;
     private final AuthTokenGenerator authTokenGenerator;
