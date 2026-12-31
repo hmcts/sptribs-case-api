@@ -13,7 +13,7 @@ import uk.gov.hmcts.sptribs.ciccase.model.State;
 import uk.gov.hmcts.sptribs.common.ccd.CcdPageConfiguration;
 import uk.gov.hmcts.sptribs.common.ccd.PageBuilder;
 import uk.gov.hmcts.sptribs.document.CaseDataDocumentService;
-import uk.gov.hmcts.sptribs.document.content.FinalDecisionTemplateContent;
+import uk.gov.hmcts.sptribs.document.content.DecisionTemplateContent;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -27,7 +27,7 @@ public class IssueFinalDecisionFooter implements CcdPageConfiguration {
 
     private static final DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
     private final CaseDataDocumentService caseDataDocumentService;
-    private final FinalDecisionTemplateContent finalDecisionTemplateContent;
+    private final DecisionTemplateContent decisionTemplateContent;
     private final HttpServletRequest request;
 
     @Override
@@ -55,7 +55,7 @@ public class IssueFinalDecisionFooter implements CcdPageConfiguration {
         final String filename = FINAL_DECISION_FILE + LocalDateTime.now().format(formatter);
 
         Document generalOrderDocument = caseDataDocumentService.renderDocument(
-            finalDecisionTemplateContent.apply(caseData, caseId),
+            decisionTemplateContent.apply(caseData, caseId),
             caseId,
             finalDecision.getDecisionTemplate().getId(),
             LanguagePreference.ENGLISH,
