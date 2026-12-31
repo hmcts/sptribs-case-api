@@ -106,7 +106,6 @@ public class CaseworkerCreateDraftOrder implements CCDConfig<CaseData, State, Us
             OrderTemplate::getLabel,
             caseData.getDraftOrderContentCIC().getOrderTemplate());
         caseData.getCicCase().setTemplateDynamicList(orderTemplateOptions);
-        caseData.getCicCase().setOrderIssuingType(OrderIssuingType.CREATE_AND_SEND_NEW_ORDER);
 
         return AboutToStartOrSubmitResponse.<CaseData, State>builder()
             .data(caseData)
